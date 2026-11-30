@@ -4,9 +4,12 @@
   "description": "SlotForge Telemetry: gearing, motor performance, weight, tyres and lap calculations",
   "author": "theDutchmanJames",
   "private": true,
-  "main": "src/main.cjs",
+  "main": "build/main.cjs",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
+    "build": "node scripts/build.cjs",
+    "build:watch": "node scripts/build.cjs --watch",
+    "prestart": "npm run -s build",
     "start": "electron .",
     "test": "node --test tests/*.test.cjs",
     "test:ui": "electron tests/pages-smoke.cjs",
@@ -20,10 +23,15 @@
     "test:long": "node scripts/long-tests.cjs",
     "check": "node scripts/check.cjs",
     "typecheck": "tsc -p . && tsc -p tsconfig.pages.json",
+    "prepack": "npm run -s build",
     "pack": "electron-builder --dir",
+    "predist": "npm run -s build",
+    "predist:linux": "npm run -s build",
+    "predist:mac": "npm run -s build",
     "dist": "electron-builder --win",
     "dist:linux": "electron-builder --linux --config.directories.output=dist/linux",
     "dist:mac": "electron-builder --mac --config.directories.output=dist/mac",
+    "pretest:shell": "npm run -s build",
     "test:shell": "electron tests/shell-smoke.cjs",
     "test:paddock-ui": "electron tests/race-ui-smoke.cjs",
     "test:paddock-local-ui": "electron tests/paddock-local-ui.cjs",
@@ -50,6 +58,7 @@
     "@types/node": "24.19.4",
     "electron": "45.1.0",
     "electron-builder": "26.18.1",
+    "esbuild": "0.25.12",
     "typescript": "5.9.3"
   },
   "build": {
@@ -59,7 +68,7 @@
       "output": "dist"
     },
     "files": [
-      "src/**/*",
+      "build/**/*",
       "renderer/**/*",
       "assets/**/*",
       "package.json",

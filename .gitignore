@@ -1,4 +1,7 @@
 node_modules/
+# npm run build
+build/
+renderer/*.bundle.js
 dist/
 test-results/
 *.log

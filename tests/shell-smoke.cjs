@@ -4,7 +4,7 @@ const path=require('node:path'),fs=require('node:fs'),assert=require('node:asser
 const profile=path.join(__dirname,'../test-results/shell-app-data');fs.mkdirSync(profile,{recursive:true});
 app.setPath('appData',profile);app.disableHardwareAcceleration();
 app.on('browser-window-created',(_event,win)=>win.hide());
-require('../src/main.cjs');
+require('../build/main.cjs'); // the built main process, as the app runs it (npm run build first)
 if(!process.argv.includes('--second')){
   const watchdog=setTimeout(()=>{console.error('Desktop shell check timed out');app.exit(1);},30000);
   app.whenReady().then(async()=>{
