@@ -149,9 +149,8 @@ class LocalHistoryClient{
  declare data: SharedHistoryCache;declare loadError: string;declare lastImport: LastImport|null;
  declare carsFile: string;declare photoDir: string;declare cars: CarCache;declare carsError: string;declare selected: Selected|null;
  /**
-  * @param {string} file Where the imported races are kept.
-  * @param {{folder?: string, scanner?: typeof scan, requestTimeout?: number, transferTimeout?: number}} [options] folder: Paddock's discovery folder (tests only).
-  */
+  * @param file Where the imported races are kept.
+  * @param options folder: Paddock's discovery folder (tests only).*/
  constructor(file: string,{folder,scanner=scan,requestTimeout=15000,transferTimeout=600000}: { folder?: string; scanner?: typeof scan; requestTimeout?: number; transferTimeout?: number; }={}){
   this.file=file;this.settingsFile=path.join(path.dirname(file),'paddock-local-v1.json');this.folder=folder;this.scanner=scanner;
   this.timeout=requestTimeout;this.transferTimeout=transferTimeout;this.connection=null;this.busy=false;this.abort=new AbortController();this.generation=0;

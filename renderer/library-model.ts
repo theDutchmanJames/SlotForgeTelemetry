@@ -44,9 +44,8 @@ import * as C from './calculator-model.ts';
   }
   /**
    * Adds a setup, or replaces the one with this id.
-   * @param {any[]} entries The library as it is.
-   * @param {{id?: string, setup: Record<string, any>, notes?: string, now: string, newId?: string}} change id to replace an entry, newId for a new one.
-   */
+   * @param entries The library as it is.
+   * @param change id to replace an entry, newId for a new one.*/
   function save(entries: any[],{id,setup,notes='',now,newId}: { id?: string|null; setup: Record<string,any>; notes?: string; now: string; newId?: string; }) {
     const list=clean(entries),existing=id?list.find(e=>e.id===id):null;
     if(id&&!existing)throw Error('This saved setup no longer exists. Save a new copy instead.');

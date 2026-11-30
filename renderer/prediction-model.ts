@@ -99,13 +99,9 @@ import * as Routes from './feedback-routes.ts';
   type Metric = {label:string,value:number|null|undefined,unit:string,digits?:number};
   type Coverage = {key:string,title:string,field:string,status:string,error?:string,metrics?:Metric[],tyrePlan?:ReturnType<typeof W.calculate>['tyrePlan'],headers?:ReturnType<typeof W.calculate>['headers'],rows?:ReturnType<typeof W.calculate>['rows'],notes?:ReturnType<typeof W.calculate>['notes'],limits?:string};
   type Analysis = {error:string,issues:string[],evidence:[string,string,number,string][],suggestions:Suggestion[],missing:string[],properties:MassProps|null,support:{distance:number,angle:number}|null,yaw:{points:YawPoint[],value:number|null,angle:number|null,retention:number|null,eligible:boolean}|null,comparison:{label:string,a:number|null,b:number|null,unit:string}[],proposalNotes:string[],coverage:Coverage[],guidance:Record<string,{field:string,title:string,why:string}[]>,inputState?:{area:string,field:string,label:string,status:string,error:string}[],inputSummary?:string,usingSetup?:boolean};
-  /** @param {Record<string,string>} c @param {string} k @returns {number|null} */
   const n=(c: Record<string,string>,k: string): number|null=>c[k]===''?null:Number(c[k]);
-  /** @param {string} raw @returns {Component[]|null} */
   function components(raw: string): Component[]|null{if(!raw.trim())return null;const rows=raw.trim().split(/\r?\n/).filter(s=>s.trim());if(rows.length>40)throw Error('Use up to 40 components.');return rows.map((line,i)=>{const a=line.split('|').map(s=>s.trim());if(![5,8].includes(a.length)||!a[0]||a[0].length>100)throw Error(`Component row ${i+1}: use name | mass | x | y | z, optionally followed by length | width | height.`);const mass=numeric(a[1],0.000001,100000),x=numeric(a[2],-1000,1000),y=numeric(a[3],-1000,1000),z=numeric(a[4],0,1000),dims=a.length===8?a.slice(5).map(v=>numeric(v,0,1000)):[0,0,0];return {name:a[0],mass,x,y,z,dims,point:a.length===5};});}
-  /** @param {Component[]|null|undefined} rows @returns {MassProps|null} */
   function massProperties(rows: Component[]|null|undefined): MassProps|null{if(!rows?.length)return null;const mass=rows.reduce((s,r)=>s+r.mass,0);const cg=/* built from exactly x, y, z */ (Object.fromEntries(['x','y','z'].map(k=>[k,rows.reduce((s,r)=>s+r.mass*r[k],0)/mass])) as {x:number,y:number,z:number});let yaw=0,roll=0;for(const r of rows){const [l,w,h]=r.dims;yaw+=r.mass*((r.x-cg.x)**2+(r.y-cg.y)**2+(l*l+w*w)/12);roll+=r.mass*((r.y-cg.y)**2+(r.z-cg.z)**2+(w*w+h*h)/12);}return {mass,...cg,yaw,roll,approximation:rows.some(r=>r.point)?'Includes point-mass approximations; component self-inertia omitted where dimensions are absent.':'Uniform-box component approximation; body shells are not solid uniform boxes.'};}
-  /** @param {string} raw @returns {YawPoint[]} */
   function yawPoints(raw: string): YawPoint[]{if(!raw.trim())return [];const rows=raw.trim().split(/\r?\n/).filter(s=>s.trim());if(rows.length>50)throw Error('Use up to 50 angle measurements.');const points=rows.map((line,i)=>{const a=line.trim().split(/[,;\s]+/);if(a.length!==2)throw Error(`Angle row ${i+1}: use angle degrees, pull gf.`);return {angle:numeric(a[0],-90,90),pull:numeric(a[1],0,100000)};}).sort((a,b)=>a.angle-b.angle);if(points.some((p,i)=>i&&p.angle===points[i-1].angle))throw Error('Use one mean reading per angle.');return points;}
   function interpolate(points,angle){if(angle===null||!points.length||angle<points[0].angle||angle>points.at(-1).angle)return null;const exact=points.find(p=>p.angle===angle);if(exact)return exact.pull;const i=points.findIndex(p=>p.angle>angle),a=points[i-1],b=points[i];return a.pull+(b.pull-a.pull)*(angle-a.angle)/(b.angle-a.angle);}
   function support(chassis,height){if(!chassis.baseline||chassis.mode!=='tripod'||!chassis.span||!chassis.track||height===null)return null;
@@ -114,7 +110,6 @@ import * as Routes from './feedback-routes.ts';
     return {distance,angle:Math.atan2(distance,height)*180/Math.PI}; // Geometric distance only, not dynamic rollover acceleration.
   }
   function analyze(input: Record<string,string>={}){
-    /** @type {Analysis} */
     const r: Analysis={error:'',issues:[],evidence:[],suggestions:[],missing:[],properties:null,support:null,yaw:null,comparison:[],proposalNotes:[],coverage:[],guidance:{}};let c;
     c=defaults();for(const k of Object.keys(fields)){try{c[k]=clean({[k]:input[k]})[k];}catch(e){r.issues.push(e.message+' Clear it to skip this measurement.');}}
     const use=c.adviceUseSetup==='yes',base: Record<string,string>=use?input:{},telemetry=T.calculate(base),motor=telemetry.motor,chassis=H.calculate(base),mass=telemetry.massG;
@@ -216,7 +211,6 @@ import * as Routes from './feedback-routes.ts';
     if(Fit.diameter(P.positive(base.tyreLeft,1000))===null||Fit.diameter(P.positive(base.tyreRight,1000))===null)need('tyres',Fit.diameter(P.positive(base.tyreLeft,1000))===null?'tyreLeft':'tyreRight','Left & right fitted tyre diameters','Checks mismatch and circumference difference; tyre brand notes cannot supply this.');
     // Read actual records, never examples. Validate each series independently so
     // an unfinished input in one tool does not hide usable evidence in another.
-    /** @type {NonNullable<Analysis['inputState']>} */
     const inputState: NonNullable<Analysis['inputState']>=r.inputState=[];
     const records=(area,key,label,min=1)=>{
       let rows: ReturnType<typeof W.data>=[],error='';try{rows=W.data(W.clean(base,[key]),key);}catch(e){error=e.message;}

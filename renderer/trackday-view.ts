@@ -21,7 +21,6 @@ export const TrackdayUI=(()=>{
   const clock=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(ctx));}catch{/* Works for this session. */}}
   // Steppers for the setup fields a run records. Weight and tyre in their display units; stored metric.
-  /** @type {[field: string, label: string, step: number, digits: number][]} */
   const STEPS: [field: string,label: string,step: number,digits: number][]=[['pinion','Pinion',1,0],['gear','Gear',1,0],['totalWeight','Weight',1,1],['rearDiameter','Rear tyre',0.1,2]];
   function init(){
     try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)ctx={car:String(v.car||''),track:String(v.track||''),lane:Number.isInteger(v.lane)&&v.lane>=1&&v.lane<=64?v.lane:1,driver:String(v.driver||''),sequence:v.sequence===true};}catch{/* Defaults. */}

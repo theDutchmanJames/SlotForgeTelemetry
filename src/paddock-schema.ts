@@ -47,7 +47,7 @@ const collection=object({schema:{const:1},id,revision:integer(),settings:object(
 collection.properties.catalogueRevision=integer();
 collection.properties.nextOffset=nullable(integer());
 const schema={$schema:'https://json-schema.org/draft/2020-12/schema',$id:'https://slotforge.invalid/contracts/timing-v1.schema.json',title:'SlotForge Paddock Timing integration v1',anyOf:[ref('active'),ref('withdrawal')],$defs:{active,withdrawal,configuration,summary,receipt,profile,error,status,collection,catalogueCar}};
-/** @param {any} value @param {any} [definition] A part of the schema (the whole schema when left out). @param {string} [path] */
+/** @param definition A part of the schema (the whole schema when left out). */
 function validate(value: any,definition: any=schema,path: string='$'){
   const fail=message=>{const e=Error((path+': '+message).slice(0,1800));e.apiCode='INVALID_PAYLOAD';e.httpStatus=400;throw e;};
   if(definition.$ref)return validate(value,schema.$defs[definition.$ref.split('/').pop()],path);

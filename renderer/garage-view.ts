@@ -21,7 +21,6 @@ export const GarageUI=(()=>{
   let view=({local:{data:{cars:[],tracks:[]},error:''},paddock:{hosts:[],error:''}} as GarageView),selected='',editing: {kind:string,id:string|null}|null=null;const photos=new Map();
   const ref={local:id=>'local:'+id,paddock:(db,id)=>`paddock:${db}:${id}`};
   // One list for every screen: Paddock cars first, then Telemetry's own.
-  /** @returns {GarageCar[]} */
   function cars(): GarageCar[]{
     const paddock=view.paddock.hosts.flatMap(h=>h.cars.map(c=>({ref:ref.paddock(h.id,c.id),source:'paddock',databaseId:h.id,collection:h.name,id:c.id,name:c.name,maker:c.maker,raceClass:c.raceClass,archived:c.archived,availability:c.availability,technical:c.technical||{},photo:c.photo?.hash||null,notes:''})));
     const local=view.local.data.cars.map(c=>({ref:ref.local(c.id),source:'local',id:c.id,name:c.name,maker:c.maker,raceClass:c.raceClass,archived:false,technical:{},photo:null,notes:c.notes}));
@@ -78,7 +77,7 @@ export const GarageUI=(()=>{
     for(const b of box.querySelectorAll('[data-library-action=load]'))b.onclick=()=>openLibraryTask('load',b.dataset.libraryId);
   }
   // One dialog for cars and tracks.
-  /** @param {string} kind @param {{id:string,name:string,notes:string,maker?:string,raceClass?:string,lanes?:GarageTrack['lanes']}|null} [record] A car, a track (lanes) or nothing to add one. */
+  /** @param record A car, a track (lanes) or nothing to add one. */
   function openEditor(kind: string,record: { id: string; name: string; notes: string; maker?: string; raceClass?: string; lanes?: GarageTrack['lanes']; }|null=null){
     editing={kind,id:record?.id||null};const d=q('#garage-editor');
     q('#garage-editor-title').textContent=(record?'Edit ':'Add ')+(kind==='car'?'car':'track');

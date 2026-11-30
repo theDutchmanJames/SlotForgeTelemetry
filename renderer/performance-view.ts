@@ -6,7 +6,6 @@ import { Units, unitText, unitValue } from './units-ui.ts';
 export let buildCurvePercent=50;
 // app.ts changes it through this setter (an imported value cannot be assigned).
 export function setBuildCurvePercent(percent){buildCurvePercent=percent;}
-/** @type {[key: string, label: string, unit: string, digits: number, multiplier: number][]} */
 export const performanceMetrics: [key: string,label: string,unit: string,digits: number,multiplier: number][]=[
   ['ratio','Gear ratio',':1',3,1],['axleRpm','No-load rear-axle speed','RPM',0,1],
   ['speedKmh','No-load theoretical speed','km/h',2,1],['rollout','Rollout','mm/motor rev',2,1],

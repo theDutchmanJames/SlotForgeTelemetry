@@ -30,7 +30,6 @@ export function initializeMagnetic(){
 export function refreshMagneticInputs(){
   let error='';try{MagneticModel.clean(state.setup);}catch(e){error=e.message;}
   const notice=(document.querySelector('#magnetic-input-error') as HTMLElement);notice.textContent=error;notice.hidden=!error;// page markup
-  /** @type {[name: string, parse: (text: string) => unknown][]} */
   const lists: [name: string,parse: (text: string) => unknown][]=[['magneticReadings',MagneticModel.readings],['magneticCurve',MagneticModel.curve]];
   for(const [name,parse] of lists){
     const field=(document.querySelector(`[name="${name}"]`) as HTMLTextAreaElement);let invalid=false;

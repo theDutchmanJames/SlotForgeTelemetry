@@ -22,7 +22,6 @@ type ExperimentRow={setup:string;times:number[];incidents:number|null};
     function add(id,title,why,action,principle,rank=50,basis='Observation',extra: Partial<Suggestion>={}){
       const p=K.principles[principle];suggestions.push({id,title,why,action,rank,basis,area:extra.area||'handling',trade:p.limit,test:'Try one change on the same lane, with the same driver and preparation. Record the behaviour and incidents as well as pace.',principles:[principle],...extra});
     }
-    /** @param {string|null} [measure] */
     const ask=(field,title,why,level=1,measure: string|null=null)=>{if(!questions.some(q=>q.field===field))questions.push({field,title,why,level,measure});};
     const orders=[...(input.adviceDirection==='one'?['track']:[]),...(checkOrder[symptom]||checkOrder.unknown)];
     const selectedCheck=C.definitions.find(c=>input.adviceTestId==='check-'+c.id&&input.adviceTestAction===input.adviceTestChange&&input.adviceTestChange===c.text)||(!input.adviceTestId?C.definitions.find(c=>input.adviceTestChange===c.text):null);

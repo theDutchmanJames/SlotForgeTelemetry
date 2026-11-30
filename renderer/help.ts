@@ -19,7 +19,6 @@ export const calculationHelp={
 export function renderHelp(topic){
   const key=Object.hasOwn(calculationHelp,topic)?topic:'gearing',help=calculationHelp[key];
   // SlotForge Rework: every explanation grouped by area (the topic's own category), searchable above.
-  /** @type {[title: string, topics: RegExp][]} */
   const AREAS: [title: string,topics: RegExp][]=[['Gearing & speed',/gearing|speed|gear finder|lap & scale|compound gears/i],['Motor & power',/torque|motor|electrical|braking/i],['Weight, tyres & magnets',/weight|ballast|chassis|rotating|tyre|rims|clearance|magnetic/i],['Testing & advice',/./]];
   const area=id=>AREAS.findIndex(([,re])=>re.test(calculationHelp[id].title));
   $('#help-topics').innerHTML=AREAS.map(([title],i)=>`<div class="cm-group"><b>${title}</b>${Object.entries(calculationHelp).filter(([id])=>area(id)===i).map(([id,h])=>`<a data-category="${topicStyle[id][0]}" href="#settings/calculations/${id}" ${id===key?'aria-current="page"':''}>${sfIcon(topicStyle[id][1])}${h.title}</a>`).join('')}</div>`).join('');

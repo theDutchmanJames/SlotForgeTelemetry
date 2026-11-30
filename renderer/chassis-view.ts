@@ -71,7 +71,6 @@ export const ChassisUI=(()=>{
       ChassisModel.clean(next);state.setup=next;fillInputs();persist();(document.querySelector('#chassis-edit-status') as HTMLElement).textContent='Copied. Confirm the weighing conditions before using the balance results.';// page markup
     }catch(e){(document.querySelector('#chassis-edit-status') as HTMLElement).textContent=e.message;}// page markup
   }
-  /** @param {number} length @param {number} track @param {ReturnType<typeof ChassisModel.calculate>['baseline']} [baseline] @param {ReturnType<typeof ChassisModel.calculate>['planned']} [planned] @param {ReturnType<typeof ChassisModel.calculate>['geometry']} [geometry] */
   function diagram(length: number,track: number,baseline: ReturnType<typeof ChassisModel.calculate>['baseline']=null,planned: ReturnType<typeof ChassisModel.calculate>['planned']=null,geometry: ReturnType<typeof ChassisModel.calculate>['geometry']=null){
     const scale=Math.min(220/length,240/track),rear=45+length*scale,left=210-track*scale/2,right=210+track*scale/2;
     const dot=(b,cls,label)=>b?.x!=null&&b?.y!=null?`<circle class="${cls}" cx="${210+b.y*scale}" cy="${45+b.x*scale}" r="6"><title>${label}: x ${fmt(b.x)} mm, y ${fmt(b.y)} mm</title></circle>`:'';

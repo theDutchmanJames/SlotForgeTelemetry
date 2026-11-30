@@ -16,7 +16,6 @@ import * as P from './performance-model.ts';
   } satisfies Record<string,[label:string,max:number,zero:boolean,fallback:string]>;
   const defaults = () => Object.fromEntries(Object.entries(fields).map(([k,s])=>[k,s[3]]));
   const number=P.number;
-  /** @param {number|null} v @returns {v is number} */
   const isInt=(v: number|null): v is number=>Number.isInteger(v);
   function clean(input) {
     const out: Record<string,string>={};
@@ -81,7 +80,7 @@ import * as P from './performance-model.ts';
     const current={pinion:P.number(input.pinion,999999,false),gear:P.number(input.gear,999999,false)};
     if(!(isInt(m.pinionMin)&&isInt(m.pinionMax)&&isInt(m.gearMin)&&isInt(m.gearMax))||m.pinionMin>m.pinionMax||m.gearMin>m.gearMax)return {pinions:[],gears:[],cells:[],target,current,truncated:false};
     // The current gearing is always on the chart: the ranges widen to include it.
-    const has=/** @param {number|null} v @returns {v is number} */ (v: number|null): v is number=>isInt(v)&&v>0,extended=(has(current.pinion)&&(current.pinion<m.pinionMin||current.pinion>m.pinionMax))||(has(current.gear)&&(current.gear<m.gearMin||current.gear>m.gearMax));
+    const has=(v: number|null): v is number=>isInt(v)&&v>0,extended=(has(current.pinion)&&(current.pinion<m.pinionMin||current.pinion>m.pinionMax))||(has(current.gear)&&(current.gear<m.gearMin||current.gear>m.gearMax));
     const pMin=has(current.pinion)?Math.min(m.pinionMin,current.pinion):m.pinionMin,pMax=has(current.pinion)?Math.max(m.pinionMax,current.pinion):m.pinionMax;
     const gMin=has(current.gear)?Math.min(m.gearMin,current.gear):m.gearMin,gMax=has(current.gear)?Math.max(m.gearMax,current.gear):m.gearMax;
     const span=(a,b,limit,keep)=>{let start=a;if(has(keep)&&keep-a+1>limit)start=Math.min(keep,b)-limit+1;return Array.from({length:Math.min(b-a+1,limit)},(_,i)=>start+i);};

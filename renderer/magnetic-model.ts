@@ -55,7 +55,6 @@ import * as P from './performance-model.ts';
     const i=points.findIndex(p=>p.height>height),a=points[i-1],b=points[i];
     return a.pull+(b.pull-a.pull)*(height-a.height)/(b.height-a.height);
   }
-  /** @param {number|null} [massG] @param {number|null} [rideHeightChange] */
   function calculate(input,massG: number|null=null,rideHeightChange: number|null=null){
     let c;try{c=clean(input);}catch(e){return {error:e.message};}
     const values=readings(c.magneticReadings),points=curve(c.magneticCurve),count=values.length;

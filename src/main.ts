@@ -45,7 +45,6 @@ app.whenReady().then(() => {
   app.on('before-quit',()=>{paddock.disconnect();updates.dispose();});
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
-  /** @type {Electron.MenuItemConstructorOptions[]} */
   const menu: Electron.MenuItemConstructorOptions[]=[
     ...(process.platform === 'darwin' ? [({role:'appMenu'} as Electron.MenuItemConstructorOptions)] : []),
     { label: 'File', submenu: [{ role: 'quit' }] },

@@ -51,9 +51,9 @@ type RouteSuggestion={id:string;title:string;why:string;action:string;principles
   };
   const manuals={basics:{title:'SlotRacer: inspection and maintenance',url:'https://slotracer.online/manual/basics.php'},tuning:{title:'SlotRacer: tuning',url:'https://slotracer.online/manual/tuning.php'},controller:{title:'SlotRacer: controllers',url:'https://slotracer.online/manual/controllers.php'},power:{title:'SlotRacer: track power',url:'https://slotracer.online/manual/power.php'}};
   function list(raw){if(!raw)return [];let a;try{a=JSON.parse(raw);}catch{throw Error('Could not read the saved feedback choices.');}if(!Array.isArray(a)||a.length>100||a.some(x=>typeof x!=='string'||! /^[a-zA-Z][a-zA-Z0-9-]{0,79}$/.test(x))||new Set(a).size!==a.length)throw Error('Invalid saved feedback choices.');return a;}
-  /** @param {Record<string, any>} [input] The setup's values. */
+  /** @param input The setup's values. */
   function resolve(input: Record<string,any>={}){
-    /** @type {Record<string, any>} The answers, with 'unknown' (or blank) for the ones not given. */
+    /** The answers, with 'unknown' (or blank) for the ones not given. */
     const i: Record<string,any>={...Object.fromEntries(Object.keys(fields).map(k=>[k,fields[k].type==='select'?'unknown':''])),...input};
     if(i.adviceSlideWhen==='unknown'&&['power','coast','brake'].includes(i.advicePower))i.adviceSlideWhen=i.advicePower;
     const savedList=raw=>{try{return list(raw);}catch{return [];}};

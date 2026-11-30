@@ -8,7 +8,6 @@ import * as Fit from './fit-model.ts';
   const choice=(label,options)=>({label,type:'select',options});
   /** One tool's results. */ type WorkshopResult = {error:string,metrics:{label:string,value:number|null,unit:string,digits:number}[],headers:string[],rows:(string|number|null)[][],notes:string[],plot:{x:string,y:string,points:(number|null)[][]}|null,tyrePlan?:ReturnType<typeof Fit.tyrePlan>};
   /** A tool that could not be calculated: only the error. */ type WorkshopFailure = {error:string,metrics?:undefined,headers?:undefined,rows?:undefined,notes?:undefined,plot?:undefined,tyrePlan?:undefined};
-  /** @type {Record<string, ModelField>} */
   const fields: Record<string,ModelField>={
     tyreSet:{...text('Tyre set / compound / track / conditions'),help:'Saved notes only; these words do not change the calculations or assign a grip value.'},
     tyreMinimum:{...num('Minimum usable tyre diameter · mm',1000,false),inputMin:8,inputMax:30,help:'Smallest usable fitted diameter for this tyre and class. Leave blank if unknown. The current gear clearance is calculated separately from your fitted tyre and gear.'},
@@ -136,12 +135,10 @@ import * as Fit from './fit-model.ts';
   const finite=n=>Number.isFinite(n)?n:null;
   const quantile=(a,q)=>{const v=[...a].sort((x,y)=>x-y),p=(v.length-1)*q,i=Math.floor(p);return v[i]+(v[Math.ceil(p)]-v[i])*(p-i);};
   const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
-  /** @returns {WorkshopResult|WorkshopFailure} */
   function calculate(input,tool): WorkshopResult|WorkshopFailure{
     const spec=tools[tool];if(!spec)return {error:'Unknown tool.'};
     let c;try{c=clean(input,spec.keys);}catch(e){return {error:e.message};}
     const n=k=>c[k]===undefined||c[k]===''?null:Number(c[k]),m=P.calculate(input);
-    /** @type {WorkshopResult} */
     const result: WorkshopResult={error:'',metrics:[],headers:[],rows:[],notes:[],plot:null};
     const metric=(label,v,unit='',digits=3)=>result.metrics.push({label,value:finite(v),unit,digits});
     const table=(headers,rows)=>{result.headers=headers;result.rows=rows;};

@@ -1,5 +1,4 @@
 const MAX_LAPS=10000,MAX_TEXT=1024*1024;
- /** @param {unknown} ok @param {string} message @returns {asserts ok} */
  function check(ok: unknown,message: string): asserts ok{if(!ok)throw Error(message);}
  function text(value,name,max=200,required=true){check(typeof value==='string'&&value.length<=max,`${name} must be text of at most ${max} characters.`);const result=value.trim();check(!required||result,`Enter ${name.toLowerCase()}.`);return result;}
  function duration(value,unit='seconds'){

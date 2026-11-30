@@ -31,7 +31,7 @@ import * as Fit from './fit-model.ts';
   }
   const finite=value=>Number.isFinite(value)?value:null;
   /** The motor and tyre figures as numbers: null when blank or not accepted. */ type MotorNumbers = {ratedRpm: number|null, ratedVoltage: number|null, motorTorque: number|null, torqueVoltage: number|null, rearDiameter: number|null};
-  /** @param {Record<string,string>} [input] The setup's values, as text. */
+  /** @param input The setup's values, as text. */
   function calculate(input: Record<string,string>={}){
     const v=(Object.fromEntries(Object.entries(numbers).map(([k,[,max]])=>[k,positive(input[k],max)])) as MotorNumbers);
     v.rearDiameter=Fit.diameter(v.rearDiameter);

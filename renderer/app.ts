@@ -35,8 +35,7 @@ export const STORAGE = 'slotforge.calculator.workspace.v1';
 export const APPEARANCE = 'slotforge.calculator.appearance.v1';
 /**
  * The workbench: the setup being edited (every value as text, metric), the setup it is compared with, and the look.
- * @type {{setup: Record<string, string>, reference: Record<string, string>|null, theme: string, customColors: Record<string, string>}}
- */
+ * */
 export const state: { setup: Record<string,string>; reference: Record<string,string>|null; theme: string; customColors: Record<string,string>; } = { setup: { ...CalculatorModel.EXAMPLE }, reference: null, theme: 'dark', customColors: { ...Theme.DEFAULT } };
 export let toastTimer;
 export let preferredThemes={light:'light',dark:'dark'};

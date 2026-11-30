@@ -12,9 +12,8 @@ const page=()=>pathToFileURL(path.join(import.meta.dirname,'../renderer/index.ht
 const trusted=event=>!!event.senderFrame&&event.senderFrame===event.sender.mainFrame&&String(event.senderFrame.url||'').split('#')[0]===page();
 
 /**
- * @param {string} profile   userData folder (update-check.json lives there).
- * @param {object} o         current, homepage, fetch, downloads, edition, automatic (check at start), startDelay.
- */
+ * @param profile userData folder (update-check.json lives there).
+ * @param o current, homepage, fetch, downloads, edition, automatic (check at start), startDelay.*/
 function registerUpdates(profile: string,{current,homepage,fetch,downloads,edition,automatic=false,startDelay=5000}: Pick<ConstructorParameters<typeof UpdateCheck>[0],'current'|'homepage'|'fetch'|'downloads'|'edition'|'automatic'>&{startDelay?: number}){
  const updates=new UpdateCheck({profile,current,homepage,fetch,downloads,edition,automatic,
   appName:'Telemetry',artifactPrefix:'SlotForgeTelemetry',userAgent:'SlotForge-Telemetry',

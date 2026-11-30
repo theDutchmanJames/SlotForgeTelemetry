@@ -3,7 +3,6 @@ import * as T from './telemetry-model.ts';
 import * as M from './magnetic-model.ts';
 import * as H from './chassis-model.ts';
 
-  /** @type {[key: string, label: string, unit: string, digits: number][]} */
   const metrics: [key: string,label: string,unit: string,digits: number][]=[['speedKmh','No-load speed','km/h',2],['forceN','Ideal force at rated torque (before losses)','N',2],['rollout','Rollout','mm/motor rev',2],['ratio','Gear ratio',':1',3],['peakPowerW','Estimated peak mechanical power','W',2],['powerToWeight','Estimated peak motor power / mass','W/kg',2],['massG','Car weight','g',1],['lapSpeed','Measured average speed','km/h',2],['magneticMean','Measured magnetic pull','gf',2],['magneticPercent','Magnetic pull / car weight','%',2],['magneticClearance','Motor-to-rail clearance','mm',3]];
   function compare(a,b,goal='speed'){
     const av=T.calculate(C.inputOf(a)),bv=T.calculate(C.inputOf(b));

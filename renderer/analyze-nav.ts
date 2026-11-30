@@ -7,9 +7,7 @@ import * as TelemetryModel from './telemetry-model.ts';
 import * as WorkshopModel from './workshop-model.ts';
 export const AnalyzeNav=(()=>{
   const q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement);
-  /** @type {[label: string, items: [key: string, label: string][]][]} */
   const MODES: [label: string,items: [key: string,label: string][]][]=[['Setups',[['overview','Analysis'],['compare','Compare']]]];
-  /** @type {[label: string, keys: string[]][]} */
   const TOPICS: [label: string,keys: string[]][]=[['Essentials',['performance','gears']],['Measurements',['weight','wear','chassis','magnetic']],['Planning',['laps','workshop']]];
   // Relabel a link or button whose leading icon must stay.
   const relabel=(el,text)=>{for(const n of [...el.childNodes])if(n.nodeType===3)n.remove();el.append(text);el.title=el.title||text;};

@@ -9,7 +9,6 @@ import * as Fit from './fit-model.ts';
   /** Support loads and CG. */ type ChassisBalance = {loads:number[],mass:number,rear:number,frontShare:number,rearShare:number,x:number|null,y:number|null,rearLeftShare:number|null,rearRightShare:number|null};
   type ChassisGeometry = {length:number,track:number,angle:number,ratio:number,side:number,frontOffset:number|null};
   type ChassisResult = {error:string,notes:string[],geometry:ChassisGeometry|null,baseline:ChassisBalance|null,planned:ChassisBalance|null,target:(ChassisBalance&{addedMass:number,massMargin:number|null})|null,bounds:Record<string,number[]|null>|null,repeats:(ChassisSamples|null)[],changes:ChassisBallastRow[],span:number|null,track:number|null,mode:string,massDifference?:number|null,massTolerance?:number|null,massMargin?:number|null};
-  /** @type {Record<string, ModelField>} */
   const fields: Record<string,ModelField>={
     chassisGuideSpan:number('Guide pivot to rear axle · mm',0.001),
     chassisTrackMethod:select('Rear width measurement',['centres|Tyre contact centres','outside|Outside width and individual tyre widths']),
@@ -38,14 +37,12 @@ import * as Fit from './fit-model.ts';
     if(typeof raw!=='string'||raw.length>32||! /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()))throw Error('Use finite numbers with decimal points.');
     const n=Number(raw);if(!Number.isFinite(n)||n<min||n>max)throw Error(`Value must be between ${min} and ${max}.`);return n;
   }
-  /** @param {string} raw @returns {ChassisSamples|null} */
   function samples(raw: string): ChassisSamples|null{
     if(!raw.trim())return null;
     const parts=raw.trim().split(/[\s,;]+/);if(parts.length>20)throw Error('Use at most 20 repeat readings per support.');
     const values=parts.map(s=>numeric(s));
     return {values,count:values.length,mean:values.reduce((a,b)=>a+b,0)/values.length,min:Math.min(...values),max:Math.max(...values)};
   }
-  /** @param {string} raw @returns {ChassisBallastRow[]} */
   function changes(raw: string): ChassisBallastRow[]{
     const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length>30)throw Error('Use at most 30 ballast changes.');
     return rows.map((r,i)=>{
@@ -58,7 +55,7 @@ import * as Fit from './fit-model.ts';
       return out;
     });
   }
-  /** @param {Record<string, any>} input @returns {Record<string, string>} The chassis values, checked, as text. */
+  /** @returns The chassis values, checked, as text. */
   function clean(input: Record<string,any>): Record<string,string>{
     const out=defaults();
     for(const [k,f] of Object.entries(fields)){
@@ -92,7 +89,6 @@ import * as Fit from './fit-model.ts';
     const rear=m*x/span;return tripod?[m-rear,rear/2-m*y/track,rear/2+m*y/track]:[m-rear,rear];
   }
   function calculate(input){
-    /** @type {ChassisResult} */
     const r: ChassisResult={error:'',notes:[],geometry:null,baseline:null,planned:null,target:null,bounds:null,repeats:[],changes:[],span:null,track:null,mode:'none'};
     try{
       const c=clean(input),L=n(c,'chassisGuideSpan');r.mode=c.chassisMode;
@@ -171,7 +167,7 @@ import * as Fit from './fit-model.ts';
       return r;
     }catch(e){r.error=e.message;return r;}
   }
-  /** @param {Record<string, any>} input @returns {Record<string, string>} The chassis values with the wheelbase and weight they were measured with. */
+  /** @returns The chassis values with the wheelbase and weight they were measured with. */
   function snapshot(input: Record<string,any>): Record<string,string>{
     const cleanInput=clean(input),result=calculate(input);if(result.error)throw Error(result.error);
     return {...cleanInput,wheelbase:input.wheelbase??'',totalWeight:input.totalWeight??''};

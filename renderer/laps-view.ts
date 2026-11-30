@@ -26,7 +26,6 @@ export const LapsUI=(()=>{
  const RAMP=[[62,207,142],[201,226,101],[242,183,5],[240,138,75],[229,72,77]];
  function colour(t){const p=t*4,i=Math.min(3,Math.floor(p)),k=p-i;return `rgb(${RAMP[i].map((a,j)=>Math.round(a+(RAMP[i+1][j]-a)*k)).join(',')})`;}
  // A change in the chosen units (recorded values are metric): "rear tyre 0.79 in → 0.77 in".
- /** @returns {[string,number]|null} */
  const unitOf=(c: {unit?: string}): [string,number]|null=>c.unit==='mm'?['mm',2]:c.unit==='g'?['g',1]:null;
  const changeLabel=c=>{const u=unitOf(c);return u&&Number.isFinite(+c.before)&&Number.isFinite(+c.after)?`${c.name} ${unitText(+c.before,u[0],u[1])} → ${unitText(+c.after,u[0],u[1])}`:c.label;};
  const tagOf=run=>notes.runs[run.id]?.tag||M.defaultTag(run),noteOf=run=>notes.runs[run.id]?.note||'';

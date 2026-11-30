@@ -26,9 +26,8 @@ async function advertise(info){
     });return socket;
   }catch(e){try{socket.close();}catch{}throw e;}
 }
-/** @param {{duration?: number, signal?: AbortSignal}} [options] */
 async function scan({duration=1800,signal}: { duration?: number; signal?: AbortSignal; }={}){
-  const socket=dgram.createSocket('udp4'),nonce=crypto.randomBytes(16).toString('hex'),found=new Map();/** @type {NodeJS.Timeout|undefined} */ let timer;/** @type {(() => void)|undefined} */ let abort;
+  const socket=dgram.createSocket('udp4'),nonce=crypto.randomBytes(16).toString('hex'),found=new Map();let timer;let abort;
   try{return await new Promise((resolve,reject)=>{
     const finish=()=>resolve([...found.values()].sort((a,b)=>a.name.localeCompare(b.name)));
     abort=finish;if(signal?.aborted)return finish();signal?.addEventListener('abort',abort,{once:true});
