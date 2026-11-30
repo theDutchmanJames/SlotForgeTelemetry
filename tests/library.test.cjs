@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const L=require('../renderer/library-model.js'),C=require('../renderer/calculator-model.js');
+const L=require('../renderer/library-model.ts'),C=require('../renderer/calculator-model.ts');
 const now='2026-10-31T12:00:00.000Z';
 const saved=()=>L.save([],{setup:{...C.EXAMPLE,name:'Club GT',totalWeight:'80'},notes:'Short track',newId:'one',now});
 test('saving stores a validated independent snapshot of every setup input',()=>{

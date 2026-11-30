@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const U=require('../renderer/units.js'),S=require('../renderer/setup-sheet.js'),C=require('../renderer/calculator-model.js');
+const U=require('../renderer/units.ts'),S=require('../renderer/setup-sheet.ts'),C=require('../renderer/calculator-model.ts');
 const close=(a,b,e=1e-9)=>assert.ok(Math.abs(a-b)<=e*Math.max(1,Math.abs(b)),`${a} != ${b}`);
 test('metric is the identity; unknown tokens and choices never convert',()=>{
  const m=U.create();assert.equal(m.metric(),true);

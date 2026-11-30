@@ -1,25 +1,29 @@
-(function(root){
-  'use strict';
-  const node=typeof module==='object'&&module.exports;
-  const A=node?require('./prediction-model.js'):root.PredictionModel;
-  const T=node?require('./telemetry-model.js'):root.TelemetryModel;
-  const P=node?require('./performance-model.js'):root.PerformanceModel;
-  const W=node?require('./workshop-model.js'):root.WorkshopModel;
-  const C=node?require('./feedback-checks.js'):root.FeedbackChecks;
-  const K=node?require('./handling-knowledge.js'):root.HandlingKnowledge;
+import * as A from './prediction-model.ts';
+import * as T from './telemetry-model.ts';
+import * as P from './performance-model.ts';
+import * as W from './workshop-model.ts';
+import * as C from './feedback-checks.ts';
+import * as K from './handling-knowledge.ts';
+
+type Suggestion={id:string;title:string;why:string;action:string;rank:number;basis:string;area:string;trade:string;test:string;principles:string[];checkId?:string;unresolved?:boolean;tool?:string;measure?:string;kind?:string;effort?:string;tools?:string;alternative?:string;manual?:string};
+/** A suggestion as returned: the fallback observation added last carries no rank. */
+type ListedSuggestion=Omit<Suggestion,'rank'>&{rank?:number;kind:string;effort:string;tools:string};
+type Question={field:string;title:string;why:string;level:number;measure:string|null};
+type ExperimentRow={setup:string;times:number[];incidents:number|null};
+
   const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(5)).toString():'unknown';
   const finite=Number.isFinite;
   const checkOrder={tip:['body','tyres','guide','axles'],slide:['tyres','body','axles'],snap:['body','tyres','guide'],guide:['guide','body','tyres'],hop:['tyres','axles','body'],slow:['axles','pickup','tyres'],brake:['guide','tyres','pickup'],fade:['tyres','pickup','axles'],consistent:['tyres','guide','body'],unknown:['guide','tyres','axles','body']};
   function interpret(input,d){
     const r=d.base,use=d.usingSetup,base=use?input:{},t=T.calculate(base),h=d.chassis,symptom=input.adviceSymptom||'unknown';
-    const route=d.route,source=d.originalInput||input,checks=C.state(source),suggestions=[],questions=[],facts=[];
+    const route=d.route,source=d.originalInput||input,checks=C.state(source),suggestions: Suggestion[]=[],questions: Question[]=[],facts: string[]=[];
     const metric=(key,label)=>{const c=r.coverage.find(c=>c.key===key);return c&&!c.error?c.metrics?.find(m=>m.label===label)?.value??null:null;};
     const coverage=key=>r.coverage.find(c=>c.key===key);
-    function add(id,title,why,action,principle,rank=50,basis='Observation',extra={}){
+    function add(id,title,why,action,principle,rank=50,basis='Observation',extra: Partial<Suggestion>={}){
       const p=K.principles[principle];suggestions.push({id,title,why,action,rank,basis,area:extra.area||'handling',trade:p.limit,test:'Try one change on the same lane, with the same driver and preparation. Record the behaviour and incidents as well as pace.',principles:[principle],...extra});
     }
     /** @param {string|null} [measure] */
-    const ask=(field,title,why,level=1,measure=null)=>{if(!questions.some(q=>q.field===field))questions.push({field,title,why,level,measure});};
+    const ask=(field,title,why,level=1,measure: string|null=null)=>{if(!questions.some(q=>q.field===field))questions.push({field,title,why,level,measure});};
     const orders=[...(input.adviceDirection==='one'?['track']:[]),...(checkOrder[symptom]||checkOrder.unknown)];
     const selectedCheck=C.definitions.find(c=>input.adviceTestId==='check-'+c.id&&input.adviceTestAction===input.adviceTestChange&&input.adviceTestChange===c.text)||(!input.adviceTestId?C.definitions.find(c=>input.adviceTestChange===c.text):null);
     if(selectedCheck&&d.resultState==='recorded'&&['clear','fault'].includes(input.adviceOutcome)&&!checks.staleIds.includes(selectedCheck.id)&&!checks.error&&checks.statuses[selectedCheck.id]===undefined)checks.statuses[selectedCheck.id]=input.adviceOutcome==='clear'?'clear':'issue';
@@ -28,7 +32,7 @@
     for(const c of explicitIssues)add('check-'+c.id,'Resolve the reported '+c.label.toLowerCase()+' problem','You marked this check as a problem in this setup.',c.text,'freedom',125,'Reported problem',{checkId:c.id});
     const pending=orders.find(id=>status(id)==='unknown'&&!route?.unavailable.includes('check-'+id));
     // orders only holds ids from checkOrder and 'track', all of which are in C.definitions.
-    if(pending){const c=/** @type {typeof C.definitions[number]} */(C.definitions.find(c=>c.id===pending));add('check-'+pending,'Start with a mechanical check: '+c.label.toLowerCase(),'This relevant check has not been recorded for the current setup.',c.text,pending==='track'?'context':pending==='guide'?'front':pending==='tyres'?'tyres':'freedom',input.adviceChecks==='issue'?120:65,'Check to try',{checkId:pending});}
+    if(pending){const c=(C.definitions.find(c=>c.id===pending) as typeof C.definitions[number]);add('check-'+pending,'Start with a mechanical check: '+c.label.toLowerCase(),'This relevant check has not been recorded for the current setup.',c.text,pending==='track'?'context':pending==='guide'?'front':pending==='tyres'?'tyres':'freedom',input.adviceChecks==='issue'?120:65,'Check to try',{checkId:pending});}
     if(input.adviceChecks==='issue'&&!explicitIssues.length&&orders.some(id=>status(id)!=='clear'))add('reported-mechanical','Resolve the mechanical issue first','You report a mechanical problem; its specific check has not been identified.','Use the check list below to identify the affected part. Correct the fault and re-test before tuning around it.','freedom',124,'Reported problem');
     for(const s of route?.suggestions||[])suggestions.push({...s,trade:K.principles[s.principles[0]].limit});
     const hardTitles={'Resolve gear clearance':'gear-clearance','Check unequal rear tyre diameters':'tyre-mismatch','The tyre has reached its usable minimum':'tyre-minimum'};
@@ -83,8 +87,8 @@
     const decel=metric('braking','Mean deceleration');if(decel!==null&&['brake','fade'].includes(symptom))add('braking-trace','Use the measured braking window',`The ${base.brakeMode==='coast'?'coast-down':'braking'} trace gives mean deceleration ${fmt(decel)} m/s² over ${fmt(metric('braking','Recorded duration'))} s.`,decel<=0?'The record does not show net slowing. Check timing, speed units and whether power was applied before interpreting braking ability.':'Compare another trace at a matching entry speed with one controller adjustment. Check the final speed before treating the measured distance as a full stop.','brakes',79,'Measured speed/time',{measure:'power'});
     if(symptom==='brake'&&input.adviceBrakeFeel&&input.adviceBrakeFeel!=='unknown'&&!route)add('brake-response','Test the brake response you described',`You report ${({weak:'too little slowing',strong:'slowing that is too abrupt',sideways:'sideways movement on braking',varying:'variable braking'})[input.adviceBrakeFeel]}.`,'Check controller behaviour and pickup; compare one available adjustment at the same entry speed.','brakes',72);
     const experiment=coverage('experiment'),delta=metric('experiment','B − A run-mean change');if(use&&delta!==null){
-      let rows=[];try{rows=W.data(W.clean(base,['experimentRows']),'experimentRows');}catch{/* Coverage already reports invalid records. */}
-      const rate=side=>{const rr=rows.filter(x=>x.setup===side);return rr.length&&rr.every(x=>x.incidents!==null)?rr.reduce((a,x)=>a+x.incidents,0)/rr.reduce((a,x)=>a+x.times.length,0)*100:null;},a=rate('A'),b=rate('B');
+      let rows: ExperimentRow[]=[];try{rows=W.data(W.clean(base,['experimentRows']),'experimentRows') as ExperimentRow[];/* the experimentRows key always returns these records */}catch{/* Coverage already reports invalid records. */}
+      const rate=side=>{const rr=rows.filter(x=>x.setup===side);return rr.length&&rr.every(x=>x.incidents!==null)?rr.reduce((a,x)=>a+(x.incidents as number),0)/* every() above excludes null *//rr.reduce((a,x)=>a+x.times.length,0)*100:null;},a=rate('A'),b=rate('B');
       const drift=metric('experiment','Return-to-A drift'),conflict=delta<0&&a!==null&&b!==null&&b>a;
       add('run-comparison','Use your test results to choose what to keep',`B − A average run-mean change: ${fmt(delta)} s.${a!==null&&b!==null?` Reported incidents per 100 recorded laps: A ${fmt(a)}, B ${fmt(b)}.`:''}${drift!==null?` Return-to-A drift: ${fmt(drift)} s.`:''}`,conflict?'B is faster in these lap records but has more reported incidents per lap. Compare controllability and recovery loss before keeping it; inspect whether incident time is already included in lap times.':delta<0?'B has a lower mean lap time in this comparison. Repeat A–B–A and include incidents before keeping the change. This is descriptive, not a significance test.':'B has not improved the mean lap time in this comparison. Check whether controllability improved, and repeat the baseline before stacking further changes.','pace',92,'Your comparable runs',{measure:'laps'});
     }
@@ -148,10 +152,9 @@
         add('test-followup',input.adviceOutcome==='better'?'Repeat the promising test':'Restore and check the baseline',input.adviceOutcome==='better'?'You recorded an improvement in this investigation.':'You recorded a worse outcome in this investigation.',input.adviceOutcome==='better'?'Repeat under the same conditions, including incidents. Keep the change only if the benefit holds.':'Restore the baseline where practical, then choose another check. Recheck any unresolved measured conflict before running.','pace',117,'Your recorded outcome');result=suggestions.filter(retain).sort((a,b)=>b.rank-a.rank||a.id.localeCompare(b.id));
       }
     }
-    const unique=[...new Map(result.map(s=>[s.id,s])).values()].filter(s=>!route?.unavailable.includes(s.id)||s.unresolved||s.basis==='Reported problem').map(s=>({...s,kind:s.kind||(s.checkId||s.unresolved||s.basis==='Reported problem'?'inspection':'change'),effort:s.effort||(s.measure||s.tool?'Optional comparison':'Quick inspection'),tools:s.tools||(s.measure==='height'||s.measure==='magnetic'||s.measure==='yaw'?'Suitable measurement equipment':s.measure==='tyres'?'Calipers for measurements':s.measure==='chassis'?'Ruler; scales for support readings':s.measure==='power'?'Suitable electrical or speed/time equipment':s.measure==='laps'?'Lap timer or written lap records':'No measuring tools'),alternative:s.alternative||'Keep this finding recorded. Choose a simple observation or another check below; do not mark an uncompleted check as passed.'}));
+    const unique: ListedSuggestion[]=[...new Map(result.map(s=>[s.id,s])).values()].filter(s=>!route?.unavailable.includes(s.id)||s.unresolved||s.basis==='Reported problem').map(s=>({...s,kind:s.kind||(s.checkId||s.unresolved||s.basis==='Reported problem'?'inspection':'change'),effort:s.effort||(s.measure||s.tool?'Optional comparison':'Quick inspection'),tools:s.tools||(s.measure==='height'||s.measure==='magnetic'||s.measure==='yaw'?'Suitable measurement equipment':s.measure==='tyres'?'Calipers for measurements':s.measure==='chassis'?'Ruler; scales for support readings':s.measure==='power'?'Suitable electrical or speed/time equipment':s.measure==='laps'?'Lap timer or written lap records':'No measuring tools'),alternative:s.alternative||'Keep this finding recorded. Choose a simple observation or another check below; do not mark an uncompleted check as passed.'}));
     if(route?.unavailable.length&&!unique.some(s=>s.id==='route-observe'))unique.push({id:'alternative-observe',title:'An easier observation is enough to continue',why:'You marked a check as unavailable.',action:'Watch one familiar section at a comfortable pace. Record what moves first and whether the behaviour changes with gentler input. Return to skipped checks when practical.',basis:'Alternative check',area:'handling',principles:['context'],trade:K.principles.context.limit,test:'Compare the same section and preparation.',kind:'inspection',effort:'Simple observation',tools:'No measuring tools'});
     const sorted=questions.filter(q=>q.level===0||!route?.skip.includes(q.field)).sort((a,b)=>a.level-b.level);
     return {suggestions:unique,questions:sorted,checks,facts,principles:[...new Set(unique.flatMap(s=>s.principles))],recommended:[...new Set(sorted.map(q=>q.measure).filter(Boolean))]};
   }
-  const api={interpret,checkOrder};if(node)module.exports=api;else root.FeedbackEngine=api;
-})(globalThis);
+  export { interpret, checkOrder };

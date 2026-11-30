@@ -1,6 +1,5 @@
-(function(root){
-  'use strict';
-  const H=typeof module==='object'&&module.exports?require('./chassis-model.js'):root.ChassisModel;
+import * as H from './chassis-model.ts';
+
   function geometry(input){
     const r=H.calculate(input);
     if(!r.geometry)return {ready:false,reason:'Enter guide-to-rear-axle distance and rear tyre contact-centre spacing in Chassis geometry & balance.'};
@@ -20,5 +19,4 @@
   // Dimensionless drawing coordinates: x is a guide-span fraction; y is a half-track fraction.
   function drawing(input){return {length:1,span:1,track:2,offset:0,lateral:true,refs:H.mapReferences(input.chassisMap??'')};}
   function drawingPosition(g,px,py){const r=g.refs;return {x:(px-r.guide)/(r.rear-r.guide),y:(r.centre-py)/(py<=r.centre?r.centre-r.right:r.left-r.centre)};}
-  const api={geometry,pixel,position,drawing,drawingPosition};if(typeof module==='object'&&module.exports)module.exports=api;else root.BallastMapModel=api;
-})(globalThis);
+  export { geometry, pixel, position, drawing, drawingPosition };

@@ -6,7 +6,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawn}=require('node:child_process');
 const {Backups,recover,JOURNAL}=require('../src/backups.cjs'),{DataFiles}=require('../src/data-files.cjs');
 const {ManualLapsStore}=require('../src/manual-laps-store.cjs'),{GarageStore}=require('../src/garage-store.cjs');
-const L=require('../renderer/library-model.js'),C=require('../renderer/calculator-model.js'),N=require('../renderer/run-notes-model.js');
+const L=require('../renderer/library-model.ts'),C=require('../renderer/calculator-model.ts'),N=require('../renderer/run-notes-model.ts');
 const ROUNDS=Number(process.env.SLOTFORGE_CRASH_ROUNDS)||6,WORKER=path.join(__dirname,'support/crash-worker.cjs');
 const folder=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'slotforge-crash-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
 // Starts the worker, lets it complete at least one round, waits a random moment and kills it. Returns the last round it reported.

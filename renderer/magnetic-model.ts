@@ -1,5 +1,5 @@
-(function(root){
-  const P=typeof module==='object'&&module.exports?require('./performance-model.js'):root.PerformanceModel;
+import * as P from './performance-model.ts';
+
   const GF_TO_N=0.00980665;
   const numeric={magneticClearance:1000,magneticWornClearance:1000,magneticLimit:100000};
   const text={magneticReadings:2000,magneticCurve:4000,magneticTester:200,magneticRails:200,magneticOrientation:200};
@@ -56,7 +56,7 @@
     return a.pull+(b.pull-a.pull)*(height-a.height)/(b.height-a.height);
   }
   /** @param {number|null} [massG] @param {number|null} [rideHeightChange] */
-  function calculate(input,massG=null,rideHeightChange=null){
+  function calculate(input,massG: number|null=null,rideHeightChange: number|null=null){
     let c;try{c=clean(input);}catch(e){return {error:e.message};}
     const values=readings(c.magneticReadings),points=curve(c.magneticCurve),count=values.length;
     const mean=count?values.reduce((a,b)=>a+b,0)/count:null,min=count?Math.min(...values):null,max=count?Math.max(...values):null;
@@ -78,6 +78,4 @@
     return fields.every(k=>typeof a[k]==='string'&&a[k].trim()&&a[k].trim()===b[k]?.trim())&&
       ['magneticExtra','magneticCondition'].every(k=>a[k]&&a[k]!=='unknown'&&a[k]===b[k]);
   }
-  const api={GF_TO_N,defaults,clean,readings,curve,interpolate,calculate,sameConditions};
-  if(typeof module==='object'&&module.exports)module.exports=api;else root.MagneticModel=api;
-})(globalThis);
+  export { GF_TO_N, defaults, clean, readings, curve, interpolate, calculate, sameConditions };

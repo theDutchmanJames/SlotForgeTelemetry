@@ -77,7 +77,7 @@ function clearanceResults(m) {
 }
 function accelerationCurve(input,m) {
   if(m.acceleration===null)return '';
-  const start=TelemetryModel.calculate({...input,motorPercent:'0'}),max=start.acceleration;
+  const start=TelemetryModel.calculate({...input,motorPercent:'0'}),max=/** @type {number} */ (start.acceleration);// null>0 is false, so the next line returns for null
   if(!(max>0))return '';
   const line=(mass)=>Array.from({length:21},(_,i)=>{
     const p=/** @type {NonNullable<ReturnType<typeof PerformanceModel.point>>} */ (PerformanceModel.point(input,i*5)),a=p.forceN*(m.efficiency/100)/(mass/1000);// acceleration is only a number when the saved operating point exists, so the motor curve is ready and 0–100 % gives a point

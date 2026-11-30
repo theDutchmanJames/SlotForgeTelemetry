@@ -1,5 +1,4 @@
-(function(root){
-  'use strict';
+
   // Supported 1:32 road/track-car calculation envelope, not class regulations.
   // Keep stored measurements intact; reject an unusable calculation, never clamp a dimension.
   const MIN_DIAMETER=8,MAX_DIAMETER=30,MAX_GEAR_GAP=3;
@@ -26,7 +25,5 @@
   // Cap automatic additions at existing car mass and respect a tighter explicit
   // mass budget, rather than presenting near-singular kilogram-scale solutions.
   /** @param {number} added @param {number} current @param {number|null} [maximum] */
-  function additionFits(added,current,maximum=null){return Number.isFinite(added)&&added>=0&&Number.isFinite(current)&&current>0&&added<=current&&(maximum===null||current+added<=maximum+1e-9);}
-  const api={MIN_DIAMETER,MAX_DIAMETER,MAX_GEAR_GAP,diameter,gearDiameter,clearance,tyrePlan,additionFits};
-  if(typeof module==='object'&&module.exports)module.exports=api;else root.FitModel=api;
-})(globalThis);
+  function additionFits(added: number,current: number,maximum: number|null=null){return Number.isFinite(added)&&added>=0&&Number.isFinite(current)&&current>0&&added<=current&&(maximum===null||current+added<=maximum+1e-9);}
+  export { MIN_DIAMETER, MAX_DIAMETER, MAX_GEAR_GAP, diameter, gearDiameter, clearance, tyrePlan, additionFits };

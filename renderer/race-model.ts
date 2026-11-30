@@ -1,4 +1,10 @@
-(function(root){
+// One lap as the models read it (Timing history payload, or a manual entry).
+ type Lap={id?:string;number:number;durationMs:number;endedAtMs?:number;valid:boolean;pit:boolean;stintId?:string;heatId?:string;sequenceKnown?:boolean;recordEligible?:boolean;trackRecordEligible?:boolean};
+ // A stint of the payload (only the fields read here; the rest is passed through).
+ type PayloadStint={id:string;lane:number;driverId:string;heatId:string;startedAtMs?:number};
+ type StintGroup={id:string;heatId?:string;heatName?:string;startedAtMs?:number;laps:Lap[]};
+ // One run: the laps of one car, lane and driver in one session. configuration/adjustments/standing come from the payload unchanged and have no described type.
+ type Run={participantId:string;lane:number;driverId:string;driver:string;stints:(PayloadStint&{heatName:string})[];id:string;hostId:string;hostName:string;syncedAt:string;sourceId:string;sourceName:string;sessionId:string;sessionName:string;startedAt:string;type:string;revision:number;contentHash?:string;laneLengthM:number|null;trackId:string;track:string;carId:string;car:string;configuration:any;adjustments:any[];standing:any;format:string;provenance:string;hostKind:string;dateUnknown:boolean;laps:Lap[]};
  const key=(...parts)=>JSON.stringify(parts);
  const quantile=(values,p)=>{if(!values.length)return null;const a=[...values].sort((a,b)=>a-b),i=(a.length-1)*p,l=Math.floor(i);return a[l]+(a[Math.ceil(i)]-a[l])*(i-l);};
  // Timestamp gaps/overlaps interrupt a sequence even if lap numbers are adjacent.
@@ -9,10 +15,10 @@
  const trackEligible=l=>l.trackRecordEligible??l.recordEligible;
  function unsafe(p){if(p.state!=='active')return false;return p.participants.some(entry=>{let end=-1;return entry.laps.filter(l=>Number.isFinite(l.endedAtMs)&&Number.isFinite(l.durationMs)).sort(byCrossing).some(l=>{const overlap=l.endedAtMs-l.durationMs<end;end=l.endedAtMs;return overlap;});});}
  function quarantined(result){return result.payload.state==='active'&&(unsafe(result.payload)||result.receipt?.warnings.some(w=>w.code==='SESSION_REQUIRES_CORRECTION'));}
- function runs(data){const output=[];for(const host of data.hosts)for(const result of host.results){const p=result.payload;if(p.state!=='active'||quarantined(result))continue;for(const entry of p.participants){if(entry.kind!=='physical'||!entry.carId||result.receipt?.summaries.find(s=>s.participantId===entry.id)?.included===false)continue;const groups=new Map(),stints=new Map(entry.stints.map(s=>[s.id,s])),drivers=new Map(entry.drivers.map(d=>[d.id,d.name]));for(const lap of entry.laps){const stint=stints.get(lap.stintId);if(!stint)continue;const groupKey=key(stint.lane,stint.driverId);if(!groups.has(groupKey))groups.set(groupKey,{participantId:entry.id,lane:stint.lane,driverId:stint.driverId,driver:drivers.get(stint.driverId)||'Unknown driver',laps:[]});groups.get(groupKey).laps.push({...lap,heatId:stint.heatId});}
+ function runs(data){const output: Run[]=[];for(const host of data.hosts)for(const result of host.results){const p=result.payload;if(p.state!=='active'||quarantined(result))continue;for(const entry of p.participants){if(entry.kind!=='physical'||!entry.carId||result.receipt?.summaries.find(s=>s.participantId===entry.id)?.included===false)continue;const groups=new Map<string,{participantId:string;lane:number;driverId:string;driver:string;laps:Lap[]}>(),stints=new Map<string,PayloadStint>(entry.stints.map(s=>[s.id,s])),drivers=new Map<string,string>(entry.drivers.map(d=>[d.id,d.name]));for(const lap of entry.laps){const stint=stints.get(lap.stintId);if(!stint)continue;const groupKey=key(stint.lane,stint.driverId);if(!groups.has(groupKey))groups.set(groupKey,{participantId:entry.id,lane:stint.lane,driverId:stint.driverId,driver:drivers.get(stint.driverId)||'Unknown driver',laps:[]});groups.get(groupKey)!/* set just above */.laps.push({...lap,heatId:stint.heatId});}
   for(const g of groups.values())output.push({...g,stints:entry.stints.filter(s=>s.lane===g.lane&&s.driverId===g.driverId).map(s=>({...s,heatName:p.heats.find(h=>h.id===s.heatId)?.name||s.heatId})),id:key(host.id,p.source.id,p.sessionId,entry.id,g.lane,g.driverId),hostId:host.id,hostName:host.name,syncedAt:host.syncedAt,sourceId:p.source.id,sourceName:p.source.name,sessionId:p.sessionId,sessionName:p.name,startedAt:p.startedAt,type:p.type,revision:p.revision,contentHash:result.receipt?.contentHash,laneLengthM:p.track.lanes.find(l=>l.lane===g.lane)?.lengthM??null,trackId:p.track.id,track:p.track.name,carId:entry.carId,car:entry.displayName,configuration:entry.configuration,adjustments:p.adjustments.filter(a=>a.participantId===entry.id),standing:p.standings.find(s=>s.participantId===entry.id)||null,format:result.format||'timing-v1',provenance:p.provenance||'measured',hostKind:host.kind||'network',dateUnknown:!!p.dateUnknown,laps:g.laps.sort(byCrossing)});
  }}return output.sort((a,b)=>b.startedAt.localeCompare(a.startedAt));}
- function statistics(run){const all=run.laps,valid=all.filter(l=>l.valid&&!l.pit),eligible=valid.filter(l=>l.recordEligible),times=valid.map(l=>l.durationMs);let bestRun=null;
+ function statistics(run){const all=run.laps,valid=all.filter(l=>l.valid&&!l.pit),eligible=valid.filter(l=>l.recordEligible),times=valid.map(l=>l.durationMs);let bestRun: {mean:number;laps:Lap[]}|null=null;
   for(let i=0;i<=all.length-5;i++){const set=all.slice(i,i+5);if(set.some((l,j)=>l.sequenceKnown===false||!l.valid||l.pit||j&&!consecutive(set[j-1],l)))continue;const mean=set.reduce((s,l)=>s+l.durationMs,0)/5;if(!bestRun||mean<bestRun.mean)bestRun={mean,laps:set};}
   return {count:valid.length,excluded:all.length-valid.length,best:eligible.length?Math.min(...eligible.map(l=>l.durationMs)):null,median:quantile(times,.5),mean:times.length?times.reduce((a,b)=>a+b,0)/times.length:null,q1:quantile(times,.25),q3:quantile(times,.75),spread:times.length>1?quantile(times,.75)-quantile(times,.25):null,bestRun};
  }
@@ -34,7 +40,7 @@
  }
  // Keep pauses and excluded/missing laps as boundaries, rather than compressing them away.
  function continuousSections(laps){
-  const sections=[];let current=null,previous=null;
+  const sections: Lap[][]=[];let current: Lap[]|null=null,previous: Lap|null=null;
   for(const lap of laps){
    if(!lap.valid||lap.pit){current=null;previous=null;continue;}
    if(!current||!consecutive(previous,lap)){current=[];sections.push(current);}
@@ -43,13 +49,13 @@
   return sections;
  }
  function stintAnalysis(run){
-  const groups=new Map((run.stints||[]).map(s=>[s.id,{...s,laps:[]}]));
-  for(const lap of run.laps){if(!groups.has(lap.stintId))groups.set(lap.stintId,{id:lap.stintId,heatId:lap.heatId,heatName:lap.heatId,laps:[]});groups.get(lap.stintId).laps.push(lap);}
+  const groups=new Map<string,StintGroup>((run.stints||[]).map(s=>[s.id,{...s,laps:[]}]));
+  for(const lap of run.laps){if(!groups.has(lap.stintId))groups.set(lap.stintId,{id:lap.stintId,heatId:lap.heatId,heatName:lap.heatId,laps:[]});groups.get(lap.stintId)!/* set just above */.laps.push(lap);}
   return [...groups.values()].map(stint=>{
    const laps=[...stint.laps].sort(byCrossing),sections=continuousSections(laps);
-   const longest=sections.reduce((best,section)=>section.length>best.length?section:best,[]);
+   const longest=sections.reduce<Lap[]>((best,section)=>section.length>best.length?section:best,[]);
    // Five laps at each end, without overlap, within ONE uninterrupted sequence.
-   const pace=longest.length>=10?{first:quantile(longest.slice(0,5).map(l=>l.durationMs),.5),last:quantile(longest.slice(-5).map(l=>l.durationMs),.5),count:longest.length,from:longest[0].number,to:longest.at(-1).number}:null;
+   const pace: {first:number;last:number;count:number;from:number;to:number;change?:number}|null=longest.length>=10?{first:quantile(longest.slice(0,5).map(l=>l.durationMs),.5),last:quantile(longest.slice(-5).map(l=>l.durationMs),.5),count:longest.length,from:longest[0].number,to:longest.at(-1)!.number}:null; // at(-1) exists: length>=10
    if(pace)pace.change=pace.last-pace.first;
    return {...stint,laps,statistics:statistics({laps}),sections:sections.length,longest:longest.length,pit: laps.filter(l=>l.pit).length,invalid:laps.filter(l=>!l.valid&&!l.pit).length,pace};
   }).sort((a,b)=>(a.startedAtMs??a.laps[0]?.endedAtMs??0)-(b.startedAtMs??b.laps[0]?.endedAtMs??0));
@@ -69,5 +75,5 @@
   const components=r=>(r?.configuration?.components||[]).map(c=>JSON.stringify([c.partId,c.name,c.quantity,c.field,c.position,c.assemblyId])).sort();
   return {technical,componentsChanged:JSON.stringify(components(a))!==JSON.stringify(components(b))};
  }
- const api={runs,statistics,records,comparable,sameDriver,quantile,unsafe,quarantined,chartPoints,continuousSections,stintAnalysis,progressKey,progressGroups,progressEntries,configurationChanges};if(typeof module==='object'&&module.exports)module.exports=api;else root.RaceModel=api;
-})(globalThis);
+ export type { Lap, Run };
+ export { runs, statistics, records, comparable, sameDriver, quantile, unsafe, quarantined, chartPoints, continuousSections, stintAnalysis, progressKey, progressGroups, progressEntries, configurationChanges };

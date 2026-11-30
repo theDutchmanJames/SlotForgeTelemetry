@@ -1,7 +1,7 @@
-(function(root){
-  'use strict';
-  const E=typeof module==='object'&&module.exports?require('./handling-evidence.js'):root.HandlingEvidence;
+
+
   // Curated mechanisms and counterexamples, not model-name performance coefficients.
+import E from './handling-evidence.ts';
   const principles={
     freedom:{title:'Check movement and interference first',records:[10,42,46,48,53,57,75],lesson:'Body, tyre, guide and drivetrain contact can imitate a balance problem. Check through the intended movement, not just while stationary.',limit:'These are specimen-specific faults. They do not establish a defect in every car of that model.'},
     tyres:{title:'Tyre changes depend on preparation and track',records:[11,17,21,31,37,38,40,47,60,62,63,64,67],lesson:'Seating, cleanliness, profile and compound are useful checks for sliding and hopping. Test preparation before buying parts.',limit:'A replacement helped some cars; a Formula profile test found no meaningful gain. Compound names and Shore values do not supply a grip coefficient.'},
@@ -17,5 +17,6 @@
     context:{title:'Keep the track, driver and preparation attached',records:[3,4,5,6,7,8,9,15,18,19,20,22,23,32,33,34,35,39,41,44,45,49,51,52,55,56,58,59],lesson:'Use these reports as examples of different cars and preparation histories. Compare your car on the same lane and conditions before inferring a cause.',limit:'Descriptive stock-assumed and combined-change records are retained for context, not converted into advice coefficients.'}
   };
   function evidence(key){const p=principles[key];if(!p)return null;return {...p,key,records:p.records.map(n=>E.records.find(r=>r.id==='R'+n))};}
-  const api={principles,evidence,records:E.records,sources:E.sources};if(typeof module==='object'&&module.exports)module.exports=api;else root.HandlingKnowledge=api;
-})(globalThis);
+  export const records = E.records;
+export const sources = E.sources;
+export { principles, evidence };

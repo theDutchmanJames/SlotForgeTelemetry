@@ -8,7 +8,7 @@ const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
 const json=t=>JSON.parse(t);
 // Every file a backup may contain, with the check its own store applies when reading it.
 function knownFiles(){
- const Library=require('../renderer/library-model.js'),Calculator=require('../renderer/calculator-model.js');
+ const Library=require('../renderer/library-model.ts'),Calculator=require('../renderer/calculator-model.ts');
  const manual=require('./manual-laps-store.cjs'),garage=require('./garage-store.cjs'),network=require('./paddock-client.cjs'),local=require('./paddock-local.cjs');
  const version1=t=>{if(json(t)?.version!==1)throw Error('Unsupported file version.');};
  return {
@@ -16,7 +16,7 @@ function knownFiles(){
   'workbench-draft-v1.json':t=>Calculator.decode(t),
   'setups-active-v1.txt':t=>{if(t!==''&&!/^[A-Za-z0-9_-]{1,100}$/.test(t))throw Error('Invalid active setup.');},
   'manual-laps-v1.json':t=>manual.validate(json(t)),
-  'run-notes-v1.json':t=>{require('../renderer/run-notes-model.js').decode(t);},
+  'run-notes-v1.json':t=>{require('../renderer/run-notes-model.ts').decode(t);},
   'garage-v1.json':t=>garage.validate(json(t)),
   'paddock-results-v1.json':t=>network.checkCache(json(t)),
   'paddock-shared-history-v1.json':t=>local.checkCache(json(t)),

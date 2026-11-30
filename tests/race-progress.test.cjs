@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),model=require('../renderer/race-model.js');
+const test=require('node:test'),assert=require('node:assert/strict'),model=require('../renderer/race-model.ts');
 function run(id,extra={}){return {id,hostId:'h',hostName:'Host',sourceId:'s',sourceName:'Timing',carId:'c',car:'Car',trackId:'t',track:'Track',lane:1,type:'race',laneLengthM:20,startedAt:'2026-10-01T12:00:00.000Z',driver:'Alex',configuration:{technical:{gear:'27'},components:[]},laps:Array.from({length:5},(_,i)=>({id:id+i,stintId:'s',heatId:'h',number:i+1,endedAtMs:(i+1)*10000,durationMs:9000+i*100,valid:true,pit:false,recordEligible:true})),...extra};}
 test('history groups never combine identities, lanes, session types or recorded lane lengths',()=>{
  const a=run('a'),b=run('b',{driver:'Someone else'});assert.equal(model.progressGroups([a,b]).length,1);

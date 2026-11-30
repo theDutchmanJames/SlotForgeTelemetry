@@ -1,8 +1,9 @@
 // Track day: the change → drive → enter laps → compare loop. Pure logic; runs in the app and in Node tests.
 // Runs are saved as ordinary manual lap sessions, so Lap analysis, Progress and Compare runs see them too.
-(function(root){
- const node=typeof module==='object'&&module.exports;
- const RM=node?require('./race-model.js'):root.RaceModel,ML=node?require('./manual-laps-model.js'):root.ManualLapsModel,C=node?require('./calculator-model.js'):root.CalculatorModel;
+import * as RM from './race-model.ts';
+import * as ML from './manual-laps-model.ts';
+import * as C from './calculator-model.ts';
+
  const SOURCE='Track day';
  const key=s=>String(s||'').trim().toLowerCase();
  const localDay=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
@@ -32,7 +33,7 @@
  // A manual session for ManualLapsModel.normalize: context, change note and a snapshot of the current setup.
  // laneLengthM: from the garage track when known; otherwise the setup's lap distance, if any.
  /** @param {{ctx: any, setup: Record<string, string>, note?: string, laps: any, sequenceConfirmed: boolean, now?: Date, runNumber?: number, laneLengthM?: number|null}} run */
- function session({ctx,setup,note='',laps,sequenceConfirmed,now=new Date(),runNumber=1,laneLengthM=null}){
+ function session({ctx,setup,note='',laps,sequenceConfirmed,now=new Date(),runNumber=1,laneLengthM=null}: { ctx: any; setup: Record<string,string>; note?: string; laps: any; sequenceConfirmed: boolean; now?: Date; runNumber?: number; laneLengthM?: number|null; }){
   const s=setup||{},change=String(note).trim().slice(0,150),diameter=s.pinion!==undefined?C.diameter(s):null;
   const technical={pinion:/^\d+$/.test(String(s.pinion||''))?String(s.pinion):'',gear:/^\d+$/.test(String(s.gear||''))?String(s.gear):'',rearDiameter:diameter?String(Number(diameter.toPrecision(7))):'',weight:positive(s.totalWeight)?String(s.totalWeight):'',ratedRpm:positive(s.ratedRpm)?String(s.ratedRpm):''};
   return ML.normalize({name:`Run ${runNumber}${change?' · '+change:' · no change'}`.slice(0,200),car:ctx.car,track:ctx.track,driver:ctx.driver||'Unknown driver',source:SOURCE,
@@ -62,6 +63,4 @@
   return FIELDS.filter(([k])=>t[k]&&Number(t[k])!==Number(now[k])).map(([k,label,unit])=>({field:k,label,from:now[k]||'—',to:t[k],unit}));
  }
  function validContext(ctx){return !!(ctx&&key(ctx.car)&&key(ctx.track)&&Number.isInteger(ctx.lane)&&ctx.lane>=1&&ctx.lane<=64);}
- const api={SOURCE,sameContext,previous,today,preview,compare,verdict,session,changeOf,validContext,autoChange,autoChanges,quickest,keepable,technicalOf};
- if(node)module.exports=api;else root.TrackdayModel=api;
-})(globalThis);
+ export { SOURCE, sameContext, previous, today, preview, compare, verdict, session, changeOf, validContext, autoChange, autoChanges, quickest, keepable, technicalOf };

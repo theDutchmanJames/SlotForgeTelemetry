@@ -3,6 +3,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "module": "esnext", "moduleResolution": "bundler", "moduleDetection": "legacy" },
   "include": ["types/**/*.d.ts", "renderer/**/*.js"],
-  // The same file as in Circuit, kept identical there; types/pages.d.ts describes what Telemetry calls.
-  "exclude": ["renderer/update-ui.js"]
+  // update-ui.js is the same file as in Circuit, kept identical there (types/pages.d.ts describes what Telemetry calls);
+  // *.bundle.js are written by npm run build.
+  "exclude": ["renderer/update-ui.js", "renderer/*.bundle.js"]
 }

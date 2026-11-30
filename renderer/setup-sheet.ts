@@ -1,12 +1,11 @@
 // Printable one-page setup sheet: a static, self-contained HTML snapshot of one setup.
-(function(root) {
-  const node=typeof module==='object'&&module.exports;
-  const C=node?require('./calculator-model.js'):root.CalculatorModel;
-  const P=node?require('./performance-model.js'):root.PerformanceModel;
-  const T=node?require('./telemetry-model.js'):root.TelemetryModel;
-  const M=node?require('./magnetic-model.js'):root.MagneticModel;
-  const UnitSystemRef=node?require('./units.js'):root.UnitSystem;
-  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import * as C from './calculator-model.ts';
+import * as P from './performance-model.ts';
+import * as T from './telemetry-model.ts';
+import * as M from './magnetic-model.ts';
+import * as UnitSystemRef from './units.ts';
+
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]/* c is one of the five characters the pattern matches */);
   const num=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('en-GB',{maximumFractionDigits:d}):null;
   let U=UnitSystemRef.create(); // Replaced per sheet by the viewer's chosen units.
   const join=(n,unit)=>n+(!unit?'':U.label(unit).startsWith(':')?U.label(unit):' '+U.label(unit));
@@ -24,15 +23,15 @@
     return `<section class="chart"><h2>Nearby gearing</h2><p class="hint">Rollout in ${U.label('mm/motor rev')}, with no-load ${U.label('km/h')} below. Rows: pinion · columns: driven gear. Current setup outlined.</p><table><thead><tr><th>P \\ G</th>${gears.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${pins.map(pp=>`<tr><th>${pp}</th>${gears.map(gg=>cell(pp,gg)).join('')}</tr>`).join('')}</tbody></table></section>`;
   }
   /** @param {Record<string, any>} setup @param {{notes?: string, savedAt?: string|null, exportedAt?: Date, units?: any}} [options] */
-  function html(setup,{notes='',savedAt=null,exportedAt=new Date(),units}={}) {
+  function html(setup: Record<string,any>,{notes='',savedAt=null,exportedAt=new Date(),units}: { notes?: string; savedAt?: string|null; exportedAt?: Date; units?: any; }={}) {
     U=UnitSystemRef.create(units);
-    const s=C.cleanSetup(setup),input=C.inputOf(s),m=T.calculate(input),mo=m.motor;
+    const s: Record<string,string>=C.cleanSetup(setup),input=C.inputOf(s),m=T.calculate(input),mo=m.motor;
     const mag=M.calculate(input,m.massG,m.rideHeightChange);
     const row=(label,value)=>`<tr><th>${esc(label)}</th><td>${value}</td></tr>`;
     const tyre=s.tyreMode==='rim'?`${raw(s.rimDiameter,'mm')} seat + 2 × ${raw(s.tyreThickness,'mm')} = ${val(mo.rearDiameter,'mm',3)}`:raw(s.rearDiameter,'mm');
     const clearance=m.gearFit.state==='interference'?`Gear protrudes ${val(m.gearFit.interference,'mm',2)}`:m.gearFit.state==='touching'?'0 mm · touching':val(m.gearFit.gap,'mm',2);
     /** @type {[title: string, rows: [label: string, value: string][]][]} */
-    const inputs=[
+    const inputs: [title: string,rows: [label: string,value: string][]][]=[
       ['Gearing',[['Pinion',raw(s.pinion,'teeth')],['Driven gear',raw(s.gear,'teeth')]]],
       ['Motor',[['No-load speed',s.ratedRpm?`${raw(s.ratedRpm,'RPM')} at ${raw(s.ratedVoltage,'V')}`:'—'],['Torque',s.motorTorque?`${raw(s.motorTorque,'gf·cm')} at ${raw(s.torqueVoltage,'V')} · ${esc(s.torqueType)}`:'—'],['Motor type',esc(s.motorType||'Unknown')]]],
       ['Rear tyres',[['Fitted diameter',tyre],['Worn diameter',raw(s.wornDiameter,'mm')],['Driven gear outside diameter',raw(s.gearDiameter,'mm')]]],
@@ -67,6 +66,4 @@ ${nearbyChart(input,m)}
     const url=URL.createObjectURL(new Blob([html(setup,options)],{type:'text/html;charset=utf-8'})),a=document.createElement('a');
     a.href=url;a.download=fileName(setup);a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
   }
-  const api={html,fileName,download};
-  if(node)module.exports=api;else root.SetupSheet=api;
-})(globalThis);
+  export { html, fileName, download };

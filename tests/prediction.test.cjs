@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const A=require('../renderer/prediction-model'),C=require('../renderer/calculator-model'),L=require('../renderer/library-model');
+const A=require('../renderer/prediction-model.ts'),C=require('../renderer/calculator-model.ts'),L=require('../renderer/library-model.ts');
 const input=extra=>({...C.blank(),...extra});
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 test('readiness distinguishes absent, partial, usable and invalid records',()=>{
@@ -77,7 +77,7 @@ test('support margin uses actual confirmed supports, not an angle score',()=>{
  const r=A.analyze(i);near(r.support.distance,2250/Math.hypot(100,30));assert.equal(A.analyze({...i,chassisMode:'mixed'}).support,null);assert.equal(A.analyze({...i,chassisConfirmed:'no'}).support,null);assert.equal(A.analyze({...i,totalWeight:'90'}).support,null);
 });
 test('all workshop tools are represented; recommendations match their area',()=>{
- const r=A.analyze(C.blank());for(const key of Object.keys(require('../renderer/workshop-model').tools))assert.ok(r.coverage.some(c=>c.key===key));
+ const r=A.analyze(C.blank());for(const key of Object.keys(require('../renderer/workshop-model.ts').tools))assert.ok(r.coverage.some(c=>c.key===key));
  assert.ok(A.analyze(input({adviceSymptom:'brake'})).suggestions.some(s=>s.area==='control'));
 });
 test('stock inputs produce visible core results and targeted next inputs without inferring grip',()=>{
@@ -113,7 +113,7 @@ test('coasting, power and corner phase affect the suggested test',()=>{
  const b=A.analyze(input({adviceSymptom:'slide',advicePower:'power'})).suggestions.find(s=>s.area==='handling');assert.match(b.action,/gentler throttle/);
 });
 test('prediction evidence captures physical inputs without recursive run data',()=>{
- const X=require('../renderer/chassis-test-model');const setup=input({pinion:'11',gear:'30',adviceHeight:'14',adviceGoal:'Less tipping',adviceTestObservations:'Excluded from physical snapshot',experimentRows:'A | A | 5,6',chassisRunSnapshots:'[]'});
+ const X=require('../renderer/chassis-test-model.ts');const setup=input({pinion:'11',gear:'30',adviceHeight:'14',adviceGoal:'Less tipping',adviceTestObservations:'Excluded from physical snapshot',experimentRows:'A | A | 5,6',chassisRunSnapshots:'[]'});
  const text=X.capture(setup,{row:0,entry:{id:'car-a',setup:{...setup,name:'Car A'}},now:'2026-11-10T12:00:00Z'}),r=X.records(text)[0];setup.gear='32';assert.equal(r.prediction.gear,'30');assert.equal(r.prediction.adviceGoal,'Less tipping');assert.equal(r.prediction.experimentRows,undefined);assert.equal(r.prediction.chassisRunSnapshots,undefined);assert.equal(r.prediction.adviceTestObservations,undefined);assert.equal(X.attached(r,'edited | A | 5,6'),false);
  const legacy={...r};delete legacy.prediction;assert.equal(X.records(JSON.stringify([legacy]))[0].prediction,undefined);
 });

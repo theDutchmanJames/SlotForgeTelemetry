@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const M=require('../renderer/magnetic-model.js'),C=require('../renderer/calculator-model.js'),T=require('../renderer/telemetry-model.js'),L=require('../renderer/library-model.js'),Compare=require('../renderer/compare-model.js');
+const M=require('../renderer/magnetic-model.ts'),C=require('../renderer/calculator-model.ts'),T=require('../renderer/telemetry-model.ts'),L=require('../renderer/library-model.ts'),Compare=require('../renderer/compare-model.ts');
 const setup=(extra={})=>({...C.EXAMPLE,totalWeight:'80',magneticReadings:'19, 20\n21',magneticClearance:'1.1',magneticCurve:'1.2, 20\n0.8, 30\n1.0, 24',...extra});
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
 test('measured pull has correct force, mass ratio and total support, with repeatability and worst limit margin',()=>{

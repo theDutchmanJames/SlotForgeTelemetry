@@ -1,11 +1,11 @@
-(function(root) {
-  const P = typeof module === 'object' && module.exports ? require('./performance-model.js') : root.PerformanceModel;
-  const T = typeof module === 'object' && module.exports ? require('./telemetry-model.js') : root.TelemetryModel;
-  const M = typeof module === 'object' && module.exports ? require('./magnetic-model.js') : root.MagneticModel;
-  const W = typeof module === 'object' && module.exports ? require('./workshop-model.js') : root.WorkshopModel;
-  const H = typeof module === 'object' && module.exports ? require('./chassis-model.js') : root.ChassisModel;
-  const X = typeof module === 'object' && module.exports ? require('./chassis-test-model.js') : root.ChassisTestModel;
-  const A = typeof module === 'object' && module.exports ? require('./prediction-model.js') : root.PredictionModel;
+import * as P from './performance-model.ts';
+import * as T from './telemetry-model.ts';
+import * as M from './magnetic-model.ts';
+import * as W from './workshop-model.ts';
+import * as H from './chassis-model.ts';
+import * as X from './chassis-test-model.ts';
+import * as A from './prediction-model.ts';
+
   const EXAMPLE = { name: 'Example · 21,500 RPM / 9:27', pinion: '9', gear: '27', ratedRpm: '21500', ratedVoltage: '12', motorTorque: '285', torqueVoltage: '12', torqueType: 'Stall', motorType: 'Brushed DC', rearDiameter: '20', tyreMode: 'diameter', rimDiameter: '16', tyreThickness: '2' };
   Object.assign(EXAMPLE, T.defaults(), M.defaults(), W.defaults(), H.defaults(), X.defaults(), A.defaults(), { carRef: '' });
   const blank = () => ({ ...P.blank(), ...T.defaults(), ...M.defaults(), ...W.defaults(), ...H.defaults(), ...X.defaults(), ...A.defaults(), name: '', carRef: '', pinion: '', gear: '', tyreMode: 'diameter', rimDiameter: '', tyreThickness: '' });
@@ -53,6 +53,4 @@
     if(new TextEncoder().encode(text).length>100000)throw Error('This setup exceeds 100 KB. Shorten notes or start a separate test setup before exporting.');
     return text;
   }
-  const api = { EXAMPLE, blank, diameter, inputOf, cleanSetup, decode, encode, CAR_REF };
-  if (typeof module === 'object' && module.exports) module.exports = api; else root.CalculatorModel = api;
-})(globalThis);
+  export { EXAMPLE, blank, diameter, inputOf, cleanSetup, decode, encode, CAR_REF };

@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http');
-const {PaddockClient,address,verify,hash}=require('../src/paddock-client.cjs'),model=require('../renderer/race-model.js');
+const {PaddockClient,address,verify,hash}=require('../src/paddock-client.cjs'),model=require('../renderer/race-model.ts');
 const fixtures=path.join(__dirname,'../integration/paddock-telemetry-v1/fixtures');
 const read=name=>JSON.parse(fs.readFileSync(path.join(fixtures,name+'.json')));
 async function setup(t){

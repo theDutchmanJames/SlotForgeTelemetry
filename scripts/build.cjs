@@ -1,5 +1,6 @@
 // Builds what Electron runs (npm run build; --watch rebuilds on every change).
-// build/main.cjs and build/preload.cjs: the main process and the preload, each one file. They sit in build/, next to
+// build/main.cjs and build/preload.cjs: the main process and the preload, each one file. renderer/models.bundle.js:
+// the calculation models for the page. They sit in build/, next to
 // renderer/, so build/../renderer/index.html is the same page the main process has always loaded and checked IPC
 // senders against. The preload must stay one self-contained file: a sandboxed preload can only require 'electron'.
 // Type checking is separate (npm run typecheck); esbuild only removes the types.
@@ -18,9 +19,20 @@ const node = {
   logLevel: 'warning',
   legalComments: 'none',
 };
+const page = {
+  absWorkingDir: root,
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'chrome120',
+  logLevel: 'warning',
+  legalComments: 'none',
+};
 const targets = [
   { ...node, entryPoints: ['src/main.cjs'], outfile: 'build/main.cjs' },
   { ...node, entryPoints: ['src/preload.cjs'], outfile: 'build/preload.cjs' },
+  // The page: renderer/index.html loads this before its other scripts.
+  { ...page, entryPoints: ['renderer/models.ts'], outfile: 'renderer/models.bundle.js' },
 ];
 
 async function main() {

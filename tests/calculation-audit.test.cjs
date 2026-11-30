@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('../renderer/calculator-model'),P=require('../renderer/performance-model'),T=require('../renderer/telemetry-model'),W=require('../renderer/workshop-model'),H=require('../renderer/chassis-model'),F=require('../renderer/fit-model'),A=require('../renderer/prediction-model');
+const C=require('../renderer/calculator-model.ts'),P=require('../renderer/performance-model.ts'),T=require('../renderer/telemetry-model.ts'),W=require('../renderer/workshop-model.ts'),H=require('../renderer/chassis-model.ts'),F=require('../renderer/fit-model.ts'),A=require('../renderer/prediction-model.ts');
 const close=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8,`${a} != ${b}`);
 const metric=(r,label)=>r.metrics.find(m=>m.label===label)?.value;
 

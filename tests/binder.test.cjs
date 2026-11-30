@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const L=require('../renderer/library-model.js'),B=require('../renderer/binder-model.js'),C=require('../renderer/calculator-model.js');
+const L=require('../renderer/library-model.ts'),B=require('../renderer/binder-model.ts'),C=require('../renderer/calculator-model.ts');
 const at=d=>`2026-11-${String(d).padStart(2,'0')}T10:00:00.000Z`;
 const entry=(id,name,carRef,day,extra={})=>({id,setup:{...C.EXAMPLE,name,carRef,...extra},notes:'',createdAt:at(day),updatedAt:at(day)});
 test('a favourite star survives saves and old files without it still open',()=>{

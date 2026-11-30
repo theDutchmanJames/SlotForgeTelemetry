@@ -1,16 +1,15 @@
-(function(root){
-  'use strict';
-  const P=typeof module==='object'&&module.exports?require('./performance-model.js'):root.PerformanceModel;
-  const Fit=typeof module==='object'&&module.exports?require('./fit-model.js'):root.FitModel;
+import * as P from './performance-model.ts';
+import * as Fit from './fit-model.ts';
+
   const num=(label,max=100000,zero=true)=>({label,type:'number',max,min:zero?0:0.000001});
   const signed=label=>({...num(label),min:-100000});
   const text=(label,max=500)=>({label,type:'text',max});
   const lines=(label,example)=>({label,type:'textarea',max:6000,example});
   const choice=(label,options)=>({label,type:'select',options});
-  /** @typedef {{error:string,metrics:{label:string,value:number|null,unit:string,digits:number}[],headers:string[],rows:(string|number|null)[][],notes:string[],plot:{x:string,y:string,points:(number|null)[][]}|null,tyrePlan?:ReturnType<typeof Fit.tyrePlan>}} WorkshopResult One tool's results. */
-  /** @typedef {{error:string,metrics?:undefined,headers?:undefined,rows?:undefined,notes?:undefined,plot?:undefined,tyrePlan?:undefined}} WorkshopFailure A tool that could not be calculated: only the error. */
+  /** One tool's results. */ type WorkshopResult = {error:string,metrics:{label:string,value:number|null,unit:string,digits:number}[],headers:string[],rows:(string|number|null)[][],notes:string[],plot:{x:string,y:string,points:(number|null)[][]}|null,tyrePlan?:ReturnType<typeof Fit.tyrePlan>};
+  /** A tool that could not be calculated: only the error. */ type WorkshopFailure = {error:string,metrics?:undefined,headers?:undefined,rows?:undefined,notes?:undefined,plot?:undefined,tyrePlan?:undefined};
   /** @type {Record<string, ModelField>} */
-  const fields={
+  const fields: Record<string,ModelField>={
     tyreSet:{...text('Tyre set / compound / track / conditions'),help:'Saved notes only; these words do not change the calculations or assign a grip value.'},
     tyreMinimum:{...num('Minimum usable tyre diameter · mm',1000,false),inputMin:8,inputMax:30,help:'Smallest usable fitted diameter for this tyre and class. Leave blank if unknown. The current gear clearance is calculated separately from your fitted tyre and gear.'},
     tyreRequiredGap:{...num('Minimum permitted gear-to-track gap · mm (optional)',1000),inputMax:3,help:'Only for a class or clearance requirement, usually a fraction of a millimetre. Leave blank to see the actual gap without setting a target. This input accepts 0–3 mm for 1:32 setup planning.'},
@@ -95,7 +94,7 @@
       formula:'Evaluate outputs at the input interval endpoints: rollout ∝ diameter, speed ∝ diameter × RPM, gear clearance = (diameter − gear outside diameter) ÷ 2, magnetic force = pull × 0.00980665.',
       limits:'Worst-case input bounds, not statistical confidence or instrument calibration. Assumes exact tooth counts and gear outside diameter; other sources of error remain. No conversion from these ranges to grip, actual speed or lap-time uncertainty.',example:'20.00 ± 0.05 mm tyre diameter means nominal gear clearance varies by ±0.025 mm when gear outside diameter is treated as exact.'}
   };
-  const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.type==='select'?/** @type {string[]} */ (f.options)[0].split('|')[0]:'']));// choice() always gives options
+  const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.type==='select'?(f.options as string[])[0].split('|')[0]:'']));// choice() always gives options
   function value(raw,min=0,max=100000000){
     if(typeof raw!=='string'||raw.length>32||! /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()))throw Error('Use finite numbers with decimal points.');
     const n=Number(raw);if(!Number.isFinite(n)||n<min||n>max)throw Error(`Value must be between ${min} and ${max}.`);return n;
@@ -129,8 +128,8 @@
     const out={},d=defaults();
     for(const k of keys){const f=fields[k],v=input[k]===undefined?d[k]:input[k];if(typeof v!=='string')throw Error(f.label+': use text input.');
       try{if(f.type==='number'){out[k]=v===''?'':String(value(v,f.min,f.max));if(/^(strategyLaps|strategyStops|gearDriver|gearDriven)$/.test(k)&&v!==''&&!Number.isInteger(+v))throw Error('Use a whole number.');}
-        else if(f.type==='select'){if(!/** @type {string[]} */ (f.options).some(o=>o.split('|')[0]===v))throw Error('Choose a supported option.');out[k]=v;}// choice() always gives options
-        else {if(v.length>/** @type {number} */ (f.max))throw Error(`Use at most ${f.max} characters.`);out[k]=v;if(f.type==='textarea')data(out,k);}// text() and lines() always set max
+        else if(f.type==='select'){if(!(f.options as string[]).some(o=>o.split('|')[0]===v))throw Error('Choose a supported option.');out[k]=v;}// choice() always gives options
+        else {if(v.length>(f.max as number))throw Error(`Use at most ${f.max} characters.`);out[k]=v;if(f.type==='textarea')data(out,k);}// text() and lines() always set max
       }catch(e){throw Error(f.label+': '+e.message);}
     }return out;
   }
@@ -138,12 +137,12 @@
   const quantile=(a,q)=>{const v=[...a].sort((x,y)=>x-y),p=(v.length-1)*q,i=Math.floor(p);return v[i]+(v[Math.ceil(p)]-v[i])*(p-i);};
   const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
   /** @returns {WorkshopResult|WorkshopFailure} */
-  function calculate(input,tool){
+  function calculate(input,tool): WorkshopResult|WorkshopFailure{
     const spec=tools[tool];if(!spec)return {error:'Unknown tool.'};
     let c;try{c=clean(input,spec.keys);}catch(e){return {error:e.message};}
     const n=k=>c[k]===undefined||c[k]===''?null:Number(c[k]),m=P.calculate(input);
     /** @type {WorkshopResult} */
-    const result={error:'',metrics:[],headers:[],rows:[],notes:[],plot:null};
+    const result: WorkshopResult={error:'',metrics:[],headers:[],rows:[],notes:[],plot:null};
     const metric=(label,v,unit='',digits=3)=>result.metrics.push({label,value:finite(v),unit,digits});
     const table=(headers,rows)=>{result.headers=headers;result.rows=rows;};
     try{switch(tool){
@@ -186,7 +185,7 @@
         const mass=front+rear+rows.reduce((s,r)=>s+r.mass,0),back=rear+rows.reduce((s,r)=>s+r.mass*r.x/span,0),fore=mass-back;
         if(mass<=0||fore<0||back<0)throw Error('This plan gives non-positive mass or a negative support load. Check removed parts and positions.');
         metric('Planned mass',mass,'g');metric(c.balanceSupport==='guide'?'Guide support load':'Front axle support load',fore,'g');metric('Rear support load',back,'g');metric('Rear share',back/mass*100,'%');metric('CG behind front support',span*back/mass,'mm');
-        const target=n('balanceTarget'),x=n('balanceTargetX');let add=null;
+        const target=n('balanceTarget'),x=n('balanceTargetX');let add: number|null=null;
         if(target!==null&&x!==null){const numerator=target/100*mass-back,denominator=x/span-target/100;if(Math.abs(numerator)<1e-9)add=0;else if(Math.abs(denominator)<1e-12)result.notes.push('That target cannot be reached by adding ballast at this position.');else {add=numerator/denominator;if(add<0){add=null;result.notes.push('Reaching this target here requires removal, not added ballast.');}}}
         const max=n('balanceMax');if(add!==null&&!Fit.additionFits(add,mass,max)){add=null;result.notes.push('No ballast addition within this plan’s mass budget reaches that target. Move existing mass or choose another position.');}
         metric('Additional ballast for target',add,'g');metric('Mass including target ballast',add===null?null:mass+add,'g');metric('Mass margin after target (or current plan)',max===null?null:max-mass-(add??0),'g');table(['Part','Mass change · g','Position x · mm'],rows.map(r=>[r.name,r.mass,r.x]));break;
@@ -194,7 +193,7 @@
       case 'experiment':{
         const rows=data(c,'experimentRows'),runs=rows.map(r=>({...r,mean:mean(r.times),median:quantile(r.times,.5),spread:r.times.length>1?quantile(r.times,.75)-quantile(r.times,.25):null})),a=runs.filter(r=>r.setup==='A'),b=runs.filter(r=>r.setup==='B');
         table(['Run','Setup','Laps','Mean · s','Median · s','Middle 50% · s','Incidents','Incident loss · s'],runs.map(r=>[r.name,r.setup,r.times.length,r.mean,r.median,r.spread,r.incidents,r.loss]));
-        metric('A · average of run means',mean(a.map(r=>r.mean)),'s');metric('B · average of run means',mean(b.map(r=>r.mean)),'s');metric('B − A run-mean change',a.length&&b.length&&c.experimentConfirmed==='yes'?/** @type {number} */ (mean(b.map(r=>r.mean)))-/** @type {number} */ (mean(a.map(r=>r.mean))):null,'s');metric('Return-to-A drift',a.length>1?a.at(-1).mean-a[0].mean:null,'s');// mean() of a non-empty list is a number: a.length and b.length are checked first
+        metric('A · average of run means',mean(a.map(r=>r.mean)),'s');metric('B · average of run means',mean(b.map(r=>r.mean)),'s');metric('B − A run-mean change',a.length&&b.length&&c.experimentConfirmed==='yes'?(mean(b.map(r=>r.mean)) as number)-(mean(a.map(r=>r.mean)) as number):null,'s');metric('Return-to-A drift',a.length>1?a.at(-1).mean-a[0].mean:null,'s');// mean() of a non-empty list is a number: a.length and b.length are checked first
         const aba=runs.some((r,i)=>r.setup==='B'&&runs.slice(0,i).some(s=>s.setup==='A')&&runs.slice(i+1).some(s=>s.setup==='A'));
         result.notes.push(aba?'A–B–A ordering present. Repeat the sequence before drawing conclusions.':'Add an A run before and after a B run to check baseline drift.');if(c.experimentConfirmed!=='yes')result.notes.push('Conditions unconfirmed: direct B − A comparison withheld.');result.plot={x:'Run sequence',y:'Mean lap · s',points:runs.map((r,i)=>[i+1,r.mean])};break;
       }
@@ -219,7 +218,7 @@
       case 'ranges':{
         const dd=n('rangeDiameter'),dr=n('rangeRpm'),df=n('rangePull'),d=m.rearDiameter,rpm=m.ratedRpm,gear=P.positive(input.gearDiameter,1000),meanPull=(()=>{try{const raw=input.magneticReadings||'';return raw.trim()?mean(raw.trim().split(/[\s,;]+/).map(v=>value(v,0,100000))):null;}catch{return null;}})();
         if((d!==null&&dd!==null&&d-dd<=0)||(rpm!==null&&dr!==null&&rpm-dr<0)||(meanPull!==null&&df!==null&&meanPull-df<0))throw Error('Measurement bounds cross an impossible negative value (or zero tyre diameter). Check the bounds; they are not silently clipped.');
-        const rows=[];if(d!==null&&dd!==null&&Fit.diameter(d-dd)!==null&&Fit.diameter(d+dd)!==null){rows.push(['Tyre diameter',d-dd,d+dd,'mm']);if(m.ratio!==null)rows.push(['Rollout',Math.PI*(d-dd)/m.ratio,Math.PI*(d+dd)/m.ratio,'mm / motor rev']);if(gear!==null&&Fit.gearDiameter(gear)!==null){const low=(d-dd-gear)/2,high=(d+dd-gear)/2;if(low>=0)rows.push(['Gap below driven gear',low,high,'mm']);else if(high<0)rows.push(['Gear protrusion below tyre contact plane',-high,-low,'mm']);else {rows.push(['Possible gear gap',0,high,'mm']);rows.push(['Possible gear protrusion',0,-low,'mm']);}};if(rpm!==null&&dr!==null&&m.ratio!==null)rows.push(['No-load speed',(d-dd)*(rpm-dr)*Math.PI/m.ratio*60/1e6,(d+dd)*(rpm+dr)*Math.PI/m.ratio*60/1e6,'km/h']);}
+        const rows: [quantity:string,lower:number,upper:number,unit:string][]=[];if(d!==null&&dd!==null&&Fit.diameter(d-dd)!==null&&Fit.diameter(d+dd)!==null){rows.push(['Tyre diameter',d-dd,d+dd,'mm']);if(m.ratio!==null)rows.push(['Rollout',Math.PI*(d-dd)/m.ratio,Math.PI*(d+dd)/m.ratio,'mm / motor rev']);if(gear!==null&&Fit.gearDiameter(gear)!==null){const low=(d-dd-gear)/2,high=(d+dd-gear)/2;if(low>=0)rows.push(['Gap below driven gear',low,high,'mm']);else if(high<0)rows.push(['Gear protrusion below tyre contact plane',-high,-low,'mm']);else {rows.push(['Possible gear gap',0,high,'mm']);rows.push(['Possible gear protrusion',0,-low,'mm']);}};if(rpm!==null&&dr!==null&&m.ratio!==null)rows.push(['No-load speed',(d-dd)*(rpm-dr)*Math.PI/m.ratio*60/1e6,(d+dd)*(rpm+dr)*Math.PI/m.ratio*60/1e6,'km/h']);}
         if(meanPull!==null&&df!==null)rows.push(['Magnetic force',(meanPull-df)*.00980665,(meanPull+df)*.00980665,'N']);table(['Quantity','Lower bound','Upper bound','Unit'],rows);break;
       }
     }}catch(e){return {error:e.message};}
@@ -227,5 +226,4 @@
     if(nonfinite(result))return {error:'These measurements are too close together or too large to calculate finite results. Check their units and precision.'};
     return result;
   }
-  const api={fields,tools,defaults,clean,calculate,data};if(typeof module==='object'&&module.exports)module.exports=api;else root.WorkshopModel=api;
-})(globalThis);
+  export { fields, tools, defaults, clean, calculate, data };

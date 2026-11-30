@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const W=require('../renderer/workshop-model.js'),C=require('../renderer/calculator-model.js'),L=require('../renderer/library-model.js'),fixture=require('./workshop-fixtures.cjs');
+const W=require('../renderer/workshop-model.ts'),C=require('../renderer/calculator-model.ts'),L=require('../renderer/library-model.ts'),fixture=require('./workshop-fixtures.cjs');
 const setup=()=>({...C.EXAMPLE,...fixture,totalWeight:'80',gearDiameter:'18',targetRollout:String(Math.PI*20/3),magneticReadings:'19,20,21'});
 const calc=(tool,overrides={})=>W.calculate(C.inputOf({...setup(),...overrides}),tool);
 const metric=(r,label)=>r.metrics.find(m=>m.label===label).value;

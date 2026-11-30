@@ -1,5 +1,4 @@
-(function(root){
-  'use strict';
+
   const definitions=[
     {id:'guide',label:'Guide & front contact',text:'With power off, check that the guide turns without wires pulling it, the blade clears the slot bottom and the braids make contact. Check whether the front tyres lift the guide.'},
     {id:'tyres',label:'Tyre condition & seating',text:'Check both rear tyres are seated, clean and round, and the wheels are secure. Check for body rubbing. Use only preparation allowed for your tyres and track.'},
@@ -38,5 +37,4 @@
     data.items.push({id,status,scope:checkScope(input,id)});const raw=JSON.stringify(data);parse(raw);return raw;
   }
   function reconfirm(input){const log=parse(input.adviceCheckLog||'');const raw=JSON.stringify({version:2,items:log.items.map(r=>({...r,scope:checkScope(input,r.id)}))});parse(raw);return raw;}
-  const api={definitions,scope,checkScope,parse,state,mark,reconfirm};if(typeof module==='object'&&module.exports)module.exports=api;else root.FeedbackChecks=api;
-})(globalThis);
+  export { definitions, scope, checkScope, parse, state, mark, reconfirm };

@@ -1,8 +1,7 @@
 // SlotForge Rework (Calculation Map): how each number on the workbench is built from your inputs. Pure: the nodes, the
 // lines between them, their values for a setup, and the path behind any number. Formulas match the calculation models.
-(function(root){
- const node=typeof module==='object'&&module.exports;
- const T=node?require('./telemetry-model.js'):root.TelemetryModel;
+import * as T from './telemetry-model.ts';
+
  const num=v=>{const n=Number(v);return v===''||v===null||v===undefined||!Number.isFinite(n)?null:n;};
  // column 0: your inputs · 1: in between · 2: results. topic: the explanation in Settings › Calculations explained.
  const NODES=[
@@ -39,6 +38,4 @@
    ratio:num(mo.ratio),axleRpm:num(mo.axleRpm),circ:d===null?null:Math.PI*d,peakPowerW:num(mo.peakPowerW),
    speedKmh:num(mo.speedKmh),rollout:num(mo.rollout),forceN:num(mo.forceN),powerToWeight:num(m.powerToWeight)};
  }
- const api={NODES,LIMITS,byId,edges,path,usedBy,values};
- if(node)module.exports=api;else root.CalcMapModel=api;
-})(globalThis);
+ export { NODES, LIMITS, byId, edges, path, usedBy, values };

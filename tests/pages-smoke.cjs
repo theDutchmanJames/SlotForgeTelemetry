@@ -76,13 +76,13 @@ app.whenReady().then(async()=>{
   await click('[data-library-action=delete]');await click('#library-editor-confirm');assert.equal((await data()).length,2);await click('#library-undo');assert.equal((await data()).length,3);
   await value('#library-search','');
   assert.equal((await data())[0].setup.gearDiameter,'18');assert.equal((await data())[0].setup.ballastPosition,'60');
-  const backup=await download('#library-backup','library-v4.json');assert.equal(require('../renderer/library-model.js').decode(backup).length,3);
+  const backup=await download('#library-backup','library-v4.json');assert.equal(require('../renderer/library-model.ts').decode(backup).length,3);
   await importFile('#library-file',backup);assert.equal((await data()).length,6);await importFile('#library-file','{}');assert.equal((await data()).length,6);
   await click('[data-library-action=load]');await click('#library-editor-confirm');await pause();assert.equal(await run('location.hash'),'#telemetry');
   await set('pinion','11');await save('Updated setup');assert.equal((await data()).find(e=>e.setup.name==='Updated setup').setup.pinion,'11');
   await set('tyreMode','rim');await set('rimDiameter','17');await set('tyreThickness','2');assert.match(await text('#flow-tyre'),/21 mm/);
   await set('pinion','-1');assert.equal(await run(`document.querySelector('#save-library').disabled`),true);await set('pinion','10');
-  const exported=await download('#save-setup','setup-v4.json');assert.equal(require('../renderer/calculator-model.js').decode(exported).setup.pinion,'10');
+  const exported=await download('#save-setup','setup-v4.json');assert.equal(require('../renderer/calculator-model.ts').decode(exported).setup.pinion,'10');
   await importFile('#setup-file','{}');assert.equal(await run(`state.setup.pinion`),'10');
   await set('pinion','12');await importFile('#setup-file',exported);assert.equal(await run(`state.setup.pinion`),'12');await click('#library-editor-cancel');assert.equal(await run(`state.setup.pinion`),'12');await importFile('#setup-file',exported);await click('#library-editor-confirm');assert.equal(await run(`state.setup.pinion`),'10');
   await route('settings');await click('[data-theme-choice=midnight]');await click('[data-tone-choice=light]');await click('[data-theme-choice=ocean]');await click('[data-tone-choice=dark]');assert.equal(await run('document.documentElement.dataset.theme'),'midnight');
@@ -103,7 +103,7 @@ app.whenReady().then(async()=>{
   // Review regressions: notation, bounds, correct Analyze destination and draft protection.
   await route('telemetry');await set('ratedRpm','2.15e4');await set('pinion','1e1');assert.equal(await run("document.querySelector('#input-error').hidden"),true);
   await set('pinion','1000000');assert.equal(await run("document.querySelector('#save-library').disabled"),true);await set('pinion','10');
-  const numericImport=JSON.stringify({format:'slotforge-calculator',version:1,setup:{...require('../renderer/calculator-model.js').EXAMPLE,pinion:'+9',gear:'27.',ratedRpm:'+21500',rearDiameter:'20.',tyreMode:'rim',rimDiameter:'16.',tyreThickness:'+2',totalWeight:'+80',ballast:'-0'}});
+  const numericImport=JSON.stringify({format:'slotforge-calculator',version:1,setup:{...require('../renderer/calculator-model.ts').EXAMPLE,pinion:'+9',gear:'27.',ratedRpm:'+21500',rearDiameter:'20.',tyreMode:'rim',rimDiameter:'16.',tyreThickness:'+2',totalWeight:'+80',ballast:'-0'}});
   await importFile('#setup-file',numericImport);if(await run("document.querySelector('#library-editor').open"))await click('#library-editor-confirm');
   for(const [field,expected] of [['pinion','9'],['gear','27'],['ratedRpm','21500'],['rimDiameter','16'],['tyreThickness','2'],['totalWeight','80'],['ballast','0']])assert.equal(await run('document.querySelector('+JSON.stringify('[name='+field+']')+').value'),expected);
   assert.match(await text('#flow-tyre'),/20 mm/);assert.equal(await run("document.querySelector('#input-error').hidden"),true);

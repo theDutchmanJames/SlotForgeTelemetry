@@ -1,4 +1,4 @@
-const fs=require('node:fs'),crypto=require('node:crypto'),{atomicWrite}=require('./data-files.cjs'),model=require('../renderer/manual-laps-model.js');
+const fs=require('node:fs'),crypto=require('node:crypto'),{atomicWrite}=require('./data-files.cjs'),model=require('../renderer/manual-laps-model.ts');
 const MAX_BYTES=50*1024*1024,MAX_SESSIONS=1000,id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x),hash=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function readBackup(input){if(typeof input!=='string'||Buffer.byteLength(input)>MAX_BYTES)throw Error('Choose a manual lap backup smaller than 50 MiB.');return validate(JSON.parse(input));}
 function validate(data){

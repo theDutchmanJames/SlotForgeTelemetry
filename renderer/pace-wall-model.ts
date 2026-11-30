@@ -1,7 +1,7 @@
 // The Laps page (Pace Wall): every run of one car on one track and lane, its record, the pace now, what was gained,
 // and which setup change moved the pace. Pure functions over the runs RaceModel and ManualLapsModel build; nothing is stored.
-(function(root){
- const RM=root.RaceModel||(typeof require==='function'?require('./race-model.js'):null);
+import * as RM from './race-model.ts';
+
  const norm=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
  // A line is what lap times can be compared on: the same car, track and lane. Paddock races and typed-in runs share it.
  const carKey=run=>norm(run.car);
@@ -29,7 +29,7 @@
  const medianOf=laps=>RM.quantile(laps.filter(l=>l.valid&&!l.pit).map(l=>l.durationMs),.5);
  // The scoreboard of a line. Runs are newest first.
  function summary(line,stats=RM.statistics){
-  const runs=line.runs;let record=null;
+  const runs=line.runs;let record: {lap:RM.Lap;run:any}|null=null; // run: a RaceModel or ManualLapsModel run (line.runs is untyped)
   for(const run of runs)for(const lap of run.laps)if(eligible(lap)&&(!record||lap.durationMs<record.lap.durationMs))record={lap,run};
   const last=runs.slice(0,3),paceNow=medianOf(last.flatMap(r=>r.laps));
   const first=stats(runs.at(-1)),latest=stats(runs[0]),previous=runs[1]?stats(runs[1]):null;
@@ -38,7 +38,7 @@
  }
  // Every setup change on the line with the typical lap before and after it, oldest first.
  function ledger(line,stats=RM.statistics){
-  const out=[],runs=[...line.runs].reverse();
+  const out: {run:any;before:any;changes:ReturnType<typeof changes>;from:number|null;to:number|null;delta:number|null}[]=[],runs=[...line.runs].reverse(); // run/before: untyped runs from line.runs
   for(let i=1;i<runs.length;i++){const list=changes(runs[i-1],runs[i]);if(!list.length)continue;const a=stats(runs[i-1]).median,b=stats(runs[i]).median;out.push({run:runs[i],before:runs[i-1],changes:list,from:a,to:b,delta:a!==null&&b!==null?b-a:null});}
   return out;
  }
@@ -49,6 +49,4 @@
  // Tags: what kind of run it was. Chosen by you, or read from the session.
  const TAGS={practice:'Practice',test:'Test',club:'Club night',qualifying:'Qualifying',race:'Race',endurance:'Endurance'};
  function defaultTag(run){return run.entryKind==='manual'&&/track day/i.test(run.sourceName||'')?'test':TAGS[run.type]?run.type:'practice';}
- const api={carKey,lineKey,cars,lines,changes,summary,ledger,shade,scaleMs,TAGS,defaultTag,eligible};
- if(typeof module==='object'&&module.exports)module.exports=api;else root.PaceWallModel=api;
-})(globalThis);
+ export { carKey, lineKey, cars, lines, changes, summary, ledger, shade, scaleMs, TAGS, defaultTag, eligible };

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const C = require('../renderer/calculator-model.js');
-const P = require('../renderer/performance-model.js');
+const C = require('../renderer/calculator-model.ts');
+const P = require('../renderer/performance-model.ts');
 test('rim and radial tyre thickness reproduce the measured outside diameter', () => {
   const rim = { ...C.EXAMPLE, tyreMode: 'rim', rearDiameter: '99' };
   assert.equal(C.diameter(rim), 20);

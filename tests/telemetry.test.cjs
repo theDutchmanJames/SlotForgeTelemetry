@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const T=require('../renderer/telemetry-model.js'),C=require('../renderer/calculator-model.js'),P=require('../renderer/performance-model.js');
+const T=require('../renderer/telemetry-model.ts'),C=require('../renderer/calculator-model.ts'),P=require('../renderer/performance-model.ts');
 const example=()=>({...C.EXAMPLE,totalWeight:'80',ballast:'20',frontWeight:'32',rearWeight:'48',efficiency:'80',motorPercent:'50'});
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 test('mass units, speed-dependent acceleration, efficiency and ballast',()=>{

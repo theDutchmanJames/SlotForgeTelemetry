@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('../renderer/calculator-model.js'),D=require('../renderer/driver-feedback-model.js'),A=require('../renderer/prediction-model.js');
+const C=require('../renderer/calculator-model.ts'),D=require('../renderer/driver-feedback-model.ts'),A=require('../renderer/prediction-model.ts');
 const setup=overrides=>({...C.blank(),...overrides});
 test('a recorded clear suggested check advances to the next check without interpreting free text',()=>{const s=setup({adviceSymptom:'tip',adviceOutcome:'clear'});const first=D.analyze(s).suggestions[0];s.adviceTestChange=first.action;s.adviceResultContext=D.record(s);assert.notEqual(D.analyze(s).suggestions[0].id,first.id);assert.equal(D.analyze(s).checks.statuses.body,'clear');assert.equal(D.analyze({...s,adviceTestChange:'Something unrelated'}).suggestions[0].id,first.id);});
 test('optional feedback migrates old setups and survives export',()=>{const s=setup({name:'Investigation',adviceStep:'measure',adviceBodyMass:'22',adviceOutcome:'same',adviceTestChange:'Check tyre seating'});assert.equal(C.decode(C.encode(s)).setup.adviceStep,'measure');const old={...s};for(const k of ['adviceStep','adviceOutcome','adviceBodyMass','adviceResultContext','adviceMeasurement'])delete old[k];assert.equal(C.cleanSetup(old).adviceStep,'experience');});

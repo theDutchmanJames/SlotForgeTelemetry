@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('../renderer/calculator-model.js'),Compare=require('../renderer/compare-model.js');
+const C=require('../renderer/calculator-model.ts'),Compare=require('../renderer/compare-model.ts');
 test('saved setup comparison shows speed/force tradeoff without judging gearing or mass',()=>{
  const a={...C.EXAMPLE,totalWeight:'80'},b={...a,pinion:'10',totalWeight:'100'};
  const rows=Compare.compare(a,b),row=k=>rows.find(r=>r.key===k);

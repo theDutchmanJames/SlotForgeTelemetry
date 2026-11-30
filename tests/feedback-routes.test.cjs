@@ -1,12 +1,12 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('../renderer/calculator-model.js'),D=require('../renderer/driver-feedback-model.js'),R=require('../renderer/feedback-routes.js'),Checks=require('../renderer/feedback-checks.js');
+const C=require('../renderer/calculator-model.ts'),D=require('../renderer/driver-feedback-model.ts'),R=require('../renderer/feedback-routes.ts'),Checks=require('../renderer/feedback-checks.ts');
 const setup=x=>({...C.blank(),...x}),analyze=x=>D.analyze(C.inputOf(setup(x))),rule=(x,id)=>analyze(x).suggestions.find(s=>s.id===id),fields=x=>analyze(x).next.map(q=>q.field);
 
 test('all ten starting routes have a distinct first question and no required measurements',()=>{
  const routes={tip:'adviceTipFirst',slide:'adviceSlideWhen',snap:'adviceCatchResult',guide:'adviceGuideWhen',hop:'adviceHopWhen',slow:'adviceWeakWhere',brake:'adviceBrakeFeel',fade:'adviceFadeWhat',consistent:'adviceConsistentWhat',unknown:'adviceUnknownWhat'};
  for(const [symptom,first] of Object.entries(routes)){
   const d=analyze({adviceSymptom:symptom});assert.equal(d.next[0].field,first);assert.equal(d.mass,null);assert(d.suggestions.some(s=>s.kind==='inspection'));
-  for(const option of require('../renderer/prediction-model.js').fields[first].options.slice(1)){
+  for(const option of require('../renderer/prediction-model.ts').fields[first].options.slice(1)){
    const x={adviceSymptom:symptom,[first]:option.split('|')[0]},r=analyze(x);
    assert(!r.next.some(q=>q.field===first),symptom+'/'+option);assert(r.suggestions.length);assert.equal(new Set(r.suggestions.map(s=>s.id)).size,r.suggestions.length);
    for(const s of r.suggestions){assert(s.title&&s.why&&s.action&&s.test&&s.trade&&s.effort&&s.tools);assert(!/undefined|NaN/.test(JSON.stringify(s)),s.id);}

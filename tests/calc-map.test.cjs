@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const M=require('../renderer/calc-map-model.js'),C=require('../renderer/calculator-model.js');
+const M=require('../renderer/calc-map-model.ts'),C=require('../renderer/calculator-model.ts');
 test('the map uses the same numbers as the workbench',()=>{
  const v=M.values(C.inputOf({...C.EXAMPLE,totalWeight:'80'}));
  assert.equal(v.ratio,3);assert.equal(Math.round(v.axleRpm),7167);assert.equal(v.rollout.toFixed(2),'20.94');assert.equal(v.speedKmh.toFixed(2),'27.02');

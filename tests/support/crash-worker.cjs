@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const [mode,profile]=process.argv.slice(2);
 const {DataFiles}=require('../../src/data-files.cjs'),{Backups}=require('../../src/backups.cjs');
 const {ManualLapsStore}=require('../../src/manual-laps-store.cjs'),{GarageStore}=require('../../src/garage-store.cjs');
-const L=require('../../renderer/library-model.js'),C=require('../../renderer/calculator-model.js'),N=require('../../renderer/run-notes-model.js');
+const L=require('../../renderer/library-model.ts'),C=require('../../renderer/calculator-model.ts'),N=require('../../renderer/run-notes-model.ts');
 const ack=n=>fs.writeSync(1,'ok '+n+'\n');
 const lap=(i,n)=>({number:n+1,durationMs:9000+(i*37+n*11)%2000,valid:true,pit:false});
 const session=i=>({name:'Run '+i,car:'Club GT',track:'Home',driver:'Alex',source:'Manual entry',notes:'x'.repeat(i%300),startedAt:new Date(Date.UTC(2026,0,1)+i*60000).toISOString(),type:'practice',lane:1,lengthM:20,sequenceConfirmed:true,technical:{pinion:'9',gear:'27',rearDiameter:'',weight:'',ratedRpm:''},laps:Array.from({length:20},(_,n)=>lap(i,n))});

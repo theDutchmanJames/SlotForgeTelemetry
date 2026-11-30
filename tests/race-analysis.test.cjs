@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),model=require('../renderer/race-model.js');
+const test=require('node:test'),assert=require('node:assert/strict'),model=require('../renderer/race-model.ts');
 const laps=(count,start=1)=>{let elapsed=(start-1)*12000;return Array.from({length:count},(_,i)=>({id:'lap-'+(start+i),number:start+i,stintId:'s1',heatId:'h1',endedAtMs:elapsed+=11000-i*100,durationMs:11000-i*100,valid:true,pit:false,recordEligible:true}));};
 test('stints retain heat metadata, time boundaries and empty recorded periods',()=>{
  const d=require('../integration/paddock-telemetry-v1/host-handoff/fixtures/normal-result.json'),copy=structuredClone(d);

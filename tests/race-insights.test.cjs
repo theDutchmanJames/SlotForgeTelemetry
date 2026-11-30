@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),insights=require('../renderer/race-insights.js');
+const test=require('node:test'),assert=require('node:assert/strict'),insights=require('../renderer/race-insights.ts');
 test('comparison deltas and benefit colours agree at displayed precision',()=>{
  assert.deepEqual(insights.delta(10000,10000.2),{text:'0.000 s',direction:0});assert.deepEqual(insights.delta(10000,9999.8),{text:'0.000 s',direction:0});
  assert.deepEqual(insights.delta(null,10000),{text:'—',direction:0});assert.deepEqual(insights.delta(10000,9999),{text:'−0.001 s',direction:-1});assert.deepEqual(insights.delta(10000,10001),{text:'+0.001 s',direction:1});

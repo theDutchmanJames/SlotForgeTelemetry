@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('../renderer/calculator-model.js'),D=require('../renderer/driver-feedback-model.js'),Checks=require('../renderer/feedback-checks.js'),K=require('../renderer/handling-knowledge.js');
+const C=require('../renderer/calculator-model.ts'),D=require('../renderer/driver-feedback-model.ts'),Checks=require('../renderer/feedback-checks.ts'),K=require('../renderer/handling-knowledge.ts');
 const setup=overrides=>({...C.blank(),...overrides}),calc=s=>D.analyze(C.inputOf(s));
 const fixture={...require('./chassis-fixtures.cjs'),adviceUseSetup:'yes',adviceChecks:'clear',adviceSymptom:'tip',totalWeight:'80',adviceHeight:'14',adviceHeightBasis:'measured'};
 const rule=(s,id)=>calc(s).suggestions.find(x=>x.id===id);

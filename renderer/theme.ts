@@ -1,7 +1,6 @@
 // Colour themes: the list of themes, and the colours of the "Custom" theme that a person picks themselves.
 // The colours of the ready-made themes are written down once, in styles.css. Pure functions, so they can be tested without a screen.
-(function (root) {
-  const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight blue'], ['forest', 'Forest green'], ['sunset', 'Sunset orange'], ['violet', 'Violet'], ['carbon', 'Carbon and yellow'], ['ocean', 'Ocean (light)'], ['custom', 'Custom (your own colours)']];
+const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight blue'], ['forest', 'Forest green'], ['sunset', 'Sunset orange'], ['violet', 'Violet'], ['carbon', 'Carbon and yellow'], ['ocean', 'Ocean (light)'], ['custom', 'Custom (your own colours)']];
   // what a person can colour in the Custom theme: [key (the CSS variable --key), name, where it is used]. The text on the accent colour is chosen automatically.
   const COLORS = [['bg', 'Background', 'the page behind everything'], ['panel', 'Panels', 'the top bar, cards and tables'], ['ink', 'Text', 'normal text'], ['muted', 'Quiet text', 'labels, hints and the tabs you are not on'], ['line', 'Lines', 'borders and dividers'], ['accent', 'Accent', 'the selected tab, main buttons and error messages']];
   const DEFAULT = { bg: '#171b21', panel: '#222831', ink: '#e8e6e1', muted: '#98a0ab', line: '#343b47', accent: '#e5484d' }; // the Dark theme
@@ -21,15 +20,11 @@
 
   // warnings for a colour set that would be hard to read
   function problems(c) {
-    const out = [];
+    const out: string[] = [];
     if (Math.min(ratio(c.ink, c.bg), ratio(c.ink, c.panel)) < 3) out.push('Text is very close to the colour of the Background or the Panels, so it is hard to read.');
     if (Math.min(ratio(c.muted, c.bg), ratio(c.muted, c.panel)) < 2) out.push('Quiet text is almost invisible against the Background or the Panels.');
     if (ratio(c.accent, c.bg) < 2) out.push('The Accent is very close to the Background, so selected tabs and error messages are hard to see.');
     return out;
   }
 
-  const api = { THEMES, COLORS, DEFAULT, hex6, customOf, ratio, onAccent, isLight, problems };
-  root.Theme = api;
-  if (typeof module !== 'undefined') module.exports = api;
-})(typeof window !== 'undefined' ? window : globalThis);
-
+  export { THEMES, COLORS, DEFAULT, hex6, customOf, ratio, onAccent, isLight, problems };

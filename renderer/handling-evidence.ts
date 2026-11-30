@@ -1,6 +1,6 @@
 // Curated research records, transcribed from docs/research/slotcar-handling-library-2026-11-13.html.
 // Reports are observations, not calibrated handling coefficients or independent trials.
-(function(root){'use strict';const data={
+const data={
   "date": "2026-11-13",
   "records": [
     {
@@ -1492,4 +1492,4 @@
       "url": "https://www.franceslotforum.com/forum/la-categorie-tcr-en-slot-1534135.html"
     }
   ]
-};if(typeof module==='object'&&module.exports)module.exports=data;else root.HandlingEvidence=data;})(globalThis);
+};export default data;

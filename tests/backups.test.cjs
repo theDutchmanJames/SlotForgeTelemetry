@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {DataFiles}=require('../src/data-files.cjs'),{Backups,KEEP}=require('../src/backups.cjs');
-const Library=require('../renderer/library-model.js'),Calculator=require('../renderer/calculator-model.js');
+const Library=require('../renderer/library-model.ts'),Calculator=require('../renderer/calculator-model.ts');
 function profile(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-backup-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}
 // A clock that moves forward one minute per backup, so file names and times stay distinct.
 function clock(){let t=Date.parse('2026-11-17T10:00:00Z');return ()=>new Date(t+=60000);}

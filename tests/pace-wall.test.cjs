@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const W=require('../renderer/pace-wall-model.js'),N=require('../renderer/run-notes-model.js');
+const W=require('../renderer/pace-wall-model.ts'),N=require('../renderer/run-notes-model.ts');
 let n=0;
 function run({car='Club GT',track='Club circuit',lane=1,at,laps,tech={},kind,source='Home collection',type='practice',session='Club night'}){
  n++;let t=0;

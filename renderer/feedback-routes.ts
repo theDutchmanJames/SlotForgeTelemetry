@@ -1,5 +1,6 @@
-(function(root){
-  'use strict';
+
+type RouteQuestion={field:string;title:string;why:string;level:number;value:string;review?:boolean};
+type RouteSuggestion={id:string;title:string;why:string;action:string;principles:string[];basis:string;rank:number;area:string;kind:string;effort:string;tools:string;alternative:string;test:string;manual?:string;measure?:string;unresolved?:boolean};
   const choices=(label,options)=>({label,type:'select',options:['unknown|Not sure / skip',...options]});
   const yesno=label=>choices(label,['yes|Yes','no|No']);
   const symptoms=['tip','slide','snap','guide','hop','slow','brake','fade','consistent'];
@@ -51,14 +52,14 @@
   const manuals={basics:{title:'SlotRacer: inspection and maintenance',url:'https://slotracer.online/manual/basics.php'},tuning:{title:'SlotRacer: tuning',url:'https://slotracer.online/manual/tuning.php'},controller:{title:'SlotRacer: controllers',url:'https://slotracer.online/manual/controllers.php'},power:{title:'SlotRacer: track power',url:'https://slotracer.online/manual/power.php'}};
   function list(raw){if(!raw)return [];let a;try{a=JSON.parse(raw);}catch{throw Error('Could not read the saved feedback choices.');}if(!Array.isArray(a)||a.length>100||a.some(x=>typeof x!=='string'||! /^[a-zA-Z][a-zA-Z0-9-]{0,79}$/.test(x))||new Set(a).size!==a.length)throw Error('Invalid saved feedback choices.');return a;}
   /** @param {Record<string, any>} [input] The setup's values. */
-  function resolve(input={}){
+  function resolve(input: Record<string,any>={}){
     /** @type {Record<string, any>} The answers, with 'unknown' (or blank) for the ones not given. */
-    const i={...Object.fromEntries(Object.keys(fields).map(k=>[k,fields[k].type==='select'?'unknown':''])),...input};
+    const i: Record<string,any>={...Object.fromEntries(Object.keys(fields).map(k=>[k,fields[k].type==='select'?'unknown':''])),...input};
     if(i.adviceSlideWhen==='unknown'&&['power','coast','brake'].includes(i.advicePower))i.adviceSlideWhen=i.advicePower;
     const savedList=raw=>{try{return list(raw);}catch{return [];}};
-    const questions=[],suggestions=[],path=[],overrides={},active=new Set();let symptom=Object.hasOwn(labels,i.adviceSymptom)?i.adviceSymptom:'unknown';
+    const questions: RouteQuestion[]=[],suggestions: RouteSuggestion[]=[],path: string[]=[],overrides: Record<string,string>={},active=new Set<string>();let symptom=Object.hasOwn(labels,i.adviceSymptom)?i.adviceSymptom:'unknown';
     const ask=(field,why)=>{const value=i[field]||'unknown';if(!active.has(field)){active.add(field);questions.push({field,title:fields[field]?.label||field,why,level:1,value});}return value;};
-    const say=(id,title,why,action,principle='freedom',extra={})=>suggestions.push({id:'route-'+id,title,why,action,principles:[principle],basis:'Your answers',rank:91,area:'handling',kind:'inspection',effort:'Quick inspection',tools:'No measuring tools',alternative:'Watch one familiar section at a comfortable pace and record what moves first. Skip this check until you can inspect it.',test:'Repeat the same section with comparable preparation and throttle input. Record handling and incidents; change one thing at a time.',...extra});
+    const say=(id,title,why,action,principle='freedom',extra: Partial<RouteSuggestion>={})=>suggestions.push({id:'route-'+id,title,why,action,principles:[principle],basis:'Your answers',rank:91,area:'handling',kind:'inspection',effort:'Quick inspection',tools:'No measuring tools',alternative:'Watch one familiar section at a comfortable pace and record what moves first. Skip this check until you can inspect it.',test:'Repeat the same section with comparable preparation and throttle input. Record handling and incidents; change one thing at a time.',...extra});
     const go=s=>{symptom=s;};
     const local=()=>say('local','Inspect the location before changing the car','The problem is tied to a bump, joint or particular section.','With power off, inspect the slot and rails there, then compare another section. Check actual gear and underside gaps; do not add ballast to compensate for a snag.','context',{manual:'basics'});
     // Follow explicit crossover answers, bounded by visited nodes. Keep the original symptom intact.
@@ -180,5 +181,4 @@
       wear:path.includes('fade')&&selected('adviceFadeWhat')==='grip',
       skip:savedList(i.adviceRouteSkipped),unavailable:savedList(i.adviceUnavailable)};
   }
-  const api={fields,labels,manuals,list,resolve};if(typeof module==='object'&&module.exports)module.exports=api;else root.FeedbackRoutes=api;
-})(globalThis);
+  export { fields, labels, manuals, list, resolve };

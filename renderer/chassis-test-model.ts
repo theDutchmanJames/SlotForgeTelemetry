@@ -1,7 +1,6 @@
-(function(root){
-  'use strict';
-  const H=typeof module==='object'&&module.exports?require('./chassis-model.js'):root.ChassisModel;
-  const A=typeof module==='object'&&module.exports?require('./prediction-model.js'):root.PredictionModel;
+import * as H from './chassis-model.ts';
+import * as A from './prediction-model.ts';
+
   const defaults=()=>({chassisRunSnapshots:'[]'});
   function records(raw='[]'){
     if(typeof raw!=='string'||raw.length>40000)throw Error('Chassis run snapshots exceed 40,000 characters. Start a new test setup.');
@@ -26,5 +25,4 @@
     const serialized=JSON.stringify([...list,item]);records(serialized);return serialized;
   }
   function attached(record,rows){const lines=(rows||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);return lines[record.row]===record.run;}
-  const api={defaults,records,clean,capture,attached};if(typeof module==='object'&&module.exports)module.exports=api;else root.ChassisTestModel=api;
-})(globalThis);
+  export { defaults, records, clean, capture, attached };

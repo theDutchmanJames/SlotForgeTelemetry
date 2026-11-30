@@ -1,6 +1,6 @@
 // Optional real host interoperability; read source only, use artificial in-memory data.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {PaddockClient,verify}=require('../src/paddock-client.cjs'),model=require('../renderer/race-model.js');
+const {PaddockClient,verify}=require('../src/paddock-client.cjs'),model=require('../renderer/race-model.ts');
 const source=process.env.SLOTFORGE_PADDOCK_SOURCE;
 test('Paddock-owned handoff fixtures validate and remain distinct across heats and drivers',()=>{
  const folder=path.join(__dirname,'../integration/paddock-telemetry-v1/host-handoff/fixtures');

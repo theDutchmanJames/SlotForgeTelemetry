@@ -1,6 +1,6 @@
 // Original calculation tests extracted from SlotForge Paddock.
 const test=require('node:test'),assert=require('node:assert/strict');
-const P=require('../renderer/performance-model.js');
+const P=require('../renderer/performance-model.ts');
 const example=()=>({...P.blank(),pinion:'9',gear:'27',ratedRpm:'21500',ratedVoltage:'12',motorTorque:'285',torqueVoltage:'12',torqueType:'Stall',motorType:'Brushed DC',rearDiameter:'20'});
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,`${actual} != ${expected}`);
 test('285 gf·cm example uses correct torque, force, rollout, speed and mechanical power units',()=>{

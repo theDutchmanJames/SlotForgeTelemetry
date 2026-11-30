@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('../renderer/calculator-model.js'),S=require('../renderer/change-sheet-model.js');
+const C=require('../renderer/calculator-model.ts'),S=require('../renderer/change-sheet-model.ts');
 const base={...C.EXAMPLE,name:'Technical',totalWeight:'80'},fast={...base,name:'Fast',pinion:'10'},light={...fast,name:'Light',totalWeight:'72'};
 test('what you changed: only the inputs that differ, names and notes left out',()=>{
  assert.deepEqual(S.inputChanges(base,fast),[{key:'pinion',from:'9',to:'10'}]);

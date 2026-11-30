@@ -1,7 +1,6 @@
 // Display units. Everything is calculated and saved in metric; only what people see and type is converted.
 // Conversions are keyed by the metric unit token the app already uses (km/h, g, gf·cm, mm, ...).
-(function(root){
- const OZ=28.349523125,IN=25.4,FT=0.3048,MILE=1.609344,OZIN=OZ*2.54,LB=0.45359237;
+const OZ=28.349523125,IN=25.4,FT=0.3048,MILE=1.609344,OZIN=OZ*2.54,LB=0.45359237;
  // quantity → choices: [key, label, factor (display = metric × factor), extra decimals]
  const QUANTITIES={
   speed:{title:'Speed',choices:[['kmh','km/h',1,0],['mph','mph',1/MILE,0]]},
@@ -36,6 +35,4 @@
  const inputText=n=>Number.isFinite(n)?String(Number(n.toPrecision(10))):'';
  // Seven significant digits: far finer than any slot car measurement, without float noise after converting.
 const storedText=n=>Number.isFinite(n)?String(Number(n.toPrecision(7))):'';
- const api={QUANTITIES,PRESETS,INPUTS,TOKENS,create,clean,inputText,storedText};
- if(typeof module==='object'&&module.exports)module.exports=api;else root.UnitSystem=api;
-})(globalThis);
+ export { QUANTITIES, PRESETS, INPUTS, TOKENS, create, clean, inputText, storedText };

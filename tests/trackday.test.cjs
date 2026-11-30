@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const T=require('../renderer/trackday-model.js'),ML=require('../renderer/manual-laps-model.js'),C=require('../renderer/calculator-model.js');
+const T=require('../renderer/trackday-model.ts'),ML=require('../renderer/manual-laps-model.ts'),C=require('../renderer/calculator-model.ts');
 const ctx={car:'Club GT',track:'Home track',lane:1,driver:'Alex'};
 // Build saved runs the way the app does: normalize → manual library → runs.
 function library(sessions){return {id:'lib',sessions:sessions.map((values,i)=>({id:'s'+i,carId:'c',trackId:'t',revision:1,updatedAt:values.startedAt,contentHash:'h',values}))};}
@@ -36,7 +36,7 @@ test('change notes are read back from saved runs; contexts need car, track and a
  assert.equal(T.validContext(ctx),true);for(const bad of [{...ctx,car:' '},{...ctx,track:''},{...ctx,lane:0},{...ctx,lane:1.5},null])assert.equal(T.validContext(bad),false);
 });
 test('Pit Board: the change is read from the setup, the quickest run, and what Keep this change writes back',()=>{
- const C=require('../renderer/calculator-model.js'),prior={configuration:{technical:{pinion:'9',gear:'27',rearDiameter:'20',weight:'80',ratedRpm:'21500'}}};
+ const C=require('../renderer/calculator-model.ts'),prior={configuration:{technical:{pinion:'9',gear:'27',rearDiameter:'20',weight:'80',ratedRpm:'21500'}}};
  assert.deepEqual(T.autoChange(prior,{...C.EXAMPLE,pinion:'10',totalWeight:'72'}),['pinion 9 → 10','weight 80 → 72 g']);
  assert.deepEqual(T.autoChange(prior,{...C.EXAMPLE,totalWeight:'80'}),[],'same setup: no change');assert.deepEqual(T.autoChange(null,C.EXAMPLE),[]);
  assert.deepEqual(T.autoChange({configuration:{technical:{pinion:'9'}}},{...C.EXAMPLE,pinion:'10',totalWeight:'72'}),['pinion 9 → 10'],'a value the run did not record is not a change');
@@ -46,6 +46,6 @@ test('Pit Board: the change is read from the setup, the quickest run, and what K
  assert.deepEqual(T.keepable(prior,{...C.EXAMPLE,totalWeight:'80'}),[]);
 });
 test('changes keep their recorded values for display in any units',()=>{
- const C=require('../renderer/calculator-model.js');
+ const C=require('../renderer/calculator-model.ts');
  assert.deepEqual(T.autoChanges({configuration:{technical:{rearDiameter:'20',weight:'80'}}},{...C.EXAMPLE,rearDiameter:'19.5',totalWeight:'72'}).map(c=>[c.field,c.from,c.to]),[['rearDiameter','20','19.5'],['weight','80','72']]);
 });

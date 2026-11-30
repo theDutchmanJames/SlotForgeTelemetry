@@ -1,11 +1,10 @@
 // SlotForge Remake (Setup Binder): the Library as one list of every setup, in a section per car.
 // Pure functions: grouping by car, the best lap driven with a setup's gearing, and the filters.
-(function(root){
- const norm=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
+const norm=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
  const eligible=l=>l.valid&&!l.pit&&!!(l.trackRecordEligible??l.recordEligible);
  // Sections: cars with setups (most recently saved first), then cars without setups, then setups without a known car.
  function groups(entries,cars){
-  const byRef=new Map(cars.map(c=>[c.ref,c])),map=new Map();
+  const byRef=new Map<string,{ref:string;name:string;archived?:boolean;maker?:string;source?:string}>(cars.map(c=>[c.ref,c])),map=new Map();
   for(const e of entries){const car=byRef.get(e.setup.carRef)||null,key=car?car.ref:'';if(!map.has(key))map.set(key,{car,entries:[]});map.get(key).entries.push(e);}
   const latest=g=>Math.max(...g.entries.map(e=>Date.parse(e.updatedAt)||0));
   const withSetups=[...map.entries()].filter(([k])=>k).map(([,g])=>g).sort((a,b)=>latest(b)-latest(a)||a.car.name.localeCompare(b.car.name));
@@ -31,6 +30,4 @@
   if(mode==='new')return entries.filter(e=>!isDriven(e));
   return entries;
  }
- const api={groups,driven,index,lookup,filter};
- if(typeof module==='object'&&module.exports)module.exports=api;else root.BinderModel=api;
-})(globalThis);
+ export { groups, driven, index, lookup, filter };

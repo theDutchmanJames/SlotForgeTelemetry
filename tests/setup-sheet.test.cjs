@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const S=require('../renderer/setup-sheet.js'),C=require('../renderer/calculator-model.js');
+const S=require('../renderer/setup-sheet.ts'),C=require('../renderer/calculator-model.ts');
 const fixed={exportedAt:new Date('2026-11-16T12:00:00Z')};
 test('setup sheet shows inputs, calculated results, nearby gearing and a track-notes area',()=>{
   const html=S.html({...C.EXAMPLE,totalWeight:'80'},{...fixed,notes:'Club night',savedAt:'2026-11-15T19:30:00Z'});

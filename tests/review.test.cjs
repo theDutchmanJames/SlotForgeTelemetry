@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('../renderer/calculator-model.js'),P=require('../renderer/performance-model.js'),T=require('../renderer/telemetry-model.js'),L=require('../renderer/library-model.js');
+const C=require('../renderer/calculator-model.ts'),P=require('../renderer/performance-model.ts'),T=require('../renderer/telemetry-model.ts'),L=require('../renderer/library-model.ts');
 const close=(a,b)=>assert.ok(Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(b)),`${a} != ${b}`);
 
 test('small nonzero results remain distinguishable from zero in the UI',()=>{

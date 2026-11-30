@@ -1,17 +1,16 @@
-(function(root){
-  'use strict';
-  const Fit=typeof module==='object'&&module.exports?require('./fit-model.js'):root.FitModel;
+import * as Fit from './fit-model.ts';
+
   const number=(label,min=0,max=1000)=>({label,type:'number',min,max});
   const select=(label,options)=>({label,type:'select',options});
   const text=(label,max=1000)=>({label,type:'text',max});
   const readings=label=>({label,type:'textarea',max:1000});
-  /** @typedef {{values:number[],count:number,mean:number,min:number,max:number}} ChassisSamples Repeat readings of one support. */
-  /** @typedef {{action:string,name:string,mass:number,space?:string,x:number,y:number,toX?:number,toY?:number}} ChassisBallastRow One checked ballast change; toX/toY only for a move. */
-  /** @typedef {{loads:number[],mass:number,rear:number,frontShare:number,rearShare:number,x:number|null,y:number|null,rearLeftShare:number|null,rearRightShare:number|null}} ChassisBalance Support loads and CG. */
-  /** @typedef {{length:number,track:number,angle:number,ratio:number,side:number,frontOffset:number|null}} ChassisGeometry */
-  /** @typedef {{error:string,notes:string[],geometry:ChassisGeometry|null,baseline:ChassisBalance|null,planned:ChassisBalance|null,target:(ChassisBalance&{addedMass:number,massMargin:number|null})|null,bounds:Record<string,number[]|null>|null,repeats:(ChassisSamples|null)[],changes:ChassisBallastRow[],span:number|null,track:number|null,mode:string,massDifference?:number|null,massTolerance?:number|null,massMargin?:number|null}} ChassisResult */
+  /** Repeat readings of one support. */ type ChassisSamples = {values:number[],count:number,mean:number,min:number,max:number};
+  /** One checked ballast change; toX/toY only for a move. */ type ChassisBallastRow = {action:string,name:string,mass:number,space?:string,x:number,y:number,toX?:number,toY?:number};
+  /** Support loads and CG. */ type ChassisBalance = {loads:number[],mass:number,rear:number,frontShare:number,rearShare:number,x:number|null,y:number|null,rearLeftShare:number|null,rearRightShare:number|null};
+  type ChassisGeometry = {length:number,track:number,angle:number,ratio:number,side:number,frontOffset:number|null};
+  type ChassisResult = {error:string,notes:string[],geometry:ChassisGeometry|null,baseline:ChassisBalance|null,planned:ChassisBalance|null,target:(ChassisBalance&{addedMass:number,massMargin:number|null})|null,bounds:Record<string,number[]|null>|null,repeats:(ChassisSamples|null)[],changes:ChassisBallastRow[],span:number|null,track:number|null,mode:string,massDifference?:number|null,massTolerance?:number|null,massMargin?:number|null};
   /** @type {Record<string, ModelField>} */
-  const fields={
+  const fields: Record<string,ModelField>={
     chassisGuideSpan:number('Guide pivot to rear axle · mm',0.001),
     chassisTrackMethod:select('Rear width measurement',['centres|Tyre contact centres','outside|Outside width and individual tyre widths']),
     chassisTrack:number('Rear tyre contact centre spacing · mm',0.001),
@@ -34,24 +33,24 @@
     chassisTargetY:number('Target ballast right of centreline · mm',-1000),
     chassisMaxMass:number('Maximum total mass for this plan · g',0.001,100000)
   };
-  const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.default??(f.type==='select'?/** @type {string[]} */ (f.options)[0].split('|')[0]:'')]));// select() always gives options
+  const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.default??(f.type==='select'?(f.options as string[])[0].split('|')[0]:'')]));// select() always gives options
   function numeric(raw,min=0,max=100000){
     if(typeof raw!=='string'||raw.length>32||! /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()))throw Error('Use finite numbers with decimal points.');
     const n=Number(raw);if(!Number.isFinite(n)||n<min||n>max)throw Error(`Value must be between ${min} and ${max}.`);return n;
   }
   /** @param {string} raw @returns {ChassisSamples|null} */
-  function samples(raw){
+  function samples(raw: string): ChassisSamples|null{
     if(!raw.trim())return null;
     const parts=raw.trim().split(/[\s,;]+/);if(parts.length>20)throw Error('Use at most 20 repeat readings per support.');
     const values=parts.map(s=>numeric(s));
     return {values,count:values.length,mean:values.reduce((a,b)=>a+b,0)/values.length,min:Math.min(...values),max:Math.max(...values)};
   }
   /** @param {string} raw @returns {ChassisBallastRow[]} */
-  function changes(raw){
+  function changes(raw: string): ChassisBallastRow[]{
     const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length>30)throw Error('Use at most 30 ballast changes.');
     return rows.map((r,i)=>{
       if(!r||typeof r!=='object'||!['add','remove','move'].includes(r.action)||typeof r.name!=='string'||!r.name.trim()||r.name.length>100)throw Error(`Ballast row ${i+1}: choose an action and a name of 1–100 characters.`);
-      const out=/** @type {ChassisBallastRow} */ ({action:r.action,name:r.name.trim(),mass:numeric(r.mass,0.001)});// x and y (and toX/toY for a move) are set just below
+      const out=({action:r.action,name:r.name.trim(),mass:numeric(r.mass,0.001)} as ChassisBallastRow);// x and y (and toX/toY for a move) are set just below
       if(r.space!==undefined&&r.space!=='drawing')throw Error('Unknown ballast position reference.');
       if(r.space==='drawing')out.space='drawing';
       for(const k of ['x','y',...(r.action==='move'?['toX','toY']:[])])out[k]=numeric(r[k],-1000,1000);
@@ -60,13 +59,13 @@
     });
   }
   /** @param {Record<string, any>} input @returns {Record<string, string>} The chassis values, checked, as text. */
-  function clean(input){
+  function clean(input: Record<string,any>): Record<string,string>{
     const out=defaults();
     for(const [k,f] of Object.entries(fields)){
       const v=input[k]===undefined?out[k]:input[k];if(typeof v!=='string')throw Error('Check '+f.label+'.');
       if(f.type==='number'){if(v!=='')numeric(v,f.min,f.max);}
-      else if(f.type==='select'){if(!/** @type {string[]} */ (f.options).some(o=>o.split('|')[0]===v))throw Error('Check '+f.label+'.');}// select() always gives options
-      else if(v.length>/** @type {number} */ (f.max))throw Error(f.label+' is too long.');// number, text and readings fields always have max; numbers and selects never reach here
+      else if(f.type==='select'){if(!(f.options as string[]).some(o=>o.split('|')[0]===v))throw Error('Check '+f.label+'.');}// select() always gives options
+      else if(v.length>(f.max as number))throw Error(f.label+' is too long.');// number, text and readings fields always have max; numbers and selects never reach here
       if(f.type==='textarea')samples(v);
       out[k]=v;
     }
@@ -94,7 +93,7 @@
   }
   function calculate(input){
     /** @type {ChassisResult} */
-    const r={error:'',notes:[],geometry:null,baseline:null,planned:null,target:null,bounds:null,repeats:[],changes:[],span:null,track:null,mode:'none'};
+    const r: ChassisResult={error:'',notes:[],geometry:null,baseline:null,planned:null,target:null,bounds:null,repeats:[],changes:[],span:null,track:null,mode:'none'};
     try{
       const c=clean(input),L=n(c,'chassisGuideSpan');r.mode=c.chassisMode;
       const tripod=r.mode==='tripod';
@@ -132,7 +131,7 @@
       r.massTolerance=bound!==null&&checkBound!==null?keys.length*bound+checkBound:null;
       if(r.massDifference!==null)r.notes.push(r.massTolerance===null?'Mass difference is descriptive: enter both absolute measurement bounds to assess agreement.':Math.abs(r.massDifference)>r.massTolerance?'Support total and independent mass differ by more than the entered bounds. Check tare, support heights and unwanted contacts.':'Support total and independent mass agree within the entered bounds; this does not validate the weighing method.');
       if(bound!==null){
-        const corners=[];
+        const corners: ReturnType<typeof summarize>[]=[];
         for(let mask=0;mask<2**keys.length;mask++){
           const v=r.baseline.loads.map((q,i)=>Math.max(0,q+((mask>>i)&1?bound:-bound)));
           if(v.reduce((a,b)=>a+b,0)>0)corners.push(summarize(v,r.span,T,tripod));
@@ -173,7 +172,7 @@
     }catch(e){r.error=e.message;return r;}
   }
   /** @param {Record<string, any>} input @returns {Record<string, string>} The chassis values with the wheelbase and weight they were measured with. */
-  function snapshot(input){
+  function snapshot(input: Record<string,any>): Record<string,string>{
     const cleanInput=clean(input),result=calculate(input);if(result.error)throw Error(result.error);
     return {...cleanInput,wheelbase:input.wheelbase??'',totalWeight:input.totalWeight??''};
   }
@@ -184,6 +183,4 @@
     if(row.action==='move'){out.toX=row.toX*length-(length-span);out.toY=row.toY*track/2;}
     return out;
   }
-  const api={fields,defaults,numeric,samples,changes,clean,calculate,snapshot,mapReferences,resolveChange};
-  if(typeof module==='object'&&module.exports)module.exports=api;else root.ChassisModel=api;
-})(globalThis);
+  export { fields, defaults, numeric, samples, changes, clean, calculate, snapshot, mapReferences, resolveChange };

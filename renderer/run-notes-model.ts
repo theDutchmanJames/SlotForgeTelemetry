@@ -1,7 +1,6 @@
 // Your note and tag on a run, kept apart from the run itself: imported Paddock races stay exactly as they were imported.
 // Stored as run-notes-v1.json in Telemetry's profile and included in backups.
-(function(root){
- const MAX_NOTE=2000,MAX_RUNS=20000,TAGS=['practice','test','club','qualifying','race','endurance'];
+const MAX_NOTE=2000,MAX_RUNS=20000,TAGS=['practice','test','club','qualifying','race','endurance'];
  function empty(){return {version:1,runs:{}};}
  function clean(entry){
   if(!entry||typeof entry!=='object')throw Error('Invalid run note.');
@@ -20,6 +19,4 @@
   const next={version:1,runs:{...data.runs}};const c=clean({...(next.runs[id]||{}),...changes});
   if(c)next.runs[id]=c;else delete next.runs[id];return next;
  }
- const api={decode,set,empty,TAGS,MAX_NOTE};
- if(typeof module==='object'&&module.exports)module.exports=api;else root.RunNotesModel=api;
-})(globalThis);
+ export { decode, set, empty, TAGS, MAX_NOTE };

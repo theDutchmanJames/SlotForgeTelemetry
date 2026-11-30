@@ -8,7 +8,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {ManualLapsStore,validate:validateManual}=require('../src/manual-laps-store.cjs');
 const {GarageStore,validate:validateGarage}=require('../src/garage-store.cjs');
 const {DataFiles,retry}=require('../src/data-files.cjs');retry.ms=0;
-const L=require('../renderer/library-model.js'),C=require('../renderer/calculator-model.js'),N=require('../renderer/run-notes-model.js');
+const L=require('../renderer/library-model.ts'),C=require('../renderer/calculator-model.ts'),N=require('../renderer/run-notes-model.ts');
 const STEPS=Number(process.env.SLOTFORGE_FUZZ_STEPS)||250;
 const SEEDS=process.env.SLOTFORGE_FUZZ_SEED?[Number(process.env.SLOTFORGE_FUZZ_SEED)]:Array.from({length:Number(process.env.SLOTFORGE_FUZZ_SEEDS)||3},(_,i)=>1000+i*7919);
 function random(seed){let a=seed>>>0;const next=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};

@@ -1,7 +1,6 @@
-(function(root){
- const MAX_LAPS=10000,MAX_TEXT=1024*1024;
+const MAX_LAPS=10000,MAX_TEXT=1024*1024;
  /** @param {unknown} ok @param {string} message @returns {asserts ok} */
- function check(ok,message){if(!ok)throw Error(message);}
+ function check(ok: unknown,message: string): asserts ok{if(!ok)throw Error(message);}
  function text(value,name,max=200,required=true){check(typeof value==='string'&&value.length<=max,`${name} must be text of at most ${max} characters.`);const result=value.trim();check(!required||result,`Enter ${name.toLowerCase()}.`);return result;}
  function duration(value,unit='seconds'){
   const s=String(value).trim();let ms;
@@ -11,7 +10,7 @@
  }
  function parse(raw,{unit='seconds',format='times'}={}){
   check(typeof raw==='string'&&raw.length<=MAX_TEXT,'Paste no more than 1 MiB of lap text.');check(['times','numbered'].includes(format),'Choose a supported column format.');
-  const laps=[];let previous=0,total=0;
+  const laps: {number:number;durationMs:number;valid:boolean;pit:boolean}[]=[];let previous=0,total=0;
   for(const [index,line]of raw.replace(/^\uFEFF/,'').split(/\r?\n/).entries()){
    const s=line.trim();if(!s)continue;
    try{let number=laps.length+1,value=s;
@@ -41,5 +40,4 @@
    return {id,entryKind:'manual',manualId:record.id,hostId:'manual-'+library.id,hostName:'Manual lap library',sourceId:'manual',sourceName:v.source,sessionId:record.id,sessionName:v.name,participantId:'entered',carId:record.carId,car:v.car,trackId:record.trackId,track:v.track,lane:v.lane,laneLengthM:v.lengthM,driverId:'entered',driver:v.driver,type:v.type,startedAt:v.startedAt,syncedAt:record.updatedAt,revision:record.revision,contentHash:record.contentHash,sequenceConfirmed:v.sequenceConfirmed,notes:v.notes,configuration:{capturedAt:record.updatedAt,technical:v.technical,components:[]},adjustments:[],standing:null,stints:[{id:'entered',heatId:'entered',heatName:'Entered sequence',startedAtMs:0,endedAtMs:elapsed}],laps};
   }).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));
  }
- const api={parse,duration,normalize,runs,MAX_LAPS};if(typeof module==='object'&&module.exports)module.exports=api;else root.ManualLapsModel=api;
-})(globalThis);
+ export { parse, duration, normalize, runs, MAX_LAPS };

@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const SIZES={setups:200,races:300,manual:300,laps:40,cars:40,tracks:10};
 function rand(seed){let s=seed;return ()=>((s=(s*16807)%2147483647)/2147483647);}
 function seed(profile,SIZES=module.exports.SIZES){
- const C=require('../renderer/calculator-model.js'),L=require('../renderer/library-model.js'),M=require('../renderer/manual-laps-model.js');
+ const C=require('../renderer/calculator-model.ts'),L=require('../renderer/library-model.ts'),M=require('../renderer/manual-laps-model.ts');
  const {hash,checkCache}=require('../src/paddock-client.cjs'),{summaries}=require('../src/paddock-statistics.cjs');
  const day=i=>new Date(Date.UTC(2025,0,1)+i*86400000);
  // Setup library.

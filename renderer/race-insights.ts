@@ -1,7 +1,7 @@
-(function(root){
- const model=typeof module==='object'&&module.exports?require('./race-model.js'):root.RaceModel;
+import * as model from './race-model.ts';
+
  const time=n=>n===null||n===undefined?'unavailable':(n/1000).toFixed(3)+' s';
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]/* c is one of the five characters the pattern matches */);
  const direction=n=>Math.abs(n)<.5?0:n<0?-1:1;
  const delta=(a,b)=>{if(a==null||b==null)return {text:'—',direction:0};const value=b-a,d=direction(value);return {text:d===0?'0.000 s':(d>0?'+':'−')+time(Math.abs(value)),direction:d};};
  const difference=(a,b)=>a===null||b===null?'unavailable':direction(b-a)===0?'unchanged at displayed precision':`${time(Math.abs(b-a))} ${b<a?'lower':'higher'}`;
@@ -26,7 +26,7 @@
    {title:'Consistency',text:sa.spread===null||sb.spread===null?'Consistency comparison is unavailable: each run needs at least two included laps.':`B’s middle-50% spread is ${difference(sa.spread,sb.spread)} (${time(sb.spread)} versus ${time(sa.spread)}). A smaller spread means less variation in the middle half of these recorded laps.`},
    {title:'Sample coverage',text:`A: ${coverage(a,sa)} B: ${coverage(b,sb)}`+(Math.min(sa.count,sb.count)<5?' At least one run has fewer than five included laps.':Math.max(sa.count,sb.count)>=2*Math.min(sa.count,sb.count)?' One run has at least twice as many included laps; sample size can affect the comparison.':'')}
   ];
-  const checks=[];if([a,b].some(r=>r.entryKind==='manual'))checks.push('Manual entries are user-supplied times and setup details, not verified Timing captures. Consecutive-lap metrics require a confirmed sequence. Any elapsed durations are sums of entered times, not measured race timestamps.');
+  const checks: string[]=[];if([a,b].some(r=>r.entryKind==='manual'))checks.push('Manual entries are user-supplied times and setup details, not verified Timing captures. Consecutive-lap metrics require a confirmed sequence. Any elapsed durations are sums of entered times, not measured race timestamps.');
   if(a.id===b.id)checks.push('This is the same run on both sides. Choose two different runs.');
   const dimensions=[['hostId','collection'],['sourceId','data source'],['trackId','track'],['lane','lane'],['type','session type']].filter(([field])=>a[field]!==b[field]).map(([,name])=>name);
   if(dimensions.length)checks.push('Different '+dimensions.join(', ')+': these are not matching test conditions.');
@@ -60,5 +60,4 @@ body{font:15px/1.6 system-ui,sans-serif;background:#edf1f5;color:#202733;margin:
  function downloadReport(a,b,options){
   const url=URL.createObjectURL(new Blob([report(a,b,options)],{type:'text/html;charset=utf-8'})),anchor=document.createElement('a');anchor.href=url;anchor.download='SlotForge-Telemetry-run-comparison.html';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
  }
- const api={delta,run,comparison,compatible,markup,render,report,downloadReport};if(typeof module==='object'&&module.exports)module.exports=api;else root.RaceInsights=api;
-})(globalThis);
+ export { delta, run, comparison, compatible, markup, render, report, downloadReport };

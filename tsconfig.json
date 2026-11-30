@@ -1,52 +1,28 @@
 {
-  // Type-checks the JavaScript as it is; nothing is compiled or bundled (npm run typecheck).
+  // Type-checks the main process and the models; nothing is emitted (npm run typecheck; npm run build bundles).
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
     "noEmit": true,
     "target": "es2023",
     "lib": ["es2023", "dom", "dom.iterable"],
-    "module": "node16",
-    "moduleResolution": "node16",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "types": ["node"],
     "strict": false,
     // A value that may be null or undefined has to be checked before it is used.
     "strictNullChecks": true,
     "skipLibCheck": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    // .ts files import each other with their real extension, which Node (type stripping) and esbuild both load.
+    "allowImportingTsExtensions": true
   },
   // Same file as in Circuit and Timing, kept identical: src/update-check.d.cts describes it.
   "exclude": ["src/update-check.cjs"],
   "include": [
     "types/**/*.d.ts",
     "src/**/*.cjs",
-    // The models: plain calculations, loaded by the page and by Node.
-    "renderer/ballast-map-model.js",
-    "renderer/binder-model.js",
-    "renderer/calc-map-model.js",
-    "renderer/change-sheet-model.js",
-    "renderer/chassis-model.js",
-    "renderer/chassis-test-model.js",
-    "renderer/compare-model.js",
-    "renderer/driver-feedback-model.js",
-    "renderer/feedback-checks.js",
-    "renderer/feedback-engine.js",
-    "renderer/feedback-routes.js",
-    "renderer/fit-model.js",
-    "renderer/handling-knowledge.js",
-    "renderer/library-model.js",
-    "renderer/magnetic-model.js",
-    "renderer/manual-laps-model.js",
-    "renderer/pace-wall-model.js",
-    "renderer/performance-model.js",
-    "renderer/prediction-model.js",
-    "renderer/race-insights.js",
-    "renderer/race-model.js",
-    "renderer/run-notes-model.js",
-    "renderer/setup-sheet.js",
-    "renderer/telemetry-model.js",
-    "renderer/trackday-model.js",
-    "renderer/units.js",
-    "renderer/workshop-model.js"
+    // The models: plain calculations (ES modules), loaded by the page bundle and by Node.
+    "renderer/*.ts"
   ]
 }

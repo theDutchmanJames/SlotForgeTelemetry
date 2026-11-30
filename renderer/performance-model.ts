@@ -1,5 +1,5 @@
-(function(root){
-  const Fit=typeof module==='object'&&module.exports?require('./fit-model.js'):root.FitModel;
+import * as Fit from './fit-model.ts';
+
   const numbers={ratedRpm:['No-load motor RPM',10000000],ratedVoltage:['RPM measured at (V)',1000],motorTorque:['Motor torque (gf·cm)',1000000],torqueVoltage:['Torque measured at (V)',1000],rearDiameter:['Rear tyre diameter (mm)',1000]};
   const choices={motorType:['Unknown','Brushed DC','Brushless'],torqueType:['Unknown','Stall','Rated running']};
   const keys=[...Object.keys(numbers),...Object.keys(choices)];
@@ -30,13 +30,10 @@
     return out;
   }
   const finite=value=>Number.isFinite(value)?value:null;
-  /**
-   * The motor and tyre figures as numbers: null when blank or not accepted.
-   * @typedef {{ratedRpm: number|null, ratedVoltage: number|null, motorTorque: number|null, torqueVoltage: number|null, rearDiameter: number|null}} MotorNumbers
-   */
+  /** The motor and tyre figures as numbers: null when blank or not accepted. */ type MotorNumbers = {ratedRpm: number|null, ratedVoltage: number|null, motorTorque: number|null, torqueVoltage: number|null, rearDiameter: number|null};
   /** @param {Record<string,string>} [input] The setup's values, as text. */
-  function calculate(input={}){
-    const v=/** @type {MotorNumbers} */(Object.fromEntries(Object.entries(numbers).map(([k,[,max]])=>[k,positive(input[k],max)])));
+  function calculate(input: Record<string,string>={}){
+    const v=(Object.fromEntries(Object.entries(numbers).map(([k,[,max]])=>[k,positive(input[k],max)])) as MotorNumbers);
     v.rearDiameter=Fit.diameter(v.rearDiameter);
     const p=teeth(input.pinion),g=teeth(input.gear),ratio=p&&g?g/p:null;
     const rpm=v.ratedRpm,torqueNm=v.motorTorque===null?null:v.motorTorque*0.0000980665,radius=v.rearDiameter===null?null:v.rearDiameter/2000;
@@ -45,7 +42,7 @@
     const rollout=radius&&ratio?finite(2*Math.PI*radius*1000/ratio):null;
     const speedKmh=axleRpm&&radius?finite(axleRpm*2*Math.PI*radius*60/1000):null;
     const forceN=axleTorque&&radius?finite(axleTorque/radius):null;
-    const reasons=[];
+    const reasons: string[]=[];
     if(input.motorType!=='Brushed DC')reasons.push('Choose Brushed DC to use the linear motor model.');
     if(input.torqueType!=='Stall')reasons.push('Confirm that the torque figure is stall torque.');
     if(!rpm||!torqueNm)reasons.push('Enter no-load RPM and motor torque.');
@@ -56,15 +53,12 @@
     const curveReady=!reasons.length;
     const peakPowerW=curveReady?potentialPower:null;
     // curveReady implies rpm was entered: an empty RPM adds a reason above.
-    return {...v,ratio,axleRpm,rollout,speedKmh,torqueNm,axleTorque,forceN,curveReady,reasons,peakPowerW,peakMotorRpm:curveReady?/** @type {number} */(rpm)/2:null,torqueType:input.torqueType||'Unknown'};
+    return {...v,ratio,axleRpm,rollout,speedKmh,torqueNm,axleTorque,forceN,curveReady,reasons,peakPowerW,peakMotorRpm:curveReady?(rpm as number)/2:null,torqueType:input.torqueType||'Unknown'};
   }
   function point(input,percent){
     const m=calculate(input);if(!m.curveReady||!Number.isFinite(percent)||percent<0||percent>100)return null;
     // curveReady is only true when no-load RPM and torque are both entered (see the reasons above).
-    const rpm=/** @type {number} */(m.ratedRpm)*percent/100,torqueNm=/** @type {number} */(m.torqueNm)*(1-percent/100);
+    const rpm=(m.ratedRpm as number)*percent/100,torqueNm=(m.torqueNm as number)*(1-percent/100);
     return {rpm,torqueGfCm:torqueNm/0.0000980665,powerW:torqueNm*rpm*2*Math.PI/60,axleRpm:m.ratio?rpm/m.ratio:null,forceN:m.ratio&&m.rearDiameter?finite(torqueNm*m.ratio/(m.rearDiameter/2000)):null,speedKmh:m.ratio&&m.rearDiameter?rpm/m.ratio*Math.PI*m.rearDiameter*60/1000000:null};
   }
-  const api={numbers,choices,keys,blank,number,positive,teeth,clean,baseline,calculate,point};
-  if(typeof module==='object'&&module.exports)module.exports=api;else root.PerformanceModel=api;
-})(globalThis);
-
+  export { numbers, choices, keys, blank, number, positive, teeth, clean, baseline, calculate, point };

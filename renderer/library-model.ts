@@ -1,5 +1,5 @@
-(function(root) {
-  const C=typeof module==='object'&&module.exports?require('./calculator-model.js'):root.CalculatorModel;
+import * as C from './calculator-model.ts';
+
   const LIMIT=500,MAX_BYTES=4000000;
   // Checking a setup runs every workshop and chassis calculation, and the library checks all its setups on every read and
   // save. Setups that were already checked are remembered by their exact contents (values are plain text and numbers).
@@ -47,7 +47,7 @@
    * @param {any[]} entries The library as it is.
    * @param {{id?: string, setup: Record<string, any>, notes?: string, now: string, newId?: string}} change id to replace an entry, newId for a new one.
    */
-  function save(entries,{id,setup,notes='',now,newId}) {
+  function save(entries: any[],{id,setup,notes='',now,newId}: { id?: string; setup: Record<string,any>; notes?: string; now: string; newId?: string; }) {
     const list=clean(entries),existing=id?list.find(e=>e.id===id):null;
     if(id&&!existing)throw Error('This saved setup no longer exists. Save a new copy instead.');
     const next=entry({id:existing?.id||newId,setup,notes,createdAt:existing?.createdAt||now,updatedAt:now,favourite:existing?.favourite});
@@ -72,6 +72,4 @@
     const q=query.trim().toLocaleLowerCase();
     return entries.filter(e=>(e.setup.name+' '+e.notes).toLocaleLowerCase().includes(q)).sort(sort==='name'?(a,b)=>a.setup.name.localeCompare(b.setup.name):(a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt)||a.setup.name.localeCompare(b.setup.name));
   }
-  const api={LIMIT,MAX_BYTES,name,entry,clean,decode,encode,save,rename,duplicate,remove,star,merge,search};
-  if(typeof module==='object'&&module.exports)module.exports=api;else root.LibraryModel=api;
-})(globalThis);
+  export { LIMIT, MAX_BYTES, name, entry, clean, decode, encode, save, rename, duplicate, remove, star, merge, search };
