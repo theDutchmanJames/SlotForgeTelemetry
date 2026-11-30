@@ -12,7 +12,7 @@ const MAX_BYTES=4*1024*1024;
 // a few times, briefly, before reporting the save as failed.
 const retry={ms:25};// Tests set ms to 0.
 function renameRetry(from: string,to: string,tries=6){
- for(let i=0;;i++){try{fs.renameSync(from,to);return;}catch(e){if(i>=tries-1||!['EPERM','EBUSY','EACCES'].includes(e.code))throw e;const until=Date.now()+retry.ms*(i+1);while(Date.now()<until){/* short wait */}}}
+ for(let i=0;;i++){try{fs.renameSync(from,to);return;}catch(e){if(i>=tries-1||!['EPERM','EBUSY','EACCES'].includes((e as NodeJS.ErrnoException).code as string))throw e;const until=Date.now()+retry.ms*(i+1);while(Date.now()<until){/* short wait */}}}
 }
 function writeTemp(file: string,text: string){
  fs.mkdirSync(path.dirname(file),{recursive:true});const temp=file+'.'+crypto.randomUUID()+'.tmp';let fd: number|undefined;
@@ -35,8 +35,8 @@ class DataFiles{
  declare profile:string;
  constructor(profile: string){this.profile=profile;}
  file(key: DataKey){if(!Object.hasOwn(FILES,key))throw Error('Unknown data file.');return path.join(this.profile,FILES[key]);}
- get(key: DataKey){const file=this.file(key);try{if(fs.statSync(file).size>MAX_BYTES)throw Error('Data file too large.');return fs.readFileSync(file,'utf8');}catch(e){if(e.code==='ENOENT')return null;throw e;}}
- set(key: DataKey,text: string){if(typeof text!=='string'||Buffer.byteLength(text)>MAX_BYTES)throw Error('Could not save: the data exceeds 4 MiB.');try{atomicWrite(this.file(key),text);}catch(e){throw Error('Could not save to this computer. Nothing was changed. '+e.message);}return true;}
+ get(key: DataKey){const file=this.file(key);try{if(fs.statSync(file).size>MAX_BYTES)throw Error('Data file too large.');return fs.readFileSync(file,'utf8');}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return null;throw e;}}
+ set(key: DataKey,text: string){if(typeof text!=='string'||Buffer.byteLength(text)>MAX_BYTES)throw Error('Could not save: the data exceeds 4 MiB.');try{atomicWrite(this.file(key),text);}catch(e){throw Error('Could not save to this computer. Nothing was changed. '+(e as Error).message);}return true;}
  remove(key: DataKey){fs.rmSync(this.file(key),{force:true});return true;}
 }
 // A restore writes its files through io.writeTemp, so a test can make one write fail (an ES module's exports cannot be

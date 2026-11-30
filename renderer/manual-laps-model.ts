@@ -19,7 +19,7 @@ const MAX_LAPS=10000,MAX_TEXT=1024*1024;
     check(Number.isSafeInteger(number)&&number>previous&&number<=1000000,'Lap numbers must increase, without duplicates (maximum 1,000,000).');
     const durationMs=duration(value,unit);total+=durationMs;check(total<=604800000,'The sum of lap durations cannot exceed seven days.');check(laps.length<MAX_LAPS,'Maximum 10,000 laps per manual session.');
     laps.push({number,durationMs,valid:true,pit:false});previous=number;
-   }catch(error){throw Error(`Line ${index+1}: ${error.message}`);}
+   }catch(error){throw Error(`Line ${index+1}: ${(error as Error).message}`);}
   }
   check(laps.length>0,'Enter at least one lap time.');return laps;
  }

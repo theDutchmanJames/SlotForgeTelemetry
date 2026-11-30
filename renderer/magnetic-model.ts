@@ -58,7 +58,7 @@ import * as P from './performance-model.ts';
     return a.pull+(b.pull-a.pull)*(height-a.height)/(b.height-a.height);
   }
   function calculate(input: Record<string,unknown>,massG: number|null=null,rideHeightChange: number|null=null){
-    let c: ReturnType<typeof clean>;try{c=clean(input);}catch(e){return {error:e.message};}
+    let c: ReturnType<typeof clean>;try{c=clean(input);}catch(e){return {error:(e as Error).message};}
     const values=readings(c.magneticReadings),points=curve(c.magneticCurve),count=values.length;
     const mean=count?values.reduce((a,b)=>a+b,0)/count:null,min=count?Math.min(...values):null,max=count?Math.max(...values):null;
     const height=P.number(c.magneticClearance,1000,true),limit=P.number(c.magneticLimit,100000,true);

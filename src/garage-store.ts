@@ -58,7 +58,7 @@ class GarageStore{
  persist(next: GarageData){
   validate(structuredClone(next));const text=JSON.stringify(next);check(Buffer.byteLength(text)<=MAX_BYTES,'Garage file too large.');
   try{atomicWrite(this.file,text);}
-  catch(e){throw Error('Could not save the garage. Nothing was changed. '+e.message);}
+  catch(e){throw Error('Could not save the garage. Nothing was changed. '+(e as Error).message);}
   this.data=next;
  }
 }

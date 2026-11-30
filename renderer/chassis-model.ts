@@ -165,7 +165,7 @@ import * as Fit from './fit-model.ts';
         }
       }
       return r;
-    }catch(e){r.error=e.message;return r;}
+    }catch(e){r.error=(e as Error).message;return r;}
   }
   /** @returns The chassis values with the wheelbase and weight they were measured with. */
   function snapshot(input: Record<string,any>): Record<string,string>{

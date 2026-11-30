@@ -75,7 +75,7 @@ ConvertTo-Json -InputObject $valid -Compress`;
 }
 async function scan({folder=directory(),platform=process.platform,uid=process.getuid?.(),checkWindows=windowsPermissions}={}): Promise<FoundDescriptor[]>{
  try{for(let p=folder;;p=path.dirname(p)){const s=await fsp.lstat(p);if(s.isSymbolicLink())throw Error('Paddock\'s local connection folder is redirected; Telemetry will not use it.');if(p===path.dirname(p))break;}}
- catch(e){if(e.code==='ENOENT')return [];throw e;}
+ catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return [];throw e;}
  const stat=await fsp.lstat(folder),privateStat=(s: fs.Stats)=>s.uid===uid&&(s.mode&0o077)===0;
  if(!stat.isDirectory()||platform!=='win32'&&!privateStat(stat))throw Error('Paddock\'s local connection folder is not private to this user.');
  const names=(await fsp.readdir(folder)).filter(n=>KEY.test(n)).sort();if(names.length>64)throw Error('Too many local Paddock descriptors.');
@@ -204,7 +204,7 @@ class LocalHistoryClient{
   const reader=response.body.getReader(),chunks: Buffer[]=[];let size=0;
   // A connection cut halfway through a response is a transfer problem, never a reason to leave a race out of the import.
   const interrupted=()=>Object.assign(Error('The connection to Paddock was interrupted. Existing races are unchanged; try again.'),{transport:true});
-  try{while(true){let part;try{part=await reader.read();}catch(e){if(e?.name==='AbortError'||e?.name==='TimeoutError')throw e;throw interrupted();}const {done,value}=part;if(done)break;size+=value.length;if(size>MAX_BYTES){await reader.cancel();throw Error('Paddock response exceeds the size limit.');}chunks.push(Buffer.from(value));}}finally{reader.releaseLock();}
+  try{while(true){let part;try{part=await reader.read();}catch(e){if((e as Error|undefined)?.name==='AbortError'||(e as Error|undefined)?.name==='TimeoutError')throw e;throw interrupted();}const {done,value}=part;if(done)break;size+=value.length;if(size>MAX_BYTES){await reader.cancel();throw Error('Paddock response exceeds the size limit.');}chunks.push(Buffer.from(value));}}finally{reader.releaseLock();}
   const length=Number(response.headers.get('content-length'));if(response.headers.has('content-length')&&size!==length)throw interrupted();
   let result;try{result=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}catch{throw Object.assign(Error('Paddock returned invalid JSON.'),{transport:true});}
   if(!response.ok){
@@ -224,8 +224,8 @@ class LocalHistoryClient{
    catch(e){
     if(attempt>=3||!this.connection)throw e;
     // Disconnect may run while Paddock is looked for again: then stop, and never bring back the closed connection.
-    if(e.rediscover){const c: Connection=this.connection,generation=this.generation;const d=(await this.scanner({folder:this.folder||directory()})).find(x=>x.databaseId===c.databaseId);if(generation!==this.generation||this.connection!==c)throw Error('Import cancelled.');if(!d)throw Error('Paddock on this computer has closed. Start Paddock and try again.');this.connection={...c,descriptor:d};continue;}
-    if(e.apiCode==='SNAPSHOT_CHANGED'||e.retry){await new Promise(r=>setTimeout(r,150*(attempt+1)));continue;}
+    if((e as Error).rediscover){const c: Connection=this.connection,generation=this.generation;const d=(await this.scanner({folder:this.folder||directory()})).find(x=>x.databaseId===c.databaseId);if(generation!==this.generation||this.connection!==c)throw Error('Import cancelled.');if(!d)throw Error('Paddock on this computer has closed. Start Paddock and try again.');this.connection={...c,descriptor:d};continue;}
+    if((e as Error).apiCode==='SNAPSHOT_CHANGED'||(e as Error).retry){await new Promise(r=>setTimeout(r,150*(attempt+1)));continue;}
     throw e;
    }
   }
@@ -258,7 +258,7 @@ class LocalHistoryClient{
    let entry;
    if(prior&&prior.format===e.format&&sameAccepted(prior.accepted,e.accepted))entry=prior;
    else if(e.accepted.state==='withdrawn')entry={format:e.format,sourceId:e.sourceId,sessionId:e.sessionId,accepted:e.accepted,body:null};
-   else{try{entry=await this.download(c,e,get);downloaded++;}catch(err){if(err.retry||err.rediscover||err.transport||err.apiCode==='SNAPSHOT_CHANGED'||err.name==='AbortError'||err.name==='TimeoutError'||err.httpStatus>=500)throw err;skipped++;continue;}}
+   else{try{entry=await this.download(c,e,get);downloaded++;}catch(err){if((err as Error).retry||(err as Error).rediscover||(err as Error).transport||(err as Error).apiCode==='SNAPSHOT_CHANGED'||(err as Error).name==='AbortError'||(err as Error).name==='TimeoutError'||((err as Error).httpStatus??0)>=500)throw err;skipped++;continue;}}
    bytes+=Buffer.byteLength(JSON.stringify(entry));if(bytes>MAX_CACHE)throw Error('Imported races exceed 200 MiB.');
    sessions.push(entry);
   }
@@ -270,7 +270,7 @@ class LocalHistoryClient{
   this.persist(next);this.data=next;
   this.lastImport={at:next.hosts.at(-1)!.syncedAt,sessions:sessions.length,downloaded,skipped,unsupported};// !: next.hosts ends with the host built just above
   // The car catalogue follows the races; a problem there never undoes a completed race import.
-  try{await this.syncCars(c,get);this.carsError='';}catch(e){if(e.name==='AbortError'||this.connection!==c)throw e;this.carsError='Paddock cars could not be refreshed: '+e.message;}
+  try{await this.syncCars(c,get);this.carsError='';}catch(e){if((e as Error).name==='AbortError'||this.connection!==c)throw e;this.carsError='Paddock cars could not be refreshed: '+(e as Error).message;}
   return {...this.status(),downloaded,skipped,unsupported};
  }
  // Paddock owns its cars. Telemetry keeps a read-only copy: metadata, current technical configuration and photo.
@@ -279,7 +279,7 @@ class LocalHistoryClient{
   const old=this.cars.hosts.find(h=>h.id===c.databaseId),cached=new Map((old?.cars||[]).map(x=>[x.id,x])),invalid=new Set();let reset=!old;
   // Changes since the last listing: Paddock can change a car's configuration without changing its revision.
   if(old){try{let cursor=old.cursor;for(let i=0;i<100;i++){const ch=await get('/v1/scalable/changes?kind=cars&cursor='+encodeURIComponent(cursor));if(ch?.version!==1||ch.kind!=='cars'||typeof ch.cursor!=='string'||!Array.isArray(ch.entries))throw Error('Invalid car change feed.');if(ch.resetRequired){reset=true;break;}for(const e of ch.entries)if(ID.test(e?.carId))invalid.add(e.carId);cursor=ch.cursor;if(!ch.more)break;}}
-   catch(e){if(e.name==='AbortError')throw e;reset=true;}}
+   catch(e){if((e as Error).name==='AbortError')throw e;reset=true;}}
   const list: CarMeta[]=[];let offset=0,snapshot=null,cursor=null,pages=0;
   do{
    const page=await get('/v1/scalable/cars'+(snapshot?'?offset='+offset+'&snapshot='+encodeURIComponent(snapshot):''));
@@ -348,7 +348,7 @@ class LocalHistoryClient{
   if(hash(value)!==e.accepted.contentHash)throw Error('Downloaded session does not match its Paddock content hash.');
   return checkEntry({format:e.format,sourceId:e.sourceId,sessionId:e.sessionId,accepted:e.accepted,body:value},c.databaseId);
  }
- persist(data: SharedHistoryCache){const text=JSON.stringify(data);if(Buffer.byteLength(text)>MAX_CACHE)throw Error('Imported races exceed 200 MiB.');try{atomicWrite(this.file,text);}catch(e){throw Error('Could not save imported races. Existing races are unchanged. '+e.message);}}
+ persist(data: SharedHistoryCache){const text=JSON.stringify(data);if(Buffer.byteLength(text)>MAX_CACHE)throw Error('Imported races exceed 200 MiB.');try{atomicWrite(this.file,text);}catch(e){throw Error('Could not save imported races. Existing races are unchanged. '+(e as Error).message);}}
  rebuild(){if(this.busy)throw Error('Wait for the import to finish.');if(!this.loadError)throw Error('The saved races are readable; rebuilding is unnecessary.');const backup=this.file+'.unreadable-'+Date.now();if(fs.existsSync(this.file))fs.renameSync(this.file,backup);this.data={version:1,hosts:[]};this.loadError='';return {...this.status(),backup};}
 }
 export type { SavedSession, Accepted };

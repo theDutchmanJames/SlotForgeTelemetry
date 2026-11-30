@@ -54,7 +54,7 @@ class Backups{
  // The current data files, read as text. Unreadable files are included as they are: a backup must never drop data.
  snapshot(){
   const files:Record<string,BackupFile>={};
-  for(const name of Object.keys(this.validators)){const file=path.join(this.profile,name);try{const st=fs.statSync(file);if(st.size>MAX_FILE)throw Error(name+' is too large to back up.');const text=fs.readFileSync(file,'utf8');files[name]={sha256:sha(text),size:Buffer.byteLength(text),text};}catch(e){if(e.code!=='ENOENT')throw e;}}
+  for(const name of Object.keys(this.validators)){const file=path.join(this.profile,name);try{const st=fs.statSync(file);if(st.size>MAX_FILE)throw Error(name+' is too large to back up.');const text=fs.readFileSync(file,'utf8');files[name]={sha256:sha(text),size:Buffer.byteLength(text),text};}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}}
   return {files,hash:sha(JSON.stringify(Object.entries(files).map(([n,f])=>[n,f.sha256])))};
  }
  bundle(reason: string){const s=this.snapshot();return {text:JSON.stringify({format:FORMAT,version:1,createdAt:this.now().toISOString(),reason,app:{name:'SlotForge Telemetry',version:this.version},files:s.files}),hash:s.hash};}
@@ -70,7 +70,7 @@ class Backups{
    if(copied)this.settings.lastError='';
    this.settings.lastHash=current;this.settings.lastAt=now.toISOString();this.saveSettings();this.prune();
    return {file,copied};
-  }catch(e){this.settings.lastError='Automatic backup failed: '+e.message;this.saveSettings();return {error:this.settings.lastError};}
+  }catch(e){this.settings.lastError='Automatic backup failed: '+(e as Error).message;this.saveSettings();return {error:this.settings.lastError};}
  }
  prune(){const autos=this.list().filter(b=>b.kind==='auto');for(const b of autos.slice(KEEP))fs.rmSync(path.join(this.dir,b.name),{force:true});}
  list(){
@@ -102,9 +102,9 @@ class Backups{
   const safety=this.write(this.dir,'before-restore','before restore'),names=Object.keys(this.validators),temps=new Map();
   try{for(const name of names){const f=checked.bundle.files[name];if(f)temps.set(name,io.writeTemp(path.join(this.profile,name),f.text));}
    atomicWrite(journalFile(this.profile),JSON.stringify({version:1,safety:path.basename(safety.file),files:Object.fromEntries(names.map(n=>[n,temps.has(n)?path.basename(temps.get(n)):null]))}));}
-  catch(e){for(const t of temps.values())try{fs.unlinkSync(t);}catch{}throw Error('Nothing was restored: '+e.message);}
+  catch(e){for(const t of temps.values())try{fs.unlinkSync(t);}catch{}throw Error('Nothing was restored: '+(e as Error).message);}
   try{finishRestore(this.profile);}
-  catch(e){const error=Error(`The restore stopped part-way (${e.message}). Telemetry restarts and finishes it; your previous data is in the backup ${path.basename(safety.file)}.`);error.partial=true;error.safety=safety.file;throw error;}
+  catch(e){const error=Error(`The restore stopped part-way (${(e as Error).message}). Telemetry restarts and finishes it; your previous data is in the backup ${path.basename(safety.file)}.`);error.partial=true;error.safety=safety.file;throw error;}
   finally{this.settings.lastHash=null;this.saveSettings();}
   return {safety:safety.file};
  }
@@ -118,7 +118,7 @@ const journalFile=(profile: string)=>path.join(profile,JOURNAL);
 function finishRestore(profile: string){
  // The journal's JSON as parsed; checked field by field below before anything is renamed.
  const file=journalFile(profile);let j: any;
- try{j=json(fs.readFileSync(file,'utf8'));}catch(e){if(e.code==='ENOENT')return false;fs.rmSync(file,{force:true});return false;}
+ try{j=json(fs.readFileSync(file,'utf8'));}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return false;fs.rmSync(file,{force:true});return false;}
  const known=new Set(Object.keys(LABELS));
  if(j?.version!==1||!j.files||typeof j.files!=='object'){fs.rmSync(file,{force:true});return false;}
  for(const [name,temp] of Object.entries(j.files)){

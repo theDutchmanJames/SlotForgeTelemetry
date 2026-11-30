@@ -62,7 +62,7 @@ export const WorkbenchUI=(()=>{
     for(const node of [...editor.children])if(node!==apply&&node!==editStatus)advanced.append(node);
     editor.append(mass,apply,advanced,editStatus);
     q('#chassis-add-part').onclick=()=>{
-      try{const rows=rawRows(),row=editorRow();if(selected===null)rows.push(row);else {if(!rows[selected])throw Error('Select a part again.');rows[selected]=row;}commit(rows);status('Ballast saved in the workspace. Select its numbered marker to edit it.');}catch(e){q('#chassis-edit-status').textContent=e.message;}
+      try{const rows=rawRows(),row=editorRow();if(selected===null)rows.push(row);else {if(!rows[selected])throw Error('Select a part again.');rows[selected]=row;}commit(rows);status('Ballast saved in the workspace. Select its numbered marker to edit it.');}catch(e){q('#chassis-edit-status').textContent=(e as Error).message;}
     };
     q('#chassis-parts').onclick=e=>{const edit=(e.target as HTMLElement).closest('[data-edit-ballast]'),remove=(e.target as HTMLElement).closest('[data-remove-chassis]');if(edit){select(Number(edit.dataset.editBallast));return;}if(remove){const rows=rawRows();const index=Number(remove.dataset.removeChassis);rows.splice(index,1);if(selected===index)resetEditor();else if(selected!==null&&selected>index)selected--;commit(rows);status('Part removed from the plan.');}};
     q('#ballast-new').onclick=()=>{resetEditor();render();q('#chassis-part-mass').focus();status('Click the chassis and enter the ballast weight, then choose Add to plan.');};
@@ -123,7 +123,7 @@ export const WorkbenchUI=(()=>{
       if(!(q('#chassis-part') as HTMLInputElement).value.trim()||(selected===null&&/^Ballast \d+$/.test((q('#chassis-part') as HTMLInputElement).value)))(q('#chassis-part') as HTMLInputElement).value='Ballast '+(selected===null?rawRows().length+1:selected+1);
       draw();
       if(announce)status(relative?'Position chosen on the drawing. Enter its weight, then apply. Dimensions are optional until you want millimetres and calculated loads.':p.x+' mm behind '+g.reference+'; '+Math.abs(p.y)+' mm '+(p.y>0?'car-right':p.y<0?'car-left':'from centreline')+'. Enter its weight, then apply.');
-    }catch(e){status(e.message);}
+    }catch(e){status((e as Error).message);}
   }
   function draw(){
     if(!ready)return;const g=BallastMapModel.geometry(state.setup),lines=q('#ballast-guide-lines'),markers=q('#ballast-markers');lines.replaceChildren();markers.replaceChildren();

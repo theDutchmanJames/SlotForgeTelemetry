@@ -59,7 +59,7 @@ export function persist() {
     DataStore.setItem(STORAGE, text);
     $('#save-state').textContent = 'Workspace saved on this device';
   } catch (error) {
-    $('#save-state').textContent = error.name === 'QuotaExceededError' || error.name === 'SecurityError' || error.name === 'DataFileError' ? 'Local saving unavailable · use Export setup' : 'Invalid inputs · last valid workspace retained';
+    $('#save-state').textContent = (error as Error).name === 'QuotaExceededError' || (error as Error).name === 'SecurityError' || (error as Error).name === 'DataFileError' ? 'Local saving unavailable · use Export setup' : 'Invalid inputs · last valid workspace retained';
   }
   const feedbackStatus=$('#feedback-save-status');if(feedbackStatus)feedbackStatus.textContent=$('#save-state').textContent;
 }
@@ -88,7 +88,7 @@ export function refresh() {
   $('#flow-tyre').textContent = unitText(m.rearDiameter, 'mm', 2);
   ResultFolders.refresh(input);if(typeof WorkbenchPairs!=='undefined')WorkbenchPairs.refresh();
   let error = '';
-  try { CalculatorModel.cleanSetup(state.setup); } catch (e) { error = e.message; }
+  try { CalculatorModel.cleanSetup(state.setup); } catch (e) { error = (e as Error).message; }
   for (const el of (document.querySelectorAll('input[type=number][name]') as NodeListOf<HTMLInputElement>)) {
     // Blank optional fields are valid; syntax, bounds and tooth counts are not.
     const invalid = el.validity.badInput || (el.value !== '' && !el.validity.valid);
@@ -127,7 +127,7 @@ export function downloadSetup() {
     const anchor = document.createElement('a'); anchor.href = url;
     anchor.download = (state.setup.name.replace(/[^a-z0-9_-]+/gi, '-').slice(0,70) || 'setup') + '.slotforge-calculator.json';
     anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-  } catch (error) { toast(error.message); }
+  } catch (error) { toast((error as Error).message); }
 }
 export function applyTheme() {
   const root = document.documentElement; root.dataset.theme = state.theme;
@@ -184,7 +184,7 @@ export function startApp() {
   $('#new-setup').onclick = () => replaceWorkbench({setup:CalculatorModel.blank(),reference:null},'Start a new setup?');
   $('#load-example').onclick = () => replaceWorkbench({setup:{...CalculatorModel.EXAMPLE},reference:null},'Load the example?');
   $('#save-setup').onclick = downloadSetup;
-  $('#setup-sheet').onclick = () => { try { SetupSheet.download(state.setup, { units: Units.prefs }); toast('Setup sheet downloaded. Open it and print, or save as PDF.'); } catch (error) { toast('Could not create setup sheet: ' + error.message); } };
+  $('#setup-sheet').onclick = () => { try { SetupSheet.download(state.setup, { units: Units.prefs }); toast('Setup sheet downloaded. Open it and print, or save as PDF.'); } catch (error) { toast('Could not create setup sheet: ' + (error as Error).message); } };
   $('#open-setup').onclick = () => $('#setup-file').click();
   $('#setup-file').onchange = async event => {
     const file = ((event.target as HTMLInputElement).files as FileList)[0]; if (!file) return;
@@ -192,7 +192,7 @@ export function startApp() {
       if (file.size > 100000) throw Error('Choose a setup file smaller than 100 KB.');
       const next = CalculatorModel.decode(await file.text());
       replaceWorkbench(next,'Open this setup file?');
-    } catch (error) { toast('Could not open setup: ' + error.message); }
+    } catch (error) { toast('Could not open setup: ' + (error as Error).message); }
     finally { (event.target as HTMLInputElement).value = ''; }
   };
   LapsUI.init();

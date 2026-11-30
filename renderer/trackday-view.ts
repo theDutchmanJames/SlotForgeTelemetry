@@ -41,7 +41,7 @@ export const TrackdayUI=(()=>{
     (q('#trackday-car') as HTMLInputElement).value=ctx.car;(q('#trackday-track') as HTMLInputElement).value=ctx.track;(q('#trackday-lane') as HTMLInputElement).value=String(ctx.lane);(q('#trackday-driver') as HTMLInputElement).value=ctx.driver;
     for(const id of ['car','track','lane','driver'])q('#trackday-'+id).addEventListener('input',()=>{ctx={...ctx,car:(q('#trackday-car') as HTMLInputElement).value,track:(q('#trackday-track') as HTMLInputElement).value,lane:Number((q('#trackday-lane') as HTMLInputElement).value),driver:(q('#trackday-driver') as HTMLInputElement).value};save();render();});
     q('#trackday-lanes').onclick=e=>{const b=(e.target as HTMLElement).closest('[data-lane]');if(!b)return;ctx.lane=Number(b.dataset.lane);(q('#trackday-lane') as HTMLInputElement).value=String(ctx.lane);save();render();};
-    q('#trackday-sheet').onclick=()=>{try{SetupSheet.download(state.setup,{units:Units.prefs});toast('Setup sheet downloaded.');}catch(e){toast('Could not create setup sheet: '+e.message);}};
+    q('#trackday-sheet').onclick=()=>{try{SetupSheet.download(state.setup,{units:Units.prefs});toast('Setup sheet downloaded.');}catch(e){toast('Could not create setup sheet: '+(e as Error).message);}};
     q('#trackday-wall').onclick=e=>{const last=valid()?M().previous(RaceUI.runs(),context()):null;if(last){e.preventDefault();RaceUI.openRun(last.id);}};
     // The board is rebuilt often; its controls are handled here once.
     const board=q('#trackday-board');
@@ -79,7 +79,7 @@ export const TrackdayUI=(()=>{
   function useCar(name: string){ctx.car=name;(q('#trackday-car') as HTMLInputElement).value=name;save();render();}
   function focusLap(i: number){const box=(q(`[data-lap="${i}"]`) as HTMLInputElement);if(box){box.focus();box.select?.();}}
   // Typed laps, or null with a message when they cannot be read yet.
-  function typed(){const text=laps.map(s=>String(s).trim()).filter(Boolean).join('\n');if(!text)return {laps:null,error:''};try{return {laps:ManualLapsModel.parse(text),error:''};}catch(e){return {laps:null,error:e.message};}}
+  function typed(){const text=laps.map(s=>String(s).trim()).filter(Boolean).join('\n');if(!text)return {laps:null,error:''};try{return {laps:ManualLapsModel.parse(text),error:''};}catch(e){return {laps:null,error:(e as Error).message};}}
   // A stepper writes to the workbench setup, exactly as typing in its field would.
   // A recorded setup value in the chosen units: tyre and weight convert, teeth and RPM do not.
   const shown=(field: string,v: string)=>field==='rearDiameter'?unitText(+v,'mm',2):field==='weight'?unitText(+v,'g',1):String(v)+(field==='ratedRpm'?' rpm':'');
@@ -183,7 +183,7 @@ export const TrackdayUI=(()=>{
       const values=M().session({ctx:c,setup:state.setup,note,laps:entry.laps,sequenceConfirmed:ctx.sequence,runNumber,laneLengthM:laneLength()});
       const response=await window.manualLaps.save({values});if(!response?.ok)throw Error(response?.error||'The run could not be saved.');
       laps=[];extra='';busy=false;ManualLapsUI.apply(response.value);toast(`Run ${runNumber} saved. It is also on the Laps wall.`);
-    }catch(e){busy=false;q('#trackday-error').textContent=e.message;q('#trackday-error').hidden=false;(q('#trackday-save') as HTMLButtonElement).disabled=false;return;}
+    }catch(e){busy=false;q('#trackday-error').textContent=(e as Error).message;q('#trackday-error').hidden=false;(q('#trackday-save') as HTMLButtonElement).disabled=false;return;}
     render();focusLap(0);
   }
   // From Driver Feedback: the suggestion to test becomes the note of the next run.

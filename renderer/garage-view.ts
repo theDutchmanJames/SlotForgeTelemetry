@@ -93,11 +93,11 @@ export const GarageUI=(()=>{
       if(editing!/* set by openEditor, which opens this dialog */.kind==='car')value=await call('saveCar',{id:editing!.id||undefined,name,maker:(q('#garage-f-maker') as HTMLInputElement).value,raceClass:(q('#garage-f-class') as HTMLInputElement).value,notes});
       else{const lanes=[...(q('#garage-f-lengths').querySelectorAll('input') as NodeListOf<HTMLInputElement>)].map(i=>({lane:Number(i.dataset.lane),lengthM:i.value===''?null:Number(Units.toMetric(Number(i.value),'m').toPrecision(7))}));value=await call('saveTrack',{id:editing!.id||undefined,name,lanes,notes});}
       view=value;(q('#garage-editor') as HTMLDialogElement).close();refresh();toast((editing!.kind==='car'?'Car':'Track')+' saved.');
-    }catch(e){q('#garage-editor-error').textContent=e.message;}
+    }catch(e){q('#garage-editor-error').textContent=(e as Error).message;}
   }
   async function removeEditing(){
     if(!editing?.id||!confirm(`Delete this ${editing.kind}? Setups and laps that use its name are not changed.`))return;
-    try{view=await call('remove',{kind:editing.kind==='car'?'cars':'tracks',id:editing.id});(q('#garage-editor') as HTMLDialogElement).close();if(editing.kind==='car')selected='';refresh();}catch(e){q('#garage-editor-error').textContent=e.message;}
+    try{view=await call('remove',{kind:editing.kind==='car'?'cars':'tracks',id:editing.id});(q('#garage-editor') as HTMLDialogElement).close();if(editing.kind==='car')selected='';refresh();}catch(e){q('#garage-editor-error').textContent=(e as Error).message;}
   }
   function init(){
     // Workbench: choose the car next to the setup name.
@@ -109,7 +109,7 @@ export const GarageUI=(()=>{
      <dialog id="garage-editor" aria-labelledby="garage-editor-title"><div class="dialog-head"><h2 id="garage-editor-title"></h2></div><div class="dialog-body"><div id="garage-editor-body"></div><p id="garage-editor-error" class="note" role="alert"></p><div class="actions"><button type="button" class="btn primary" id="garage-editor-save">Save</button><button type="button" class="btn danger" id="garage-editor-delete">Delete</button><button type="button" class="btn" id="garage-editor-cancel">Cancel</button></div></div></dialog>`);
     q('#garage-add-car').onclick=()=>openEditor('car');q('#garage-add-track').onclick=()=>openEditor('track');
     q('#garage-editor-save').onclick=saveEditor;q('#garage-editor-delete').onclick=removeEditing;q('#garage-editor-cancel').onclick=()=>(q('#garage-editor') as HTMLDialogElement).close();
-    q('#garage-reset').onclick=async()=>{try{view=await call('reset');refresh();}catch(e){toast(e.message);}};
+    q('#garage-reset').onclick=async()=>{try{view=await call('reset');refresh();}catch(e){toast((e as Error).message);}};
     fillCarSelect();load();
   }
   // Setup Binder: cars and tracks sit below the setups on the Library page; #library/garage scrolls to them.

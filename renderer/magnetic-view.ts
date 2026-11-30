@@ -29,7 +29,7 @@ export function initializeMagnetic(){
   (document.querySelector('[data-analysis-panel=laps]') as HTMLElement).insertAdjacentHTML('afterend','<section data-analysis-panel="magnetic" hidden><div id="magnetic-results"></div></section>');// page markup
 }
 export function refreshMagneticInputs(){
-  let error='';try{MagneticModel.clean(state.setup);}catch(e){error=e.message;}
+  let error='';try{MagneticModel.clean(state.setup);}catch(e){error=(e as Error).message;}
   const notice=(document.querySelector('#magnetic-input-error') as HTMLElement);notice.textContent=error;notice.hidden=!error;// page markup
   const lists: [name: string,parse: (text: string) => unknown][]=[['magneticReadings',MagneticModel.readings],['magneticCurve',MagneticModel.curve]];
   for(const [name,parse] of lists){

@@ -36,7 +36,7 @@ function registerUpdates(profile: string,{current,homepage,fetch,downloads,editi
    if(action==='show'){shell.showItemInFolder(updates.downloadedFile());return {ok:true,value:{shown:true}};}
    if(action==='open'){await shell.openExternal(updates.releaseUrl());return {ok:true,value:{opened:true}};}
    throw Error('Unknown update action.');
-  }catch(e){return {error:String(e.message).slice(0,500),code:e.code};}
+  }catch(e){return {error:String((e as Error).message).slice(0,500),code:(e as NodeJS.ErrnoException).code};}
  });
  return {updates,dispose(){if(timer)clearTimeout(timer);updates.stop();ipcMain.removeHandler('update:action');}};
 }

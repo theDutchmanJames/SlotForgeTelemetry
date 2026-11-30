@@ -117,7 +117,7 @@ class PaddockClient{
  async sync(){return this.exclusive(async()=>{
   const connection=this.connection;
   for(let attempt=0;;attempt++)try{return await this.syncOnce();}catch(e){
-   if(e.apiCode!=='SNAPSHOT_CHANGED'||attempt>=2||!connection||this.connection!==connection)throw e;
+   if((e as Error).apiCode!=='SNAPSHOT_CHANGED'||attempt>=2||!connection||this.connection!==connection)throw e;
    await new Promise(resolve=>setTimeout(resolve,100*(attempt+1)));
   }
  });}
@@ -156,7 +156,7 @@ class PaddockClient{
    return {supported:true,changed:result.changed};
   }finally{this.watching=false;}
  }
- persist(data: PaddockCache){const text=JSON.stringify(data);if(Buffer.byteLength(text)>MAX_CACHE)throw Error('Result library exceeds 200 MiB.');try{atomicWrite(this.file,text);}catch(e){throw Error('Could not save imported results. Existing results are unchanged. '+e.message);}}
+ persist(data: PaddockCache){const text=JSON.stringify(data);if(Buffer.byteLength(text)>MAX_CACHE)throw Error('Result library exceeds 200 MiB.');try{atomicWrite(this.file,text);}catch(e){throw Error('Could not save imported results. Existing results are unchanged. '+(e as Error).message);}}
  rebuild(){if(this.busy)throw Error('Wait for the import to finish.');if(!this.loadError)throw Error('The cache is readable; rebuilding is unnecessary.');const backup=this.file+'.unreadable-'+Date.now();if(fs.existsSync(this.file))fs.renameSync(this.file,backup);this.data={version:1,hosts:[]};this.loadError='';return {...this.view(),backup};}
 }
 export { PaddockClient, address, verify, hash, checkCache };

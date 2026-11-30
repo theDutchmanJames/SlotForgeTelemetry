@@ -15,7 +15,7 @@ export const BackupsUI=(()=>{
     // edits made meanwhile are saved if the restore is cancelled or fails.
     const restoring=name.startsWith('restore');if(typeof flushPersist==='function')flushPersist();if(restoring&&typeof suspendPersist==='function')suspendPersist(true);let restored=false;
     try{const r=await call(name,input);restored=restoring&&!!r?.restored;if(r&&!r.cancelled){if(r.backups)status=r;else status=await call('status');message(done(r));}}
-    catch(e){message(e.message,true);}finally{if(restoring&&!restored&&typeof suspendPersist==='function')suspendPersist(false);busy=false;render();}
+    catch(e){message((e as Error).message,true);}finally{if(restoring&&!restored&&typeof suspendPersist==='function')suspendPersist(false);busy=false;render();}
   }
   function render(){
     const box=q('#settings-backups');if(!box)return;
@@ -29,7 +29,7 @@ export const BackupsUI=(()=>{
     q('#backup-list').innerHTML=status.backups.length?`<div class="table-wrap ss-table"><table><thead><tr><th>Made</th><th>Kind</th><th>Size</th><th></th></tr></thead><tbody>${status.backups.map((b: BackupItem)=>`<tr><th>${esc(when(b.createdAt))}</th><td>${KIND[b.kind]||esc(b.kind)}</td><td>${size(b.size)}</td><td><button type="button" class="btn small" data-backup-restore="${esc(b.name)}">Restore</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No backups yet. The first automatic backup is made shortly after Telemetry starts.</p>';
     for(const b of (box.querySelectorAll('[data-backup-restore]') as NodeListOf<HTMLButtonElement>)){b.disabled=busy;b.onclick=()=>act('restoreSaved',b.dataset.backupRestore,()=> 'Restored. Telemetry is restarting…');}
   }
-  async function refresh(){if(!window.backups){render();return;}try{status=await call('status');}catch(e){message(e.message,true);}render();}
+  async function refresh(){if(!window.backups){render();return;}try{status=await call('status');}catch(e){message((e as Error).message,true);}render();}
   function init(){
     q('.settings-nav').insertAdjacentHTML('beforeend','<a href="#settings/backups">Backups</a>');
     (q('#settings-appearance').parentElement as HTMLElement)/* page markup */.insertAdjacentHTML('beforeend',`<section class="panel" id="settings-backups" hidden>${SettingsUI.head('backups','Backups','One backup holds all your Telemetry data: saved setups and the workbench draft, manual and Track day laps, the garage, and races imported from Paddock.')}

@@ -2,7 +2,7 @@
   // The page: renderer/main.ts and every module it imports, bundled by npm run build (npm run typecheck checks both configs).
   "extends": "./tsconfig.json",
   "compilerOptions": { "module": "esnext", "moduleResolution": "bundler" },
-  "include": ["types/pages.d.ts", "types/models.d.ts", "renderer/**/*.ts"],
+  "include": ["types/pages.d.ts", "types/models.d.ts", "types/app-errors.d.ts", "renderer/**/*.ts"],
   // *.bundle.js are written by npm run build.
   "exclude": ["renderer/*.bundle.js"]
 }

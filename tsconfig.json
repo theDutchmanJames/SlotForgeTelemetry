@@ -9,11 +9,9 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "types": ["node"],
-    "strict": false,
-    // A value that may be null or undefined has to be checked before it is used.
-    "strictNullChecks": true,
-    // Every value has a type: a parameter or variable TypeScript cannot work out must say what it is.
-    "noImplicitAny": true,
+    // TypeScript's full strict mode: every value has a known type, a value that may be null or undefined is
+    // checked before use, and a caught error says what it is expected to be.
+    "strict": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
     // .ts files import each other with their real extension, which Node (type stripping) and esbuild both load.

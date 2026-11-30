@@ -16,13 +16,13 @@ function registerStorage(profile: string,{version='0.0.0',relaunch=()=>{const po
  // k, p: what the page sent (any: unchecked; DataFiles.file() rejects unknown keys and set() non-text).
  // Synchronous on purpose: the library keeps its synchronous rules; files are small and local.
  for(const [name,fn] of Object.entries({get:(k: any)=>files.get(k),set:(p: any)=>files.set(p?.key,p?.text),remove:(k: any)=>files.remove(k)}))
-  ipcMain.on('data:'+name,(event,input)=>{if(!trusted(event)){event.returnValue={ok:false,error:'Unsupported caller.'};return;}try{event.returnValue={ok:true,value:fn(input)};}catch(e){event.returnValue={ok:false,error:String(e.message).slice(0,500)};}});
+  ipcMain.on('data:'+name,(event,input)=>{if(!trusted(event)){event.returnValue={ok:false,error:'Unsupported caller.'};return;}try{event.returnValue={ok:true,value:fn(input)};}catch(e){event.returnValue={ok:false,error:String((e as Error).message).slice(0,500)};}});
  const ask=confirm||(async(options)=>(await dialog.showMessageBox(options)).response);
  const restore=async(checked: CheckedBackup)=>{
   const when=new Date(checked.createdAt).toLocaleString();
   const answer=await ask({type:'warning',title:'Restore this backup?',message:`Replace all Telemetry data with the backup from ${when}?`,detail:`It contains: ${checked.contents.map(c=>c.label).join(', ')||'nothing'}.\n\nYour current data is saved as a "before restore" backup first, so this can be undone. Telemetry restarts afterwards.`,buttons:['Cancel','Restore and restart'],defaultId:0,cancelId:0});
   if(answer!==1)return {cancelled:true};
-  let result;try{result=backups.restore(checked);}catch(e){if(e.partial)setTimeout(relaunch,1500);throw e;}
+  let result;try{result=backups.restore(checked);}catch(e){if((e as Error).partial)setTimeout(relaunch,1500);throw e;}
   setTimeout(relaunch,50);return {restored:true,...result};
  };
  const handlers={
@@ -35,7 +35,7 @@ function registerStorage(profile: string,{version='0.0.0',relaunch=()=>{const po
   clearFolder:()=>{backups.settings.extraFolder=null;backups.settings.lastError='';backups.saveSettings();return backups.status();},
   openFolder:async()=>{fs.mkdirSync(backups.dir,{recursive:true});const error=await shell.openPath(backups.dir);if(error)throw Error(error);return true;}
  };
- for(const [name,fn] of Object.entries(handlers))ipcMain.handle('backups:'+name,async(event,input)=>{if(!trusted(event))return {ok:false,error:'Unsupported caller.'};try{return {ok:true,value:await fn(input)};}catch(e){return {ok:false,error:String(e.message).slice(0,1000)};}});
+ for(const [name,fn] of Object.entries(handlers))ipcMain.handle('backups:'+name,async(event,input)=>{if(!trusted(event))return {ok:false,error:'Unsupported caller.'};try{return {ok:true,value:await fn(input)};}catch(e){return {ok:false,error:String((e as Error).message).slice(0,1000)};}});
  // Automatic backups: shortly after start (captures the previous session), hourly with a 12-hour gap, and when quitting.
  const timers: ReturnType<typeof setTimeout>[]=[];
  if(schedule){timers.push(setTimeout(()=>backups.auto(),15000),setInterval(()=>backups.auto({minHours:12}),3600000));app.on('before-quit',()=>backups.auto());}

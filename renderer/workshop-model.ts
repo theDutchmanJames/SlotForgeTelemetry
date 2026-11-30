@@ -103,7 +103,7 @@ import * as Fit from './fit-model.ts';
   function records<T>(raw: string,parse: (line: string,i: number)=>T): T[]{
     if(!raw.trim())return [];
     const rows=raw.trim().split(/\r?\n/).filter(l=>l.trim());if(rows.length>50)throw Error('Use at most 50 rows per tool.');
-    return rows.map((line,i)=>{try{return parse(line,i);}catch(e){throw Error(`Row ${i+1}: ${e.message}`);}});
+    return rows.map((line,i)=>{try{return parse(line,i);}catch(e){throw Error(`Row ${i+1}: ${(e as Error).message}`);}});
   }
   function split(line: string,count: number){const p=line.split('|').map(x=>x.trim());if(p.length!==count)throw Error(`Expected ${count} columns separated by |.`);return p;}
   function label(v: string){if(!v||v.length>160)throw Error('Use a label of 1–160 characters.');return v;}
@@ -133,7 +133,7 @@ import * as Fit from './fit-model.ts';
       try{if(f.type==='number'){out[k]=v===''?'':String(value(v,f.min,f.max));if(/^(strategyLaps|strategyStops|gearDriver|gearDriven)$/.test(k)&&v!==''&&!Number.isInteger(+v))throw Error('Use a whole number.');}
         else if(f.type==='select'){if(!(f.options as string[]).some(o=>o.split('|')[0]===v))throw Error('Choose a supported option.');out[k]=v;}// choice() always gives options
         else {if(v.length>(f.max as number))throw Error(`Use at most ${f.max} characters.`);out[k]=v;if(f.type==='textarea')data(out,k);}// text() and lines() always set max
-      }catch(e){throw Error(f.label+': '+e.message);}
+      }catch(e){throw Error(f.label+': '+(e as Error).message);}
     }return out;
   }
   const finite=(n: number|null)=>Number.isFinite(n)?n:null;
@@ -141,7 +141,7 @@ import * as Fit from './fit-model.ts';
   const mean=(a: number[])=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
   function calculate(input: Record<string,string>,tool: string): WorkshopResult|WorkshopFailure{
     const spec=tools[tool];if(!spec)return {error:'Unknown tool.'};
-    let c: Record<string,string>;try{c=clean(input,spec.keys);}catch(e){return {error:e.message};}
+    let c: Record<string,string>;try{c=clean(input,spec.keys);}catch(e){return {error:(e as Error).message};}
     const n=(k: string)=>c[k]===undefined||c[k]===''?null:Number(c[k]),m=P.calculate(input);
     const result: WorkshopResult={error:'',metrics:[],headers:[],rows:[],notes:[],plot:null};
     const metric=(label: string,v: number|null,unit='',digits=3)=>result.metrics.push({label,value:finite(v),unit,digits});
@@ -222,7 +222,7 @@ import * as Fit from './fit-model.ts';
         const rows: [quantity:string,lower:number,upper:number,unit:string][]=[];if(d!==null&&dd!==null&&Fit.diameter(d-dd)!==null&&Fit.diameter(d+dd)!==null){rows.push(['Tyre diameter',d-dd,d+dd,'mm']);if(m.ratio!==null)rows.push(['Rollout',Math.PI*(d-dd)/m.ratio,Math.PI*(d+dd)/m.ratio,'mm / motor rev']);if(gear!==null&&Fit.gearDiameter(gear)!==null){const low=(d-dd-gear)/2,high=(d+dd-gear)/2;if(low>=0)rows.push(['Gap below driven gear',low,high,'mm']);else if(high<0)rows.push(['Gear protrusion below tyre contact plane',-high,-low,'mm']);else {rows.push(['Possible gear gap',0,high,'mm']);rows.push(['Possible gear protrusion',0,-low,'mm']);}};if(rpm!==null&&dr!==null&&m.ratio!==null)rows.push(['No-load speed',(d-dd)*(rpm-dr)*Math.PI/m.ratio*60/1e6,(d+dd)*(rpm+dr)*Math.PI/m.ratio*60/1e6,'km/h']);}
         if(meanPull!==null&&df!==null)rows.push(['Magnetic force',(meanPull-df)*.00980665,(meanPull+df)*.00980665,'N']);table(['Quantity','Lower bound','Upper bound','Unit'],rows);break;
       }
-    }}catch(e){return {error:e.message};}
+    }}catch(e){return {error:(e as Error).message};}
     const nonfinite=(value: unknown): boolean=>typeof value==='number'?!Number.isFinite(value):Array.isArray(value)?value.some(nonfinite):value&&typeof value==='object'?Object.values(value).some(nonfinite):false;
     if(nonfinite(result))return {error:'These measurements are too close together or too large to calculate finite results. Check their units and precision.'};
     return result;

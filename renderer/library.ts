@@ -137,7 +137,7 @@ export function completeLibraryTask(asCopy=false) {
       if(task.feedbackNext){task.feedbackNext.setup.name=state.setup.name;applyWorkbench(task.feedbackNext);}
       if(task.afterRoute)navigate(task.afterRoute);
     if(task.focus)focusSetupInput(task.focus);
-  } catch(error){$('#library-editor-error').textContent=libraryFailure(error);}
+  } catch(error){$('#library-editor-error').textContent=libraryFailure((error as Error));}
 }
 export function initializeLibrary() {
   readLibrary();try{activeLibraryId=DataStore.getItem(ACTIVE_KEY);}catch{}
@@ -160,7 +160,7 @@ export function initializeLibrary() {
       else if(action==='sheet'){SetupSheet.download(item.setup,{notes:item.notes,savedAt:item.updatedAt,units:Units.prefs});libraryNotice('Setup sheet downloaded. Open it and print, or save as PDF.');}
       else if(action==='duplicate') {commitLibrary(LibraryModel.duplicate(library,id,crypto.randomUUID(),new Date().toISOString()));libraryNotice('Saved setup duplicated.');}
       else openLibraryTask(action,id);
-    }catch(error){libraryNotice(libraryFailure(error));}
+    }catch(error){libraryNotice(libraryFailure((error as Error)));}
   };
   // The binder: filters, a new setup for a car, and the action bar.
   for(const b of document.querySelectorAll('[data-binder-filter]'))b.onclick=()=>{binderFilter=(b.dataset.binderFilter as string);renderLibrary();}; // the selector guarantees data-binder-filter
@@ -171,9 +171,9 @@ export function initializeLibrary() {
     else if(b.id==='binder-export'){for(const id of ids)binderDownload(library.find(e=>e.id===id)!/* ids are filtered to entries in the library above */);libraryNotice(ids.length===1?'Setup file saved.':ids.length+' setup files saved.');}
     else if(b.id==='binder-delete'&&ids.length){libraryTask={kind:'delete-many',ids,raw:libraryRaw};$('#library-editor-title').textContent=`Delete ${ids.length} saved setup${ids.length===1?'':'s'}?`;$('#library-editor-description').textContent=`Delete ${library.filter(e=>ids.includes(e.id)).map(e=>'“'+e.setup.name+'”').join(', ')} from the library? The current workbench stays open. You can undo this here.`;$('#library-name-field').hidden=true;$('#library-notes-field').hidden=true;$('#library-save-copy').hidden=true;$('#library-editor-error').textContent='';$('#library-editor-confirm').textContent='Delete setups';($('#library-editor') as HTMLDialogElement).showModal();}
   };
-  $('#library-undo').onclick=()=>{try{if(deletedEntry){commitLibrary(LibraryModel.clean([...library,...deletedEntry]));deletedEntry=null;renderLibrary();libraryNotice('Deleted setup restored.');}}catch(error){libraryNotice(libraryFailure(error));}};
-  $('#library-backup').onclick=()=>{try{const url=URL.createObjectURL(new Blob([LibraryModel.encode(library)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='SlotForge-Telemetry-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){libraryNotice(error.message);}};
-  $('#library-recover-export').onclick=()=>{try{if(libraryRaw===null)return;const url=URL.createObjectURL(new Blob([libraryRaw],{type:'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download='SlotForge-Telemetry-unreadable-library.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){libraryNotice(error.message);}};
+  $('#library-undo').onclick=()=>{try{if(deletedEntry){commitLibrary(LibraryModel.clean([...library,...deletedEntry]));deletedEntry=null;renderLibrary();libraryNotice('Deleted setup restored.');}}catch(error){libraryNotice(libraryFailure((error as Error)));}};
+  $('#library-backup').onclick=()=>{try{const url=URL.createObjectURL(new Blob([LibraryModel.encode(library)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='SlotForge-Telemetry-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){libraryNotice((error as Error).message);}};
+  $('#library-recover-export').onclick=()=>{try{if(libraryRaw===null)return;const url=URL.createObjectURL(new Blob([libraryRaw],{type:'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download='SlotForge-Telemetry-unreadable-library.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){libraryNotice((error as Error).message);}};
   $('#library-import').onclick=()=>$('#library-file').click();
   $('#library-file').onchange=async event=>{
     const file=((event.target as HTMLInputElement).files as FileList)[0];if(!file)return;
@@ -187,7 +187,7 @@ export function initializeLibrary() {
         $('#library-editor-confirm').textContent='Replace unreadable library';
       }else{commitLibrary(LibraryModel.merge(library,incoming,()=>crypto.randomUUID()));libraryNotice(`Imported ${incoming.length} setups as new copies. Existing entries were kept.`);}
     }
-    catch(error){libraryNotice(libraryFailure(error));}finally{(event.target as HTMLInputElement).value='';}
+    catch(error){libraryNotice(libraryFailure((error as Error)));}finally{(event.target as HTMLInputElement).value='';}
   };
   window.addEventListener('storage',event=>{if(event.key===LIBRARY_KEY||event.key===null){readLibrary();renderLibrary();updateLibraryStatus();if(location.hash.startsWith('#analyze'))renderAnalysis();}});
   renderLibrary();updateLibraryStatus();

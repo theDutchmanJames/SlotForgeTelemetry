@@ -63,7 +63,7 @@ export const WorkshopUI=(()=>{
       next=ChassisTestUI.captureInto(next,rows.split(/\r?\n/).filter(l=>l.trim()).length-1);
       state.setup=next;for(const k of ['experimentRows','experimentSources','experimentConfirmed'])(document.querySelector(`[name="${k}"]`) as HTMLTextAreaElement|HTMLSelectElement).value=next[k];
       refreshApp();persist();status.textContent=`Appended ${times.length} of ${run.times.length} valid, non-pit laps. Conditions reset to unconfirmed; review the snapshot before comparing.`;
-    }catch(e){status.textContent=e.message;}
+    }catch(e){status.textContent=(e as Error).message;}
   }
   function reveal(name: string){const tool=Object.keys(WorkshopModel.tools).find(k=>WorkshopModel.tools[k].keys.includes(name));if(tool)showDraft(tool);}
   const cell=(v: string|number|null)=>v===null?'—':typeof v==='number'?performanceNumber(v,4):esc(v);

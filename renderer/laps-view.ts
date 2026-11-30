@@ -32,8 +32,8 @@ export const LapsUI=(()=>{
  const tagOf=(run: UiRun)=>notes.runs[run.id]?.tag||M.defaultTag(run),noteOf=(run: UiRun)=>notes.runs[run.id]?.note||'';
  const tagChip=(run: UiRun)=>{const t=tagOf(run);return `<span class="lw-tag" data-tag="${t}">${M.TAGS[t]}</span>`;};
  const sourceOf=(run: UiRun)=>run.entryKind==='manual'?(/track day/i.test(run.sourceName||'')?'Track day':'Typed in'):'Paddock · '+run.hostName;
- function readNotes(){try{notes=RunNotesModel.decode(DataStore.getItem(STORE));notesError='';}catch(e){notes=RunNotesModel.empty();notesError='Your notes could not be read: '+e.message+' Restore a backup in Settings → Backups.';}}
- function saveNote(id: string,changes: Parameters<typeof RunNotesModel.set>[2]){if(notesError)return;try{const next=RunNotesModel.set(notes,id,changes);DataStore.setItem(STORE,JSON.stringify(next));notes=next;}catch(e){toast('Could not save the note: '+e.message);}}
+ function readNotes(){try{notes=RunNotesModel.decode(DataStore.getItem(STORE));notesError='';}catch(e){notes=RunNotesModel.empty();notesError='Your notes could not be read: '+(e as Error).message+' Restore a backup in Settings → Backups.';}}
+ function saveNote(id: string,changes: Parameters<typeof RunNotesModel.set>[2]){if(notesError)return;try{const next=RunNotesModel.set(notes,id,changes);DataStore.setItem(STORE,JSON.stringify(next));notes=next;}catch(e){toast('Could not save the note: '+(e as Error).message);}}
  function markup(){
   (document.querySelector('[data-route=analyze]') as HTMLElement).insertAdjacentHTML('beforebegin','<a href="#laps" data-route="laps">Laps</a>'); // page markup (this line and the next)
   (document.querySelector('[data-page=analyze]') as HTMLElement).insertAdjacentHTML('beforebegin',`<section data-page="laps" hidden>

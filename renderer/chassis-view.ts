@@ -61,7 +61,7 @@ export const ChassisUI=(()=>{
       const raw=JSON.stringify([...JSON.parse(state.setup.chassisChanges),row]);ChassisModel.changes(raw);
       if(raw.length>(ChassisModel.fields.chassisChanges.max as number))throw Error('This plan is too long. Shorten part names or remove rows.');
       state.setup.chassisChanges=raw;refreshApp();persist();status.textContent='Part added to the plan. Review planned loads below; save the setup to keep this scenario in your library.';// the hidden plan field is text() with a max
-    }catch(e){status.textContent=e.message;}
+    }catch(e){status.textContent=(e as Error).message;}
   }
   function copyBalance(){
     try{
@@ -70,7 +70,7 @@ export const ChassisUI=(()=>{
       const next={...s,chassisMode:s.balanceSupport==='guide'?'guide':'axle',chassisSupportReference:'measured',chassisSupportSpan:s.balanceSpan,chassisFront:s.balanceFront,chassisRear:s.balanceRear,chassisLeft:'',chassisRight:'',chassisConfirmed:'no',chassisChanges:JSON.stringify(rows),chassisTarget:s.balanceTarget,chassisTargetX:s.balanceTargetX,chassisTargetY:'0',chassisMaxMass:s.balanceMax,chassisBound:'',chassisCheckMass:'',chassisCheckBound:'',chassisNotes:'Copied from the independent two-support ballast plan; verify the support positions and weighing conditions.'};
       if(s.balanceSupport==='axle'&&Number(s.balanceSpan)!==Number(s.wheelbase))throw Error('The existing plan span differs from wheelbase. Check those measurements before copying an axle plan.');
       ChassisModel.clean(next);state.setup=next;fillInputs();persist();(document.querySelector('#chassis-edit-status') as HTMLElement).textContent='Copied. Confirm the weighing conditions before using the balance results.';// page markup
-    }catch(e){(document.querySelector('#chassis-edit-status') as HTMLElement).textContent=e.message;}// page markup
+    }catch(e){(document.querySelector('#chassis-edit-status') as HTMLElement).textContent=(e as Error).message;}// page markup
   }
   function diagram(length: number,track: number,baseline: ReturnType<typeof ChassisModel.calculate>['baseline']=null,planned: ReturnType<typeof ChassisModel.calculate>['planned']=null,geometry: ReturnType<typeof ChassisModel.calculate>['geometry']=null){
     const scale=Math.min(220/length,240/track),rear=45+length*scale,left=210-track*scale/2,right=210+track*scale/2;
