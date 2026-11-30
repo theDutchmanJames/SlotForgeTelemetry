@@ -28,8 +28,8 @@ async function advertise(info: ()=>({id: string; name: string; port: number}|nul
   }catch(e){try{socket.close();}catch{}throw e;}
 }
 async function scan({duration=1800,signal}: { duration?: number; signal?: AbortSignal; }={}){
-  const socket=dgram.createSocket('udp4'),nonce=crypto.randomBytes(16).toString('hex'),found=new Map();let timer: ReturnType<typeof setTimeout>|undefined;let abort: (()=>void)|undefined;
-  try{return await new Promise((resolve,reject)=>{
+  const socket=dgram.createSocket('udp4'),nonce=crypto.randomBytes(16).toString('hex'),found=new Map<string,NonNullable<ReturnType<typeof advertisement>>>();let timer: ReturnType<typeof setTimeout>|undefined;let abort: (()=>void)|undefined;
+  try{return await new Promise<NonNullable<ReturnType<typeof advertisement>>[]>((resolve,reject)=>{
     const finish=()=>resolve([...found.values()].sort((a,b)=>a.name.localeCompare(b.name)));
     abort=finish;if(signal?.aborted)return finish();signal?.addEventListener('abort',abort,{once:true});
     socket.on('error',reject);socket.on('message',(bytes,peer)=>{const item=advertisement(bytes,peer,nonce);if(item&&found.size<100)found.set(item.id+'@'+item.address,item);});

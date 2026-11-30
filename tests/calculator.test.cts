@@ -6,7 +6,7 @@ test('rim and radial tyre thickness reproduce the measured outside diameter', ()
   const rim = { ...C.EXAMPLE, tyreMode: 'rim', rearDiameter: '99' };
   assert.equal(C.diameter(rim), 20);
   assert.deepEqual(P.calculate(C.inputOf(rim)), P.calculate(C.EXAMPLE));
-  for (const changes of [{ rimDiameter: '' }, { tyreThickness: '' }, { tyreThickness: '-1' }, { rimDiameter: '999', tyreThickness: '2' }]) {
+  for (const changes of [{ rimDiameter: '' }, { tyreThickness: '' }, { tyreThickness: '-1' }, { rimDiameter: '999', tyreThickness: '2' }] as Record<string, string>[]) {
     assert.equal(C.diameter({ ...rim, ...changes }), null);
     assert.equal(P.calculate(C.inputOf({ ...rim, ...changes })).speedKmh, null);
   }

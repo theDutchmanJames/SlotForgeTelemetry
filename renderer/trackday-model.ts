@@ -35,7 +35,7 @@ import * as C from './calculator-model.ts';
  const positive=(v: unknown)=>{const n=Number(v);return v!==''&&v!=null&&Number.isFinite(n)&&n>0;};
  // A manual session for ManualLapsModel.normalize: context, change note and a snapshot of the current setup.
  // laneLengthM: from the garage track when known; otherwise the setup's lap distance, if any.
- function session({ctx,setup,note='',laps,sequenceConfirmed,now=new Date(),runNumber=1,laneLengthM=null}: { ctx: TrackContext; setup: Record<string,string>; note?: string; laps: EnteredLap[]; sequenceConfirmed: boolean; now?: Date; runNumber?: number; laneLengthM?: number|null; }){
+ function session({ctx,setup,note='',laps,sequenceConfirmed,now=new Date(),runNumber=1,laneLengthM=null}: { ctx: TrackContext; setup?: Record<string,string>; note?: string; laps: EnteredLap[]; sequenceConfirmed: boolean; now?: Date; runNumber?: number; laneLengthM?: number|null; }){
   const s=setup||{},change=String(note).trim().slice(0,150),diameter=s.pinion!==undefined?C.diameter(s):null;
   const technical={pinion:/^\d+$/.test(String(s.pinion||''))?String(s.pinion):'',gear:/^\d+$/.test(String(s.gear||''))?String(s.gear):'',rearDiameter:diameter?String(Number(diameter.toPrecision(7))):'',weight:positive(s.totalWeight)?String(s.totalWeight):'',ratedRpm:positive(s.ratedRpm)?String(s.ratedRpm):''};
   return ML.normalize({name:`Run ${runNumber}${change?' · '+change:' · no change'}`.slice(0,200),car:ctx.car,track:ctx.track,driver:ctx.driver||'Unknown driver',source:SOURCE,

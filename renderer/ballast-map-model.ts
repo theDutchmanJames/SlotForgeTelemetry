@@ -1,7 +1,7 @@
 import * as H from './chassis-model.ts';
 
   /** A drawing space for ballast positions: geometry() in millimetres, drawing() in fractions. */
-  type MapGeometry={length:number,track:number,offset:number,lateral:boolean,refs:ReturnType<typeof H.mapReferences>};
+  export type MapGeometry={length:number,track:number,offset:number,lateral:boolean,refs:ReturnType<typeof H.mapReferences>};
   function geometry(input: Record<string,string>){
     const r=H.calculate(input);
     if(!r.geometry)return {ready:false,reason:'Enter guide-to-rear-axle distance and rear tyre contact-centre spacing in Chassis geometry & balance.'};

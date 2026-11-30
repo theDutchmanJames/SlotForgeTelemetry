@@ -1,5 +1,5 @@
 // One lap as the models read it (Timing history payload, or a manual entry).
- type Lap={id?:string;number:number;durationMs:number;endedAtMs?:number;valid:boolean;pit:boolean;stintId:string;heatId?:string;sequenceKnown?:boolean;recordEligible?:boolean;trackRecordEligible?:boolean};
+ type Lap={id?:string;number:number;durationMs:number;endedAtMs?:number;valid:boolean;pit:boolean;stintId:string;heatId?:string;sequenceKnown?:boolean;recordEligible?:boolean;trackRecordEligible?:boolean;reason?:string};
  // A stint of the payload (only the fields read here; the rest is passed through).
  type PayloadStint={id:string;lane:number;driverId:string;heatId:string;startedAtMs?:number};
  // The Paddock collection as the main process sends it (PaddockCache in src/paddock-client.ts; each payload is Timing's

@@ -227,5 +227,5 @@ import * as Fit from './fit-model.ts';
     if(nonfinite(result))return {error:'These measurements are too close together or too large to calculate finite results. Check their units and precision.'};
     return result;
   }
-  export type { DataRows, WorkshopTool };
+  export type { DataRows, WorkshopResult, WorkshopTool };
   export { fields, tools, defaults, clean, calculate, data };
