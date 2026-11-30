@@ -4,19 +4,19 @@ const ChassisTestUI=(()=>{
     document.querySelector('#chassis-test-refresh').onclick=()=>{readLibrary();refresh();};
     document.querySelector('#chassis-test-capture').onclick=()=>{
       try{
-        const row=document.querySelector('#chassis-test-row').value;if(row==='')throw Error('Choose an entered run.');
+        const row=/** @type {HTMLSelectElement} */ (document.querySelector('#chassis-test-row')).value;if(row==='')throw Error('Choose an entered run.');
         const next=captureInto(state.setup,Number(row),true);state.setup=next;window.refresh();persist();document.querySelector('#chassis-test-status').textContent='Setup evidence captured. Test conditions reset to unconfirmed; save this test setup to preserve it in the library.';
       }catch(e){document.querySelector('#chassis-test-status').textContent=e.message;}
     };
   }
   function refresh(){
-    const select=document.querySelector('#chassis-test-setup');if(!select)return;
+    const select=/** @type {HTMLSelectElement} */ (document.querySelector('#chassis-test-setup'));if(!select)return;
     const old=select.value;select.innerHTML='<option value="">Choose a saved setup</option>'+library.map(e=>`<option value="${esc(e.id)}">${esc(e.setup.name)}</option>`).join('');select.value=old;
-    const row=document.querySelector('#chassis-test-row'),chosen=row.value,lines=(state.setup.experimentRows||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    const row=/** @type {HTMLSelectElement} */ (document.querySelector('#chassis-test-row')),chosen=row.value,lines=(state.setup.experimentRows||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
     row.innerHTML='<option value="">Choose an entered run</option>'+lines.map((l,i)=>`<option value="${i}">${i+1} · ${esc(l.split('|')[0])}</option>`).join('');row.value=chosen;
   }
   function captureInto(setup,row,required=false){
-    const id=document.querySelector('#chassis-test-setup').value;if(!id&&!required)return setup;
+    const id=/** @type {HTMLSelectElement} */ (document.querySelector('#chassis-test-setup')).value;if(!id&&!required)return setup;
     const entry=library.find(e=>e.id===id);if(!entry)throw Error('Choose the saved setup used for this run.');
     const r=WorkshopModel.calculate(setup,'experiment');if(r.error)throw Error(r.error);
     return {...setup,chassisRunSnapshots:ChassisTestModel.capture(setup,{row,entry,now:new Date().toISOString()}),experimentConfirmed:'no'};

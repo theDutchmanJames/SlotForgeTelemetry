@@ -9,6 +9,7 @@ const TrackdayUI=(()=>{
   const clock=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(ctx));}catch{/* Works for this session. */}}
   // Steppers for the setup fields a run records. Weight and tyre in their display units; stored metric.
+  /** @type {[field: string, label: string, step: number, digits: number][]} */
   const STEPS=[['pinion','Pinion',1,0],['gear','Gear',1,0],['totalWeight','Weight',1,1],['rearDiameter','Rear tyre',0.1,2]];
   function init(){
     try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)ctx={car:String(v.car||''),track:String(v.track||''),lane:Number.isInteger(v.lane)&&v.lane>=1&&v.lane<=64?v.lane:1,driver:String(v.driver||''),sequence:v.sequence===true};}catch{/* Defaults. */}
@@ -143,7 +144,7 @@ const TrackdayUI=(()=>{
     q('#trackday-lanes').innerHTML=track?track.lanes.map(l=>`<button type="button" data-lane="${l.lane}" aria-pressed="${l.lane===ctx.lane}">${l.lane}${l.lengthM!==null?` · ${unitText(l.lengthM,'m',1)}`:''}</button>`).join(''):'';
     q('#trackday-lane').hidden=!!track&&track.lanes.some(l=>l.lane===ctx.lane);
     q('#trackday-lane-info').textContent=track?(track.lanes.some(l=>l.lane===ctx.lane)?`${track.name}, lane ${ctx.lane}: ${length===null?'length not set in the garage':unitText(length,'m',2)+' per lap'}.`:`${track.name} has lanes ${track.lanes.map(l=>l.lane).join(', ')} in the garage.`):'Runs with the same car, track and lane are compared. Pick them from your garage, or type a name.';
-    const board=q('#trackday-board'),active=document.activeElement?.dataset?.lap;
+    const board=q('#trackday-board'),active=/** @type {HTMLElement|null} */ (document.activeElement)?.dataset?.lap;
     if(!valid()){board.innerHTML=`<p class="hint td-empty">Choose the car, track and lane above to start the session.</p>`+nextColumn(1,null);live();return;}
     const c=context(),runs=RaceUI.runs(),list=M().today(runs,c).slice().reverse(),prior=M().previous(runs,c);
     const before=list.length?null:prior,best=M().quickest(list);

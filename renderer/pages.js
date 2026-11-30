@@ -1,6 +1,6 @@
 // A form field the browser rejects (a pinion of 9.5, say) inside a closed section would silently block its form: the
 // browser cannot show the message on a field it cannot see. Open every section around it first.
-document.addEventListener('invalid',e=>{for(let d=e.target.closest?.('details');d;d=d.parentElement?.closest('details'))d.open=true;},true);
+document.addEventListener('invalid',e=>{for(let d=/** @type {HTMLDetailsElement} */ (/** @type {HTMLElement} */ (e.target).closest?.('details'));d;d=d.parentElement?.closest('details'))d.open=true;},true);
 let analysisId=null,analysisTopic='performance',selectedLibraryId=null;
 function liveStats(input){
   const m=TelemetryModel.calculate(input);
@@ -31,11 +31,11 @@ function renderRoute(){
   }
   if(page==='settings'){
     const help=sub==='calculations';SettingsUI.route(page,sub);
-    for(const link of document.querySelectorAll('.settings-nav a')){if(link.hash.split('/')[1]===(sub||'appearance'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
+    for(const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('.settings-nav a'))){if(link.hash.split('/')[1]===(sub||'appearance'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
     if(help)renderHelp(topic);
   }
   AnalyzeNav.route(page,sub);LapsUI.route(page,sub);RaceUI.route(page,sub);GarageUI.route(page,sub);BackupsUI.route(page,sub);UpdatesUI.route(page,sub);
-  PredictionUI.route(page,sub);
+  PredictionUI.route(page);
 }
 function setupOptions(id,selected){
   const select=$('#'+id);select.innerHTML=library.map(item=>`<option value="${item.id}">${esc(item.setup.name)}</option>`).join('');select.value=selected||'';

@@ -1,5 +1,6 @@
 // Extracted from SlotForge Paddock performance.js; standalone state adapter.
 let buildCurvePercent=50;
+/** @type {[key: string, label: string, unit: string, digits: number, multiplier: number][]} */
 const performanceMetrics=[
   ['ratio','Gear ratio',':1',3,1],['axleRpm','No-load rear-axle speed','RPM',0,1],
   ['speedKmh','No-load theoretical speed','km/h',2,1],['rollout','Rollout','mm/motor rev',2,1],

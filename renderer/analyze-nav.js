@@ -3,7 +3,9 @@
 // buttons are moved, not recreated, so routing and handlers stay exactly as they were.
 const AnalyzeNav=(()=>{
   const q=s=>document.querySelector(s);
+  /** @type {[label: string, items: [key: string, label: string][]][]} */
   const MODES=[['Setups',[['overview','Analysis'],['compare','Compare']]]];
+  /** @type {[label: string, keys: string[]][]} */
   const TOPICS=[['Essentials',['performance','gears']],['Measurements',['weight','wear','chassis','magnetic']],['Planning',['laps','workshop']]];
   // Relabel a link or button whose leading icon must stay.
   const relabel=(el,text)=>{for(const n of [...el.childNodes])if(n.nodeType===3)n.remove();el.append(text);el.title=el.title||text;};

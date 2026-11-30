@@ -3,6 +3,10 @@ const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STORAGE = 'slotforge.calculator.workspace.v1';
 const APPEARANCE = 'slotforge.calculator.appearance.v1';
+/**
+ * The workbench: the setup being edited (every value as text, metric), the setup it is compared with, and the look.
+ * @type {{setup: Record<string, string>, reference: Record<string, string>|null, theme: string, customColors: Record<string, string>}}
+ */
 const state = { setup: { ...CalculatorModel.EXAMPLE }, reference: null, theme: 'dark', customColors: { ...Theme.DEFAULT } };
 let toastTimer;
 let preferredThemes={light:'light',dark:'dark'};
@@ -44,7 +48,7 @@ function readWorkspace() {
 }
 function fillInputs() {
   GarageUI.fillCarSelect(); // The car list must contain this setup's car before its value is set.
-  for (const el of document.querySelectorAll('[name]')) if (Object.hasOwn(state.setup, el.name)) el.value = displayInput(el.name, state.setup[el.name]);
+  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[name]'))) if (Object.hasOwn(state.setup, el.name)) el.value = displayInput(el.name, state.setup[el.name]);
   refresh();
 }
 function refresh() {
@@ -58,15 +62,15 @@ function refresh() {
   ResultFolders.refresh(input);if(typeof WorkbenchPairs!=='undefined')WorkbenchPairs.refresh();
   let error = '';
   try { CalculatorModel.cleanSetup(state.setup); } catch (e) { error = e.message; }
-  for (const el of document.querySelectorAll('input[type=number][name]')) {
+  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[type=number][name]'))) {
     // Blank optional fields are valid; syntax, bounds and tooth counts are not.
     const invalid = el.validity.badInput || (el.value !== '' && !el.validity.valid);
     el.setAttribute('aria-invalid', String(invalid));
     if (invalid && !error) error = el.name==='tyreRequiredGap'?'Minimum permitted gear gap: enter 0–3 mm, or leave this optional target blank.':['rearDiameter','wornDiameter','tyreLeft','tyreRight','tyreMinimum'].includes(el.name)?`Fitted tyre diameters for 1:32 calculations must be between ${unitText(8,'mm',3)} and ${unitText(30,'mm',3)}.`:'Check the highlighted input and its permitted range; tooth counts must be whole numbers.';
   }
   $('#input-error').textContent = error; $('#input-error').hidden = !error;
-  for (const id of ['save-setup', 'save-copy', 'setup-sheet']) $('#' + id).disabled = !!error;
-  $('[name=magneticWornClearance]').disabled = state.setup.magneticWearMode === 'axle';
+  for (const id of ['save-setup', 'save-copy', 'setup-sheet']) /** @type {HTMLButtonElement} */ ($('#' + id)).disabled = !!error;
+  /** @type {HTMLInputElement} */ ($('[name=magneticWornClearance]')).disabled = state.setup.magneticWearMode === 'axle';
   refreshMagneticInputs();
   WorkshopUI.refresh();
   ChassisUI.refresh();
@@ -81,11 +85,11 @@ function renderCurves(input, model) {
     : `<div class="panel"><h3>Complete your motor ratings</h3><p class="muted tiny">${model.reasons.map(esc).join(' ')}</p><button class="btn small" id="edit-motor">Show torque & power inputs</button></div>`;
   if ($('#edit-motor')) $('#edit-motor').onclick = () => {openLibraryTask('load',analysisId);libraryTask.focus='motorTorque';};
   if ($('#build-curve-speed')) $('#build-curve-speed').oninput = event => {
-    buildCurvePercent = Number(event.target.value);
+    buildCurvePercent = Number(/** @type {HTMLInputElement} */ (event.target).value);
     $('#build-curve-percent').textContent = buildCurvePercent + '% of no-load RPM';
     $('#build-curve-readout').innerHTML = buildPerformanceReadout(input);
     for (const cursor of document.querySelectorAll('[data-curve-cursor]')) {
-      cursor.setAttribute('x1', 50 + 280 * buildCurvePercent / 100); cursor.setAttribute('x2', 50 + 280 * buildCurvePercent / 100);
+      cursor.setAttribute('x1', String(50 + 280 * buildCurvePercent / 100)); cursor.setAttribute('x2', String(50 + 280 * buildCurvePercent / 100));
     }
   };
 }
@@ -118,17 +122,17 @@ function setupAppearance() {
   $('#theme-grid').innerHTML = Theme.THEMES.map(([key, label]) => `<button class="theme-tile" data-theme="${key}" data-theme-choice="${key}" aria-pressed="false"><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${esc(label)}</button>`).join('');
   $('#color-grid').innerHTML = Theme.COLORS.map(([key, label, hint]) => `<label class="color-row"><input type="color" data-color="${key}" value="${state.customColors[key]}"><span>${label}<small>${hint}</small></span></label>`).join('');
   for (const button of document.querySelectorAll('[data-theme-choice]')) button.onclick = () => { state.theme = button.dataset.themeChoice; applyTheme(); };
-  for (const input of document.querySelectorAll('[data-color]')) input.oninput = () => { state.customColors[input.dataset.color] = Theme.hex6(input.value); applyTheme(); };
+  for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-color]'))) input.oninput = () => { state.customColors[input.dataset.color] = Theme.hex6(input.value); applyTheme(); };
   for(const button of document.querySelectorAll('[data-tone-choice]'))button.onclick=()=>{const tone=button.dataset.toneChoice;state.theme=preferredThemes[tone];if(state.theme==='custom' && (Theme.isLight(state.customColors.panel)?'light':'dark')!==tone)state.theme=tone;applyTheme();};
   applyTheme();
 }
 document.addEventListener('input', event => {
-  const el = event.target;
+  const el = /** @type {HTMLInputElement} */ (event.target);
   if (!el.name || !Object.hasOwn(state.setup, el.name)) return;
   // Unit-aware fields are typed in the chosen unit and stored in metric.
   state.setup[el.name] = el.validity.badInput ? 'invalid' : storeInput(el.name, el.value);
   if(['chassisMode','chassisSupportReference'].includes(el.name)){
-    state.setup.chassisConfirmed='no';$('[name=chassisConfirmed]').value='no';
+    state.setup.chassisConfirmed='no';/** @type {HTMLSelectElement} */ ($('[name=chassisConfirmed]')).value='no';
   }
   refresh(); schedulePersist();
 });

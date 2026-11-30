@@ -20,12 +20,12 @@ const WorkshopUI=(()=>{
     document.querySelector('#stats').insertAdjacentHTML('afterend','<div id="workshop-live" aria-live="polite"></div>');
     document.querySelector('.tabs[aria-label="Analysis topics"]').insertAdjacentHTML('beforeend','<button data-analysis-topic="workshop">Testing & planning</button>');
     document.querySelector('[data-analysis-panel=laps]').insertAdjacentHTML('afterend',`<section data-analysis-panel="workshop" hidden><div class="analysis-input-link"><span>Testing & planning · inputs saved with this setup</span><button class="btn small" id="workshop-edit">${sfIcon('edit')}Edit these inputs</button></div><label class="field">Saved tool<select id="workshop-analysis-tool">${selectOptions()}</select></label><div id="workshop-analysis"></div></section>`);
-    document.querySelector('#workshop-tool').onchange=e=>showDraft(e.target.value);
-    document.querySelector('#workshop-analysis-tool').onchange=e=>{savedTool=e.target.value;renderSaved();};
+    document.querySelector('#workshop-tool').onchange=e=>showDraft(/** @type {HTMLSelectElement} */ (e.target).value);
+    document.querySelector('#workshop-analysis-tool').onchange=e=>{savedTool=/** @type {HTMLSelectElement} */ (e.target).value;renderSaved();};
     document.querySelector('#workshop-edit').onclick=()=>{openLibraryTask('load',analysisId);libraryTask.focus=WorkshopModel.tools[savedTool].keys[0];};
   }
   function showDraft(tool){
-    if(!WorkshopModel.tools[tool])return;draftTool=tool;document.querySelector('#workshop-tool').value=tool;
+    if(!WorkshopModel.tools[tool])return;draftTool=tool;/** @type {HTMLSelectElement} */ (document.querySelector('#workshop-tool')).value=tool;
     document.querySelector('.workshop-inputs').dataset.category=WorkshopModel.tools[tool].category;
     for(const e of document.querySelectorAll('[data-workshop-inputs]'))e.hidden=e.dataset.workshopInputs!==tool;
     if(tool==='experiment')refreshRuns();
@@ -33,14 +33,14 @@ const WorkshopUI=(()=>{
     refresh();
   }
   function refreshRuns(){
-    const select=document.querySelector('#workshop-run'),selected=select.value,runs=RaceUI.testingRuns();
+    const select=/** @type {HTMLSelectElement} */ (document.querySelector('#workshop-run')),selected=select.value,runs=RaceUI.testingRuns();
     select.innerHTML='<option value="">Choose a recorded run</option>'+runs.map(r=>`<option value="${esc(r.id)}">${esc(r.label)}</option>`).join('');if(runs.some(r=>r.id===selected))select.value=selected;
     document.querySelector('#workshop-run-status').textContent=runs.length?`${runs.length} runs available. Record matching conditions before comparing.`:'No runs available. Add manual laps or import Paddock results in Analyze → Lap analysis.';
   }
   function appendRun(){
     const status=document.querySelector('#workshop-run-status');
     try{
-      const run=RaceUI.testingRun(document.querySelector('#workshop-run').value),start=Number(document.querySelector('#workshop-run-start').value),side=document.querySelector('#workshop-run-side').value;
+      const run=RaceUI.testingRun(/** @type {HTMLSelectElement} */ (document.querySelector('#workshop-run')).value),start=Number(/** @type {HTMLInputElement} */ (document.querySelector('#workshop-run-start')).value),side=/** @type {HTMLSelectElement} */ (document.querySelector('#workshop-run-side')).value;
       if(!run)throw Error('Choose an available recorded run.');
       if(!Number.isSafeInteger(start)||start<1||start>run.times.length)throw Error('Choose a first lap within the valid, non-pit lap count ('+run.times.length+').');
       const times=run.times.slice(start-1,start+99),name=run.label.replace(/[|\r\n]/g,' ').slice(0,115)+` [${start}–${start+times.length-1}]`;
@@ -48,7 +48,7 @@ const WorkshopUI=(()=>{
       const sources=[state.setup.experimentSources,`${new Date().toISOString()} · ${run.id} · ${run.label} · valid laps ${start}–${start+times.length-1}`].filter(Boolean).join('\n');
       let next={...state.setup,experimentRows:rows,experimentSources:sources,experimentConfirmed:'no'};WorkshopModel.clean(next,WorkshopModel.tools.experiment.keys);
       next=ChassisTestUI.captureInto(next,rows.split(/\r?\n/).filter(l=>l.trim()).length-1);
-      state.setup=next;for(const k of ['experimentRows','experimentSources','experimentConfirmed'])document.querySelector(`[name="${k}"]`).value=next[k];
+      state.setup=next;for(const k of ['experimentRows','experimentSources','experimentConfirmed'])/** @type {HTMLTextAreaElement|HTMLSelectElement} */ (document.querySelector(`[name="${k}"]`)).value=next[k];
       window.refresh();persist();status.textContent=`Appended ${times.length} of ${run.times.length} valid, non-pit laps. Conditions reset to unconfirmed; review the snapshot before comparing.`;
     }catch(e){status.textContent=e.message;}
   }

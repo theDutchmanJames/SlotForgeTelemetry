@@ -37,8 +37,8 @@ function renderUnitSettings(){
  box.innerHTML=SettingsUI.group('Unit system')+`<div class="ss-sheet">${SettingsUI.row('Units','Metric, imperial, or your own mix below.',seg('Unit system',[['metric','Metric'],['imperial','Imperial'],['custom','Custom']].map(([k,l])=>`<button type="button" data-unit-preset="${k}" aria-pressed="${preset===k}">${l}</button>`).join('')))}</div>`
   +SettingsUI.group('Each value')+`<div class="ss-sheet">${rows}</div>`;
  for(const b of box.querySelectorAll('[data-unit-preset]'))b.onclick=()=>{if(b.dataset.unitPreset!=='custom')setUnits(UnitSystem.PRESETS[b.dataset.unitPreset]);};
- for(const s of box.querySelectorAll('[data-unit-quantity]'))s.onchange=()=>setUnits({...Units.prefs,[s.dataset.unitQuantity]:s.value});
- for(const b of box.querySelectorAll('[data-unit-choice]'))b.onclick=()=>{const s=box.querySelector(`[data-unit-quantity="${b.dataset.unitChoice}"]`);if(s.value===b.dataset.value)return;s.value=b.dataset.value;s.dispatchEvent(new Event('change'));};
+ for(const s of /** @type {NodeListOf<HTMLSelectElement>} */ (box.querySelectorAll('[data-unit-quantity]')))s.onchange=()=>setUnits({...Units.prefs,[s.dataset.unitQuantity]:s.value});
+ for(const b of box.querySelectorAll('[data-unit-choice]'))b.onclick=()=>{const s=/** @type {HTMLSelectElement} */ (box.querySelector(`[data-unit-quantity="${b.dataset.unitChoice}"]`));if(s.value===b.dataset.value)return;s.value=b.dataset.value;s.dispatchEvent(new Event('change'));};
  SettingsUI.status('units',preset==='metric'?'Metric':preset==='imperial'?'Imperial':'Custom mix');
 }
 function initializeUnits(){

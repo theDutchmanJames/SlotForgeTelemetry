@@ -17,9 +17,9 @@ function gearChartHtml(input,scope) {
 }
 function useSavedGearing(pinion,gear){openLibraryTask('load',analysisId);libraryTask.gearing={pinion,gear};$('#library-editor-description').textContent='Open this saved setup in Telemetry and apply '+pinion+' / '+gear+' gearing? This replaces the current draft. The saved setup stays unchanged until you save.';}
 document.addEventListener('click',event=>{
-  const metric=event.target.closest('[data-gear-chart-metric]');
+  const target=/** @type {HTMLElement} */ (event.target),metric=target.closest('[data-gear-chart-metric]');
   if(metric){gearChartMetric=metric.dataset.gearChartMetric;for(const box of document.querySelectorAll('[data-gear-chart]'))if(gearChartInputs[box.dataset.gearChart])box.innerHTML=gearChartHtml(gearChartInputs[box.dataset.gearChart],box.dataset.gearChart);return;}
-  const cell=event.target.closest('[data-gear-cell]');if(!cell)return;
+  const cell=target.closest('[data-gear-cell]');if(!cell)return;
   const {pinion,gear}=cell.dataset;
   if(cell.dataset.gearCell==='saved'){useSavedGearing(pinion,gear);return;}
   // Live: change the draft directly, like typing the values. Undo by clicking the previous cell.

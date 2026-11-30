@@ -19,7 +19,7 @@ const SetupsUI=(()=>{
   document.querySelector('.analysis-toolbar').insertAdjacentHTML('afterbegin','<h2 id="setup-title" class="setup-title"></h2>');
   $('analysis-compare').innerHTML='<div id="change-sheet" class="change-sheet"></div>';
   $('setup-shelf').addEventListener('click',e=>{
-   const tick=e.target.closest('[data-shelf-tick]'),pick=e.target.closest('[data-shelf-pick]');
+   const t=/** @type {HTMLElement} */ (e.target),tick=t.closest('[data-shelf-tick]'),pick=t.closest('[data-shelf-pick]');
    if(tick){toggle(tick.dataset.shelfTick);return;}
    if(pick){const id=pick.dataset.shelfPick;others=others.filter(o=>o!==id);analysisId=id;if(comparing&&!others.length)navigate('analyze');else{renderAnalysis();}}
   });
@@ -53,7 +53,7 @@ const SetupsUI=(()=>{
  function fieldName(key){
   const field=document.querySelector(`[data-page=telemetry] [name="${key}"]`);if(!field)return null;
   const label=field.closest('label');let text='';
-  if(label)for(const n of label.childNodes){if(n.nodeType===3)text+=n.textContent;else if(n.matches?.('span:not(.unit):not([data-unit])'))text+=n.textContent;}
+  if(label)for(const n of label.childNodes){if(n.nodeType===3)text+=n.textContent;else if(/** @type {Element} */ (n).matches?.('span:not(.unit):not([data-unit])'))text+=n.textContent;}
   text=text.replace(/[·:]\s*$/,'').replace(/\s+/g,' ').trim();
   const group=field.closest('.panel,details')?.querySelector('h2,summary')?.textContent.trim()||'';
   return {label:text||key,group};

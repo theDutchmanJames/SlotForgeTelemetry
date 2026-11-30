@@ -23,7 +23,7 @@ function initializeDesign(){
   homeHead.classList.add('workbench-toolbar');homeHead.firstElementChild.replaceChildren(setupPanel);
   // SlotForge Restyle (Pit Board): the name reads as an editable title, the car sits under it, the saved state
   // top right, and one row of tools below with Save as the one main action. Elements move, so ids and handlers stay.
-  const tools=homeHead.querySelector('.actions'),saved=document.querySelector('#library-workspace-status'),name=document.querySelector('#name');
+  const tools=homeHead.querySelector('.actions'),saved=document.querySelector('#library-workspace-status'),name=/** @type {HTMLInputElement} */ (document.querySelector('#name'));
   const nameField=name.closest('label'),carField=document.querySelector('.garage-car-field'),example=document.querySelector('#load-example');
   setupPanel.querySelector('.section-heading').classList.add('sr-only');
   nameField.classList.add('setup-name-field');const edit=document.createElement('span');edit.className='setup-name-edit';name.replaceWith(edit);edit.append(name);
@@ -48,10 +48,10 @@ function initializeDesign(){
     const link=document.querySelector(`[data-route="${route}"]`);link.querySelector('svg')?.remove();link.insertAdjacentHTML('afterbegin',sfIcon(name));
   }
   for(const [field,tone,name] of [['pinion','gearing','spur-gear'],['ratedRpm','motor','short-can-motor'],['tyreMode','tyres','wheel-tyre-set'],['totalWeight','weight','scales']]){
-    const panel=document.querySelector(`[name="${field}"]`).closest('.panel');panel.dataset.category=tone;
+    const panel=/** @type {HTMLElement} */ (document.querySelector(`[name="${field}"]`).closest('.panel'));panel.dataset.category=tone;
     panel.querySelector('.step')?.remove();panel.querySelector('h2').insertAdjacentHTML('afterbegin',`<i class="icon-tile">${sfIcon(name)}</i>`);
   }
-  document.querySelector('.motor-details').open=true;
+  /** @type {HTMLDetailsElement} */ (document.querySelector('.motor-details')).open=true;
   const inputSections=[['pinion','Gearing','gearing'],['ratedRpm','Motor','motor'],['tyreMode','Tyres & clearance','tyres'],['totalWeight','Weight & ballast','weight'],['chassisGuideSpan','Chassis geometry & balance','chassis'],['targetRollout','Gear finder','gears'],['trackLength','Lap speed','laps'],['magneticReadings','Magnetic downforce','magnetic'],['workshop-tool','Testing & planning','workshop']];
   document.querySelector('#setup-sections').innerHTML='<span class="input-nav-label">Setup inputs</span>'+inputSections.map(([field,label,topic])=>`<button type="button" data-input-jump="${field}" data-category="${topicStyle[topic][0]}">${sfIcon(topicStyle[topic][1])}${label}</button>`).join('');
   for(const button of document.querySelectorAll('[data-input-jump]'))button.onclick=()=>{if(button.dataset.inputJump==='workshop-tool'){document.querySelector('#workshop-tool').focus();document.querySelector('.workshop-inputs').scrollIntoView({block:'start'});}else focusSetupInput(button.dataset.inputJump);};
@@ -68,7 +68,7 @@ function initializeDesign(){
   }
   for(const link of document.querySelectorAll('[data-analysis-mode]')){const mode=link.dataset.analysisMode;link.dataset.category=['compare','racecompare'].includes(mode)?'tyres':mode==='overview'?'gearing':mode==='records'?'speed':mode==='progress'?'weight':'motor';link.insertAdjacentHTML('afterbegin',sfIcon(['compare','racecompare'].includes(mode)?'transfer':mode==='records'?'list':mode==='progress'?'history':'timer'));}
   pitWall();
-  for(const link of document.querySelectorAll('.settings-nav a')){const help=link.hash.includes('calculations'),paddock=link.hash.includes('paddock'),backups=link.hash.includes('backups'),updates=link.hash.includes('updates');link.dataset.category=paddock?'weight':help?'motor':backups?'speed':updates?'gearing':'tyres';link.insertAdjacentHTML('afterbegin',sfIcon(paddock?'transfer':help?'list':backups?'history':updates?'download':'palette'));}
+  for(const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('.settings-nav a'))){const help=link.hash.includes('calculations'),paddock=link.hash.includes('paddock'),backups=link.hash.includes('backups'),updates=link.hash.includes('updates');link.dataset.category=paddock?'weight':help?'motor':backups?'speed':updates?'gearing':'tyres';link.insertAdjacentHTML('afterbegin',sfIcon(paddock?'transfer':help?'list':backups?'history':updates?'download':'palette'));}
   for(const panel of document.querySelectorAll('[data-analysis-panel]'))panel.dataset.category=topicStyle[panel.dataset.analysisPanel][0];
   document.querySelector('#settings-appearance').dataset.category='tyres';
   for(const button of document.querySelectorAll('[data-tone-choice]'))button.textContent=button.dataset.toneChoice==='light'?'Light':'Dark';

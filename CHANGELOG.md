@@ -6,6 +6,7 @@
 
 - **`npm run typecheck`** (also part of `npm run check`, so every GitHub build runs it) checks the main process and all calculation models with TypeScript, without compiling anything. The app itself is unchanged.
 - The types live in JSDoc comments and in `types/`: the models on the page's globals, the form field description and the extra facts errors carry.
+- **The page scripts are checked too** (`tsconfig.pages.json`): every view, `app.js`, `pages.js` and `library.js`, as the plain scripts sharing one scope that the page loads. The calls into the main process, form fields, dialogs and `<details>` are typed. `update-ui.js` stays identical to Circuit's copy and is left out.
 - The first run reported 155 problems. They were missing type information, not bugs, and are now described. One small tidy-up: a Driver Feedback check list that cannot be read now has the same shape as an empty one.
 
 ## 0.15.0 — 22 November 2026 · Laps, Setups and the new look

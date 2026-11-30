@@ -37,16 +37,16 @@ const ChassisUI=(()=>{
     document.querySelector('#stats').insertAdjacentHTML('afterend','<div id="chassis-live" aria-live="polite"></div>');
     document.querySelector('.tabs[aria-label="Analysis topics"]').insertAdjacentHTML('beforeend','<button data-analysis-topic="chassis">Chassis geometry & balance</button>');
     document.querySelector('[data-analysis-panel=laps]').insertAdjacentHTML('afterend','<section data-analysis-panel="chassis" hidden><div class="analysis-input-link"><span>Chassis geometry & balance · saved measurements</span><button class="btn small" data-edit-inputs="chassisGuideSpan">Edit these inputs</button></div><div id="chassis-analysis"></div></section>');
-    document.querySelector('#chassis-action').onchange=e=>document.querySelector('#chassis-move-fields').hidden=e.target.value!=='move';
+    document.querySelector('#chassis-action').onchange=e=>document.querySelector('#chassis-move-fields').hidden=/** @type {HTMLSelectElement} */ (e.target).value!=='move';
     document.querySelector('#chassis-add-part').onclick=addPart;
-    document.querySelector('#chassis-parts').onclick=e=>{const b=e.target.closest('[data-remove-chassis]');if(!b)return;const rows=JSON.parse(state.setup.chassisChanges);rows.splice(Number(b.dataset.removeChassis),1);state.setup.chassisChanges=JSON.stringify(rows);window.refresh();persist();document.querySelector('#chassis-add-part').focus();};
+    document.querySelector('#chassis-parts').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-remove-chassis]');if(!b)return;const rows=JSON.parse(state.setup.chassisChanges);rows.splice(Number(b.dataset.removeChassis),1);state.setup.chassisChanges=JSON.stringify(rows);window.refresh();persist();document.querySelector('#chassis-add-part').focus();};
     document.querySelector('#chassis-copy-balance').onclick=copyBalance;
   }
   function addPart(){
     const status=document.querySelector('#chassis-edit-status');
     try{
-      const row={action:document.querySelector('#chassis-action').value,name:document.querySelector('#chassis-part').value};
-      for(const k of ['mass','x','y',...(row.action==='move'?['toX','toY']:[])])row[k]=document.querySelector('#chassis-part-'+k).value;
+      const row={action:/** @type {HTMLSelectElement} */ (document.querySelector('#chassis-action')).value,name:/** @type {HTMLInputElement} */ (document.querySelector('#chassis-part')).value};
+      for(const k of ['mass','x','y',...(row.action==='move'?['toX','toY']:[])])row[k]=/** @type {HTMLInputElement} */ (document.querySelector('#chassis-part-'+k)).value;
       const raw=JSON.stringify([...JSON.parse(state.setup.chassisChanges),row]);ChassisModel.changes(raw);
       if(raw.length>ChassisModel.fields.chassisChanges.max)throw Error('This plan is too long. Shorten part names or remove rows.');
       state.setup.chassisChanges=raw;window.refresh();persist();status.textContent='Part added to the plan. Review planned loads below; save the setup to keep this scenario in your library.';
@@ -109,7 +109,7 @@ const ChassisUI=(()=>{
     document.querySelector('#chassis-support-fields').hidden=mode==='axle';document.querySelector('#chassis-axle-hint').hidden=mode!=='axle';
     document.querySelector('#chassis-span-field').hidden=s.chassisSupportReference!=='measured';
     document.querySelector('#chassis-rear-field').hidden=mode==='tripod';document.querySelector('#chassis-split-fields').hidden=mode!=='tripod';
-    document.querySelector('[name=chassisTargetY]').disabled=mode!=='tripod';
+    /** @type {HTMLInputElement} */ (document.querySelector('[name=chassisTargetY]')).disabled=mode!=='tripod';
     const r=ChassisModel.calculate(s),error=document.querySelector('#chassis-input-error');error.textContent=r.error;error.hidden=!r.error;
     document.querySelector('#chassis-live').innerHTML=results(s);
     try{document.querySelector('#chassis-parts').innerHTML=parts(ChassisModel.changes(s.chassisChanges),true);}catch{document.querySelector('#chassis-parts').textContent='The ballast plan could not be read.';}

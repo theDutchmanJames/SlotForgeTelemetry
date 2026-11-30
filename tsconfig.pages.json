@@ -1,0 +1,8 @@
+{
+  // The page scripts: plain browser scripts that share one scope (npm run typecheck checks both configs).
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "module": "esnext", "moduleResolution": "bundler", "moduleDetection": "legacy" },
+  "include": ["types/**/*.d.ts", "renderer/**/*.js"],
+  // The same file as in Circuit, kept identical there; types/pages.d.ts describes what Telemetry calls.
+  "exclude": ["renderer/update-ui.js"]
+}

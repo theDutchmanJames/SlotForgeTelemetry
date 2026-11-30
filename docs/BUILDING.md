@@ -91,15 +91,16 @@ The SlotForge Source-Available License is retained; see LICENSE.
 
 Engineering references: [Pololu motor and gearing principles](https://www.pololu.com/docs/0J21/5.c), [OpenStax rolling motion](https://openstax.org/books/university-physics-volume-1/pages/11-1-rolling-motion), [OpenStax static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-2-examples-of-static-equilibrium), [NIST conversion factors](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9), and [Maxon motor-model limitations](https://support.maxongroup.com/hc/en-us/articles/360013761160-Motor-data-and-simulation). Ballast balance and gear clearance are derived ideal geometry/static-equilibrium calculations, not measured handling predictions.
 
-## Types (TypeScript, step 1)
+## Types (TypeScript)
 
-Telemetry is still plain JavaScript, but TypeScript checks it without compiling anything: `npm run typecheck` (also part of `npm run check`) reads `tsconfig.json`. It covers the main process (`src/`) and every calculation model in `renderer/`. Types come from JSDoc comments in the code and from `types/`:
+Telemetry is still plain JavaScript, but TypeScript checks all of it without compiling anything: `npm run typecheck` (also part of `npm run check`) runs two projects. `tsconfig.json` covers the main process (`src/`) and the calculation models; `tsconfig.pages.json` covers every page script in `renderer/`, which the browser loads as plain scripts sharing one scope. Types come from JSDoc comments in the code and from `types/`:
 
 - `types/globals.d.ts`: the models the page loads as plain scripts, under the global names they use (`LibraryModel`, `CalculatorModel`…), each typed from its own file.
 - `types/models.d.ts`: the form field description the models share (`ModelField`).
 - `types/app-errors.d.ts`: the extra facts an error can carry (`apiCode`, `rediscover`, `partial`…).
+- `types/pages.d.ts`: what the page can call in the main process (`window.paddock`, `window.backups`…), and page elements found by a selector or `closest()` typed as HTML elements. Form fields, dialogs and `<details>` are named with a JSDoc cast where their own properties are used.
 
-The page scripts (views, `pages.js`, `library.js`, `app.js`) are not checked yet; they are the next step, followed by moving files to `.ts` area by area.
+`renderer/update-ui.js` is left out: it is the same file as in Circuit, and `types/pages.d.ts` describes the one call Telemetry makes. The next step is moving files to `.ts` area by area.
 
 ## GitHub package builds
 

@@ -23,7 +23,7 @@ const WorkbenchLevels=(()=>{
   function apply(){
     for(const b of document.querySelectorAll('[data-workbench-level]'))b.setAttribute('aria-pressed',String(b.dataset.workbenchLevel===level));
     q('#workbench-level-hint').textContent=LEVELS.find(([k])=>k===level)[3];
-    const folders=[...document.querySelectorAll('.workbench-folder')];
+    const folders=[.../** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('.workbench-folder'))];
     for(const f of folders)f.hidden=!shows(FOLDERS,f.dataset.folder);
     for(const g of document.querySelectorAll('[data-result-group]'))g.hidden=!shows(RESULTS,g.dataset.resultGroup);
     // Never land on an empty-looking level: open its first folder when none is open.

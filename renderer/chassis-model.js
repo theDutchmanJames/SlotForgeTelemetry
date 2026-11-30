@@ -52,6 +52,7 @@
       return out;
     });
   }
+  /** @param {Record<string, any>} input @returns {Record<string, string>} The chassis values, checked, as text. */
   function clean(input){
     const out=defaults();
     for(const [k,f] of Object.entries(fields)){
@@ -162,6 +163,7 @@
       return r;
     }catch(e){r.error=e.message;return r;}
   }
+  /** @param {Record<string, any>} input @returns {Record<string, string>} The chassis values with the wheelbase and weight they were measured with. */
   function snapshot(input){
     const cleanInput=clean(input),result=calculate(input);if(result.error)throw Error(result.error);
     return {...cleanInput,wheelbase:input.wheelbase??'',totalWeight:input.totalWeight??''};

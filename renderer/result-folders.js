@@ -20,7 +20,7 @@ const ResultFolders=(()=>{
     for(const [key,title,category,icon] of definitions){
       const section=document.createElement('section');section.className='result-group';section.dataset.resultGroup=key;section.dataset.category=category;
       section.innerHTML=`<details class="result-folder"><summary><span class="result-title">${sfIcon(icon)}${title}</span><span class="result-summary"></span></summary><div class="result-body" id="result-body-${key}"></div></details><button type="button" class="btn small result-pin" aria-pressed="false" aria-label="Pin ${title} open">Pin</button>`;
-      stats.append(section);const details=section.querySelector('details'),summary=details.querySelector('summary'),pin=section.querySelector('.result-pin');
+      stats.append(section);const details=/** @type {HTMLDetailsElement} */ (section.querySelector('details')),summary=details.querySelector('summary'),pin=section.querySelector('.result-pin');
       groups.set(key,{section,details,summary:summary.querySelector('.result-summary'),body:section.querySelector('.result-body'),pin,title});
       summary.onclick=e=>{e.preventDefault();if(followToggle){followToggle(key);return;}if(details.open){if(active===key)active=null;pinned.delete(key);sync();save();}else open(key);};
       pin.onclick=()=>{if(pinned.has(key))pinned.delete(key);else pinned.add(key);sync();save();if(key==='gears'&&pinned.has(key))refresh(calculationInput());};

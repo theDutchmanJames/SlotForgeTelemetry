@@ -19,7 +19,7 @@
     "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=tests/** tests/*.test.cjs",
     "test:long": "node scripts/long-tests.cjs",
     "check": "node scripts/check.cjs",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . && tsc -p tsconfig.pages.json",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win",
     "dist:linux": "electron-builder --linux --config.directories.output=dist/linux",

@@ -15,6 +15,7 @@ const LapsUI=(()=>{
  const RAMP=[[62,207,142],[201,226,101],[242,183,5],[240,138,75],[229,72,77]];
  function colour(t){const p=t*4,i=Math.min(3,Math.floor(p)),k=p-i;return `rgb(${RAMP[i].map((a,j)=>Math.round(a+(RAMP[i+1][j]-a)*k)).join(',')})`;}
  // A change in the chosen units (recorded values are metric): "rear tyre 0.79 in → 0.77 in".
+ /** @returns {[string,number]|null} */
  const unitOf=c=>c.unit==='mm'?['mm',2]:c.unit==='g'?['g',1]:null;
  const changeLabel=c=>{const u=unitOf(c);return u&&Number.isFinite(+c.before)&&Number.isFinite(+c.after)?`${c.name} ${unitText(+c.before,u[0],u[1])} → ${unitText(+c.after,u[0],u[1])}`:c.label;};
  const tagOf=run=>notes.runs[run.id]?.tag||M.defaultTag(run),noteOf=run=>notes.runs[run.id]?.note||'';
@@ -56,7 +57,7 @@ const LapsUI=(()=>{
  function render(next){
   if(next)runs=next;
   // Only while the wall is on screen: opening the page (route) draws it with the latest runs.
-  if(!$('lw-view')||$('lw-view').closest('[data-page]').hidden||$('lw-view').hidden)return;
+  if(!$('lw-view')||/** @type {HTMLElement} */ ($('lw-view').closest('[data-page]')).hidden||$('lw-view').hidden)return;
   $('lw-notes-error').hidden=!notesError;$('lw-notes-error').textContent=notesError;
   $('lw-empty').hidden=runs.length>0;$('lw-content').hidden=!runs.length;if(!runs.length)return;
   const {carList,lineList,current}=pick(runs);
@@ -137,7 +138,7 @@ const LapsUI=(()=>{
   if(before)$('lw-compare').onclick=()=>RaceUI.compare(before.id,run.id);
   $('lw-detail').onclick=()=>RaceUI.detail(run.id);
   if(manual){$('lw-edit').onclick=()=>ManualLapsUI.edit(run.manualId);$('lw-delete').onclick=()=>ManualLapsUI.remove(run.manualId);}
-  const note=$('lw-note');let timer=null;note.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>saveNote(run.id,{note:note.value}),400);};note.onblur=()=>{clearTimeout(timer);saveNote(run.id,{note:note.value});};
+  const note=/** @type {HTMLTextAreaElement} */ ($('lw-note'));let timer=null;note.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>saveNote(run.id,{note:note.value}),400);};note.onblur=()=>{clearTimeout(timer);saveNote(run.id,{note:note.value});};
  }
  // Open a run on the wall (from Track day, the Garage or after saving laps).
  function open(id){const run=runs.find(r=>r.id===id);if(run){car=M.carKey(run);line=M.lineKey(run);runId=id;const l=M.lines(runs,car).find(x=>x.key===line);showAll=showAll||(l?.runs.indexOf(run)??0)>=ROWS;}navigate('laps');render();$('lw-drawer')?.scrollIntoView?.({block:'nearest'});}
@@ -148,15 +149,15 @@ const LapsUI=(()=>{
  }
  function init(){
   readNotes();markup();
-  $('lw-cars').onclick=e=>{const b=e.target.closest('[data-lw-car]');if(!b)return;car=b.dataset.lwCar;line='';runId='';showAll=false;render();};
-  $('lw-lines').onclick=e=>{const b=e.target.closest('[data-lw-line]');if(!b)return;line=b.dataset.lwLine;runId='';showAll=false;render();};
-  $('lw-wall').onclick=e=>{const b=e.target.closest('[data-lw-run]');if(!b)return;runId=b.dataset.lwRun;render();};
+  $('lw-cars').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-car]');if(!b)return;car=b.dataset.lwCar;line='';runId='';showAll=false;render();};
+  $('lw-lines').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-line]');if(!b)return;line=b.dataset.lwLine;runId='';showAll=false;render();};
+  $('lw-wall').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-run]');if(!b)return;runId=b.dataset.lwRun;render();};
   $('lw-older').onclick=()=>{showAll=!showAll;render();};
   for(const b of document.querySelectorAll('[data-lw-mode]'))b.onclick=()=>{mode=b.dataset.lwMode;render();};
-  $('lw-drawer').addEventListener('click',e=>{const b=e.target.closest('[data-lw-tag]');if(!b||!runId)return;saveNote(runId,{tag:b.dataset.lwTag});render();});
+  $('lw-drawer').addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-tag]');if(!b||!runId)return;saveNote(runId,{tag:b.dataset.lwTag});render();});
   // More: a link closes the menu, a click outside it too. Backup and restore keep it open to show their message.
-  const more=document.querySelector('.lw-more');more.addEventListener('click',e=>{if(e.target.closest('.lw-menu a'))more.open=false;});
-  document.addEventListener('click',e=>{if(more.open&&!more.contains(e.target))more.open=false;});
+  const more=/** @type {HTMLDetailsElement} */ (document.querySelector('.lw-more'));more.addEventListener('click',e=>{if(/** @type {HTMLElement} */ (e.target).closest('.lw-menu a'))more.open=false;});
+  document.addEventListener('click',e=>{if(more.open&&!more.contains(/** @type {Node} */ (e.target)))more.open=false;});
   // Backups restore every data file: read the notes again when the page is shown after a restore or reload.
   window.addEventListener('focus',()=>{const before=JSON.stringify(notes);readNotes();if(JSON.stringify(notes)!==before)render();});
  }

@@ -24,8 +24,10 @@ function initializeMagnetic(){
 function refreshMagneticInputs(){
   let error='';try{MagneticModel.clean(state.setup);}catch(e){error=e.message;}
   const notice=document.querySelector('#magnetic-input-error');notice.textContent=error;notice.hidden=!error;
-  for(const [name,parse] of [['magneticReadings',MagneticModel.readings],['magneticCurve',MagneticModel.curve]]){
-    const field=document.querySelector(`[name="${name}"]`);let invalid=false;
+  /** @type {[name: string, parse: (text: string) => unknown][]} */
+  const lists=[['magneticReadings',MagneticModel.readings],['magneticCurve',MagneticModel.curve]];
+  for(const [name,parse] of lists){
+    const field=/** @type {HTMLTextAreaElement} */ (document.querySelector(`[name="${name}"]`));let invalid=false;
     try{parse(field.value);}catch{invalid=true;}
     field.setAttribute('aria-invalid',String(invalid));field.setAttribute('aria-describedby',(name==='magneticReadings'?'magnetic-reading-help ':'')+'magnetic-input-error');
   }

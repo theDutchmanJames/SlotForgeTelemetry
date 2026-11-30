@@ -16,16 +16,16 @@ const CalcMapUI=(()=>{
    <section class="cm-card cm-index"><h3 class="cm-h">Every explanation</h3><label class="field cm-search"><span class="sr-only">Search the explanations</span><input id="help-search" type="search" maxlength="60" placeholder="Search: rollout, clearance, magnet…"></label></section>`);
   section.querySelector('.cm-index').append($('help-topics'));
   const svg=$('cm-svg');
-  svg.addEventListener('click',e=>{const g=e.target.closest('[data-node]');if(g)select(g.dataset.node);});
-  svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-node]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(g.dataset.node);}});
+  svg.addEventListener('click',e=>{const g=/** @type {HTMLElement} */ (e.target).closest('[data-node]');if(g)select(g.dataset.node);});
+  svg.addEventListener('keydown',e=>{const g=/** @type {HTMLElement} */ (e.target).closest('[data-node]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(g.dataset.node);}});
   $('help-search').addEventListener('input',filter);
   // A ? next to a number anywhere: open the map at that number.
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-calc-node]');if(!b)return;e.preventDefault();open(b.dataset.calcNode);});
+  document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-calc-node]');if(!b)return;e.preventDefault();open(b.dataset.calcNode);});
   ready=true;
  }
  function filter(){
-  const q=$('help-search').value.trim().toLowerCase();
-  for(const a of document.querySelectorAll('#help-topics a')){const hit=!q||a.textContent.toLowerCase().includes(q)||(calculationHelp[a.hash.split('/')[2]]?.formula||'').toLowerCase().includes(q);a.hidden=!hit;}
+  const q=/** @type {HTMLInputElement} */ ($('help-search')).value.trim().toLowerCase();
+  for(const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('#help-topics a'))){const hit=!q||a.textContent.toLowerCase().includes(q)||(calculationHelp[a.hash.split('/')[2]]?.formula||'').toLowerCase().includes(q);a.hidden=!hit;}
   for(const g of document.querySelectorAll('#help-topics .cm-group'))g.hidden=![...g.querySelectorAll('a')].some(a=>!a.hidden);
  }
  function render(){
