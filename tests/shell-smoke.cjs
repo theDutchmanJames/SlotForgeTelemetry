@@ -1,9 +1,11 @@
 // Exercise the actual main process without accessing the user's application profile.
-const {app,BrowserWindow}=require('electron');
+const {app,BrowserWindow,shell}=require('electron');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const profile=path.join(__dirname,'../test-results/shell-app-data');fs.mkdirSync(profile,{recursive:true});
 app.setPath('appData',profile);app.disableHardwareAcceleration();
 app.on('browser-window-created',(_event,win)=>win.hide());
+// Links the page opens would go to the user's real browser: record them instead.
+const opened=[];shell.openExternal=async url=>{opened.push(url);};
 require('../build/main.cjs'); // the built main process, as the app runs it (npm run build first)
 if(!process.argv.includes('--second')){
   const watchdog=setTimeout(()=>{console.error('Desktop shell check timed out');app.exit(1);},30000);
@@ -17,7 +19,7 @@ if(!process.argv.includes('--second')){
       assert.equal(await win.webContents.executeJavaScript('typeof require'),'undefined');
       assert.equal(await win.webContents.executeJavaScript('Notification.requestPermission()',true),'denied');
       await win.webContents.executeJavaScript("window.open('https://example.com');void 0;");
-      assert.equal(BrowserWindow.getAllWindows().length,1);
+      assert.equal(BrowserWindow.getAllWindows().length,1);assert.deepEqual(opened,['https://example.com/'],'the link goes to the browser, not a new window');
       const exportPath=path.join(profile,'setup-export.json');
       const downloaded=new Promise((resolve,reject)=>win.webContents.session.once('will-download',(_event,item)=>{
         item.setSavePath(exportPath);item.once('done',(_e,status)=>status==='completed'?resolve():reject(Error(status)));
