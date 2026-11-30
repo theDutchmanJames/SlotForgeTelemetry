@@ -13,7 +13,7 @@ import { PredictionUI } from './driver-feedback-view.ts';
 import { GarageUI } from './garage-view.ts';
 import { InputHelp } from './input-help.ts';
 import { LapsUI } from './laps-view.ts';
-import { activeLibraryId, bindLibrary, initializeLibrary, library, libraryTask, openLibraryTask, updateLibraryStatus } from './library.ts';
+import { activeLibraryId, bindLibrary, initializeLibrary, library, openLibraryTask, updateLibraryStatus } from './library.ts';
 import { LibraryUI } from './library-shell.ts';
 import { initializeMagnetic, refreshMagneticInputs } from './magnetic-view.ts';
 import { analysisId, initializePages } from './pages.ts';

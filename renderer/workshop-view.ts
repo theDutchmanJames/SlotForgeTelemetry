@@ -5,7 +5,7 @@ import { refresh as refreshApp } from './app.ts';
 import { calculationInput, esc, persist, state } from './app.ts';
 import { ChassisTestUI } from './chassis-test-view.ts';
 import { calculationHelp } from './help.ts';
-import { library, libraryTask, openLibraryTask } from './library.ts';
+import { library, openLibraryTask } from './library.ts';
 import { sfIcon, topicStyle } from './paddock-icons.ts';
 import { analysisId } from './pages.ts';
 import { performanceNumber } from './performance-view.ts';

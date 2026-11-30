@@ -69,7 +69,7 @@ function validate(value: any,definition: any=schema,path: string='$'){
     // near a bound, preserving JSON Schema's code-point length semantics.
     const min=definition.minLength??0,max=definition.maxLength??Infinity;
     let length=value.length;
-    if(length>max||length<min*2){length=0;for(const character of value){length++;if(length>max)fail('invalid text length');}}
+    if(length>max||length<min*2){length=0;for(const _character of value){length++;if(length>max)fail('invalid text length');}}
     if(length<min)fail('invalid text length');
     if(definition.pattern&&!new RegExp(definition.pattern).test(value))fail('invalid text format');
     if(definition.format==='date-time'&&(!Number.isFinite(Date.parse(value))||new Date(value).toISOString()!==value))fail('expected an ISO UTC timestamp with milliseconds');

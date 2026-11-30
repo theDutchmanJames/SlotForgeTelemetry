@@ -12,7 +12,7 @@ import { PredictionUI } from './driver-feedback-view.ts';
 import { GarageUI } from './garage-view.ts';
 import { renderHelp } from './help.ts';
 import { LapsUI } from './laps-view.ts';
-import { activeLibraryId, library, libraryError, libraryTask, openLibraryTask, readLibrary, renderLibrary, updateLibraryStatus } from './library.ts';
+import { activeLibraryId, library, libraryError, openLibraryTask, readLibrary, renderLibrary, updateLibraryStatus } from './library.ts';
 import { magneticResults } from './magnetic-view.ts';
 import { metricHeading, metricStyle } from './paddock-icons.ts';
 import { performanceNumber, performanceStats } from './performance-view.ts';

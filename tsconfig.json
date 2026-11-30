@@ -12,6 +12,12 @@
     // TypeScript's full strict mode: every value has a known type, a value that may be null or undefined is
     // checked before use, and a caught error says what it is expected to be.
     "strict": true,
+    // Livery's extra checks: every path of a function that returns a value returns one, a switch case never
+    // runs on into the next by accident, and nothing is declared or passed in without being used.
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
     // .ts files import each other with their real extension, which Node (type stripping) and esbuild both load.

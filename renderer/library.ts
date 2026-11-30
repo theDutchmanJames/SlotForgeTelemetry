@@ -9,7 +9,7 @@ import { DataStore } from './data-store.ts';
 import { GarageUI } from './garage-view.ts';
 import { LibraryUI } from './library-shell.ts';
 import { sfIcon } from './paddock-icons.ts';
-import { analysisId, focusSetupInput, navigate, renderAnalysis, selectedLibraryId, setAnalysisId, setSelectedLibraryId, showSavedAnalysis } from './pages.ts';
+import { focusSetupInput, navigate, renderAnalysis, selectedLibraryId, setAnalysisId, setSelectedLibraryId, showSavedAnalysis } from './pages.ts';
 import { RaceUI } from './race-ui.ts';
 import { SetupsUI } from './setups-view.ts';
 import { Units, unitText, unitValue } from './units-ui.ts';

@@ -8,7 +8,7 @@ import * as HandlingKnowledge from './handling-knowledge.ts';
 import * as PredictionModel from './prediction-model.ts';
 import { calculationInput, downloadSetup, esc, fillInputs, persist, state, toast } from './app.ts';
 import { initializeDriverFeedbackHelp } from './driver-feedback-help.ts';
-import { activeLibraryId, library, libraryTask, openLibraryTask, readLibrary, type LibraryTask } from './library.ts';
+import { activeLibraryId, library, openLibraryTask, readLibrary, type LibraryTask } from './library.ts';
 import { sfIcon } from './paddock-icons.ts';
 import { focusSetupInput, navigate } from './pages.ts';
 import { performanceNumber } from './performance-view.ts';

@@ -92,7 +92,7 @@ export const LapsUI=(()=>{
   const list=showAll?current.runs:current.runs.slice(0,ROWS),record=M.summary(current,statsOf).record?.lap.durationMs??null;
   const columns=Math.min(COLUMNS,Math.max(...list.map(r=>r.laps.length))),labels=columns<=24;
   let html=`<div class="lw-row lw-cols${labels?"":" lw-dense"}" data-cols="${columns}" aria-hidden="true"><span></span>${Array.from({length:columns},(_,i)=>`<span>${i+1}</span>`).join('')}<span>typical</span></div>`;
-  list.forEach((run,index)=>{
+  list.forEach(run=>{
    const st=statsOf(run),before=current.runs[current.runs.indexOf(run)+1],changed=M.changes(before,run);
    if(changed.length)html+=`<div class="lw-change">▼ changed: ${changed.map(c=>`<span class="lw-diff">${esc(changeLabel(c))}</span>`).join(' ')}</div>`;
    const reference=mode==='median'?st.median:record,bestId=run.laps.find(l=>M.eligible(l)&&l.durationMs===st.best)?.id;

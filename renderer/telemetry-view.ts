@@ -5,7 +5,7 @@ import * as TelemetryModel from './telemetry-model.ts';
 import * as UnitSystem from './units.ts';
 import { $, esc, fillInputs, persist, state, toast } from './app.ts';
 import type { calculationInput } from './app.ts';
-import { libraryTask, openLibraryTask } from './library.ts';
+import { openLibraryTask } from './library.ts';
 import { magneticResults } from './magnetic-view.ts';
 import { sfIcon, topicStyle } from './paddock-icons.ts';
 import { analysisId } from './pages.ts';
