@@ -1,9 +1,8 @@
 {
-  // The page scripts: plain browser scripts that share one scope (npm run typecheck checks both configs).
+  // The page: renderer/main.ts and every module it imports, bundled by npm run build (npm run typecheck checks both configs).
   "extends": "./tsconfig.json",
-  "compilerOptions": { "module": "esnext", "moduleResolution": "bundler", "moduleDetection": "legacy" },
-  "include": ["types/**/*.d.ts", "renderer/**/*.js"],
-  // update-ui.js is the same file as in Circuit, kept identical there (types/pages.d.ts describes what Telemetry calls);
+  "compilerOptions": { "module": "esnext", "moduleResolution": "bundler" },
+  "include": ["types/pages.d.ts", "types/models.d.ts", "renderer/**/*.ts"],
   // *.bundle.js are written by npm run build.
-  "exclude": ["renderer/update-ui.js", "renderer/*.bundle.js"]
+  "exclude": ["renderer/*.bundle.js"]
 }

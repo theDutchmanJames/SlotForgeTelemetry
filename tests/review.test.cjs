@@ -3,8 +3,7 @@ const C=require('../renderer/calculator-model.ts'),P=require('../renderer/perfor
 const close=(a,b)=>assert.ok(Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(b)),`${a} != ${b}`);
 
 test('small nonzero results remain distinguishable from zero in the UI',()=>{
-  const fs=require('node:fs'),vm=require('node:vm');
-  const format=vm.runInNewContext(fs.readFileSync(require.resolve('../renderer/performance-view.js'),'utf8')+';performanceNumber');
+  const format=require('../renderer/performance-format.ts').performanceNumber;
   assert.equal(format(0),'0');assert.equal(format(null),'—');assert.equal(format(Infinity),'—');
   assert.equal(format(27.0177),'27.02');assert.equal(format(0.000001),'1E-6');assert.equal(format(-0.000001),'-1E-6');
 });

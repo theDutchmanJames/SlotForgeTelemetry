@@ -1,5 +1,4 @@
-// What the page scripts in renderer/ can rely on. They load as plain scripts in one shared scope
-// (tsconfig.pages.json), so a function or const from one script is visible in the others.
+// What the page modules in renderer/ (tsconfig.pages.json) can rely on from the browser and the preload.
 
 /** A call into the main process (src/preload.cjs): resolves to what its handler returns. */
 type Bridge<Names extends string> = { [K in Names]: (input?: any) => Promise<any> };
@@ -17,8 +16,8 @@ interface Window {
 
 // The page's own markup: elements found by a selector are HTML elements (dataset, hidden, onclick…).
 // Form controls, dialogs and the like are named with a JSDoc cast where their own properties are used.
-// Each script's lookup helper (q, $, byId) is typed as always finding its element: it is only used for the page's
-// own markup (renderer/index.html and what the scripts build at start). A lookup that may find nothing uses
+// Each module's lookup helper (q, $, byId) is typed as always finding its element: it is only used for the page's
+// own markup (renderer/index.html and what the modules build at start). A lookup that may find nothing uses
 // document.querySelector directly and checks the result.
 interface ParentNode {
   querySelector<E extends Element = HTMLElement>(selectors: string): E | null;

@@ -47,7 +47,7 @@ import * as C from './calculator-model.ts';
    * @param {any[]} entries The library as it is.
    * @param {{id?: string, setup: Record<string, any>, notes?: string, now: string, newId?: string}} change id to replace an entry, newId for a new one.
    */
-  function save(entries: any[],{id,setup,notes='',now,newId}: { id?: string; setup: Record<string,any>; notes?: string; now: string; newId?: string; }) {
+  function save(entries: any[],{id,setup,notes='',now,newId}: { id?: string|null; setup: Record<string,any>; notes?: string; now: string; newId?: string; }) {
     const list=clean(entries),existing=id?list.find(e=>e.id===id):null;
     if(id&&!existing)throw Error('This saved setup no longer exists. Save a new copy instead.');
     const next=entry({id:existing?.id||newId,setup,notes,createdAt:existing?.createdAt||now,updatedAt:now,favourite:existing?.favourite});
