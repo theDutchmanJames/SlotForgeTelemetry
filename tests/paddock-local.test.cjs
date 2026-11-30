@@ -47,6 +47,14 @@ test('a restarted Paddock rotates its credential: the client rediscovers and con
  s.token=crypto.randomBytes(32).toString('base64url');s.instanceId='instance-2';
  assert.equal((await client.sync()).downloaded,0);
 });
+test('disconnecting while a restarted Paddock is looked for again cancels the import and stays disconnected',async t=>{
+ const {client,s}=await host(t);await client.connect();await client.sync();
+ s.token=crypto.randomBytes(32).toString('base64url');s.instanceId='instance-3';
+ // The person disconnects while Telemetry is looking for the restarted Paddock.
+ const look=client.scanner;client.scanner=async options=>{const found=await look(options);client.disconnect();return found;};
+ await assert.rejects(()=>client.sync(),/Import cancelled/);
+ assert.equal(client.connection,null,'the closed connection is not brought back');
+});
 test('unknown formats are reported, not guessed; a busy client refuses parallel imports',async t=>{
  const sessions=sessionsFromFixtures();sessions.push({...sessions[0],sessionId:'future-format',format:'history-v2'});
  const {client}=await host(t,{sessions});await client.connect();

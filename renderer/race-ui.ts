@@ -101,10 +101,12 @@ export const RaceUI=(()=>{
  }
  async function findRemembered(){
   if(lookedForRemembered||!remembered||connection||busy||!window.paddock)return;lookedForRemembered=true;
-  byId('paddock-scan-status').textContent='Looking for '+remembered.name+'…';
-  try{const hosts=await call('discover'),match=hosts.find(h=>h.id===remembered!.id);/* checked at the top; only forget() clears it, which a pending lookup does not expect */hostButtons(hosts);
-   if(match){const field=(byId('paddock-address') as HTMLInputElement);field.value=match.address;field.dataset.expected=match.id;byId('paddock-scan-status').textContent=`Found ${remembered.name} at ${match.address}. Enter the Dealership password to connect.`;}
-   else byId('paddock-scan-status').textContent=`${remembered.name} was not found on the network. Check that Paddock is running with Dealership Mode on, then choose Find Paddock.`;
+  // The lookup takes a few seconds: Forget may clear (or a new connection replace) the remembered Paddock meanwhile.
+  const wanted=remembered;byId('paddock-scan-status').textContent='Looking for '+wanted.name+'…';
+  try{const hosts=await call('discover'),match=hosts.find(h=>h.id===wanted.id);hostButtons(hosts);
+   if(remembered?.id!==wanted.id){byId('paddock-scan-status').textContent='';return;}
+   if(match){const field=(byId('paddock-address') as HTMLInputElement);field.value=match.address;field.dataset.expected=match.id;byId('paddock-scan-status').textContent=`Found ${wanted.name} at ${match.address}. Enter the Dealership password to connect.`;}
+   else byId('paddock-scan-status').textContent=`${wanted.name} was not found on the network. Check that Paddock is running with Dealership Mode on, then choose Find Paddock.`;
   }catch{byId('paddock-scan-status').textContent='';}
  }
 

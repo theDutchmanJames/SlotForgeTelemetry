@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixes: things done while Telemetry is still busy
+
+- **Forget while Telemetry looks for the last-used Paddock:** the lookup takes a few seconds; pressing **Forget** during it made the lookup fail silently, so the Paddocks it found were never listed. Now they are listed, and the forgotten one is not filled in.
+- **Disconnect while Telemetry looks for a restarted Paddock on this computer:** the import stopped with a technical error, or could quietly bring the closed connection back. It now stops with "Import cancelled." and stays disconnected.
+- **An action on a setup that was deleted meanwhile** (load it, use its gearing, edit its inputs, save a copy): Telemetry already said the setup no longer exists, but could then throw an error or change the Library action that was open before. Now it only shows the message.
+
 ### Telemetry is now TypeScript
 
 Nothing changes in how Telemetry looks or works; this is about how it is built and checked.

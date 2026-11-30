@@ -55,6 +55,13 @@ app.whenReady().then(async()=>{
   await route('library/garage');assert.equal(await run("document.getElementById('garage').hidden"),false);assert.equal(await run("document.getElementById('setup-library').hidden"),false);
   await click('[data-tone-choice=light]');await route('library');await shot('light');await click('[data-tone-choice=dark]');
   win.setSize(390,1000);await pause(300);assert.equal(await run('document.documentElement.scrollWidth>innerWidth'),false);await shot('narrow');
+  // An action on a setup that was deleted meanwhile (here "use this gearing"): a message, no error, no dialog, and the
+  // Library action opened before it is left exactly as it was.
+  const before=await run("openLibraryTask('save');document.querySelector('#library-editor').close();JSON.stringify(libraryTask)");
+  await run("analysisId='setup-that-was-deleted';useSavedGearing(9,27);0");
+  assert.equal(await run("JSON.stringify(libraryTask)"),before,'the earlier action is unchanged');
+  assert.equal(await run("document.querySelector('#library-editor').open"),false);
+  assert.match(await run("document.querySelector('#toast').textContent"),/no longer exists/);
   assert.deepEqual(errors,[]);console.log('Library passed: sections by car, columns, best lap with this gearing, spec card, favourites and filters, tick to compare, export and delete with undo, cars and tracks below, light/dark and narrow layouts.');
  }finally{paddock.disconnect();win.destroy();app.quit();}
 }).catch(e=>{console.error(e);app.exit(1);});

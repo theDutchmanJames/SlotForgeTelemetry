@@ -111,7 +111,7 @@ export function renderCurves(input, model) {
   $('#curve-results').innerHTML = model.curveReady
     ? `<div class="performance-curves">${performanceCurve(input, 'torque')}${performanceCurve(input, 'power')}</div><label class="field performance-slider">Explore motor speed · <span id="build-curve-percent">${buildCurvePercent}% of no-load RPM</span><input id="build-curve-speed" type="range" min="0" max="100" step="1" value="${buildCurvePercent}"></label><output id="build-curve-readout" class="performance-readout" aria-live="polite">${buildPerformanceReadout(input)}</output><p class="hint">Ideal brushed DC model. Stall is at zero speed; no-load RPM is at zero external torque. Test voltages must match.</p>`
     : `<div class="panel"><h3>Complete your motor ratings</h3><p class="muted tiny">${model.reasons.map(esc).join(' ')}</p><button class="btn small" id="edit-motor">Show torque & power inputs</button></div>`;
-  if ($('#edit-motor')) $('#edit-motor').onclick = () => {openLibraryTask('load',analysisId);libraryTask!.focus='motorTorque';}; // libraryTask!: just set by openLibraryTask (analysisId is a listed setup)
+  if ($('#edit-motor')) $('#edit-motor').onclick = () => {const task=openLibraryTask('load',analysisId);if(task)task.focus='motorTorque';};
   if ($('#build-curve-speed')) $('#build-curve-speed').oninput = event => {
     setBuildCurvePercent(Number((event.target as HTMLInputElement).value));
     $('#build-curve-percent').textContent = buildCurvePercent + '% of no-load RPM';
@@ -159,7 +159,7 @@ export function replaceWorkbench(next,label) {
   let unchanged=false;
   try{const current=JSON.stringify(CalculatorModel.cleanSetup(state.setup));unchanged=[saved?.setup,CalculatorModel.blank(),CalculatorModel.EXAMPLE].filter(Boolean).some(s=>JSON.stringify(CalculatorModel.cleanSetup(s))===current);}catch{/* Invalid edits still need discard confirmation. */}
   if(unchanged){applyWorkbench(next);return;}
-  openLibraryTask('replace-workbench');libraryTask!.next=next; // set just now: no id, so openLibraryTask cannot return early
+  const task=openLibraryTask('replace-workbench');if(task)task.next=next;
   $('#library-editor-title').textContent=label;
   $('#library-editor-description').textContent='This replaces your current workbench draft, including changes that have not been saved to the library. Cancel to save or export them first.';
   $('#library-editor-confirm').textContent='Replace draft';
@@ -222,5 +222,5 @@ export function startApp() {
   fillInputs();
   initializeLibrary();
   initializePages();
-  $('#save-copy').onclick=()=>{openLibraryTask('save',activeLibraryId);libraryTask!.asCopy=true;$('#library-editor-title').textContent='Save a new copy';$('#library-editor-confirm').textContent='Save new copy';$('#library-save-copy').hidden=true;}; // libraryTask!: just set by openLibraryTask (activeLibraryId is cleared when its entry is gone)
+  $('#save-copy').onclick=()=>{const task=openLibraryTask('save',activeLibraryId);if(!task)return;task.asCopy=true;$('#library-editor-title').textContent='Save a new copy';$('#library-editor-confirm').textContent='Save new copy';$('#library-save-copy').hidden=true;};
 }

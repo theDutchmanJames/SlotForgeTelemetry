@@ -99,7 +99,7 @@ export function initializePages(){
   $('.next-step a').onclick=event=>{event.preventDefault();if(activeLibraryId&&library.some(e=>e.id===activeLibraryId))showSavedAnalysis(activeLibraryId);else navigate('analyze');};
   $('#analysis-setup').onchange=e=>{analysisId=(e.target as HTMLSelectElement).value;renderAnalysis();};
   $('#analysis-edit').onclick=()=>openLibraryTask('load',analysisId);
-  for(const button of document.querySelectorAll('[data-edit-inputs]'))button.onclick=()=>{openLibraryTask('load',analysisId);libraryTask!.focus=button.dataset.editInputs;}; // libraryTask!: just set by openLibraryTask (analysisId is a listed setup)
+  for(const button of document.querySelectorAll('[data-edit-inputs]'))button.onclick=()=>{const task=openLibraryTask('load',analysisId);if(task)task.focus=button.dataset.editInputs;};
   for(const button of document.querySelectorAll('[data-analysis-topic]'))button.onclick=()=>selectAnalysisTopic(button.dataset.analysisTopic);
   renderRoute();
 }

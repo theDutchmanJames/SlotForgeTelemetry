@@ -34,7 +34,7 @@ export const WorkshopUI=(()=>{
     (document.querySelector('[data-analysis-panel=laps]') as HTMLElement).insertAdjacentHTML('afterend',`<section data-analysis-panel="workshop" hidden><div class="analysis-input-link"><span>Testing & planning · inputs saved with this setup</span><button class="btn small" id="workshop-edit">${sfIcon('edit')}Edit these inputs</button></div><label class="field">Saved tool<select id="workshop-analysis-tool">${selectOptions()}</select></label><div id="workshop-analysis"></div></section>`);// page markup
     (document.querySelector('#workshop-tool') as HTMLElement).onchange=e=>showDraft((e.target as HTMLSelectElement).value);// page markup
     (document.querySelector('#workshop-analysis-tool') as HTMLElement).onchange=e=>{savedTool=(e.target as HTMLSelectElement).value;renderSaved();};// page markup
-    (document.querySelector('#workshop-edit') as HTMLElement).onclick=()=>{openLibraryTask('load',analysisId);libraryTask!/* openLibraryTask has just set it */.focus=WorkshopModel.tools[savedTool].keys[0];};// page markup
+    (document.querySelector('#workshop-edit') as HTMLElement).onclick=()=>{const task=openLibraryTask('load',analysisId);if(task)task.focus=WorkshopModel.tools[savedTool].keys[0];};// page markup
   }
   function showDraft(tool){
     if(!WorkshopModel.tools[tool])return;draftTool=tool;(document.querySelector('#workshop-tool') as HTMLSelectElement).value=tool;

@@ -92,10 +92,12 @@ export function renderLibrary() {
   if(typeof LibraryUI!=='undefined')LibraryUI.status('setups',libraryError?'Needs attention':library.length===1?'1 saved setup':library.length?library.length+' saved setups':'No setups yet');
   $('#library-undo').hidden=!deletedEntry;
 }
-export function openLibraryTask(kind,/** @type {string|null|undefined} */ id: string|null|undefined=null) {
+// Returns the new task, or null when the setup is gone (deleted meanwhile): callers add their details only to the
+// task they get back, so a vanished setup never changes an earlier task or throws.
+export function openLibraryTask(kind: string, id: string|null|undefined=null): LibraryTask|null {
   const item=id?library.find(e=>e.id===id):null;
-  if(id&&!item)return toast('This saved setup no longer exists.');
-  libraryTask={kind,id,raw:libraryRaw};
+  if(id&&!item){toast('This saved setup no longer exists.');return null;}
+  const task: LibraryTask={kind,id,raw:libraryRaw};libraryTask=task;
   const save=kind==='save',rename=kind==='rename',deleting=kind==='delete';
   $('#library-editor-title').textContent=save?(item?'Save changes to library':'Save a setup'):rename?'Rename saved setup':deleting?'Delete saved setup?':'Load saved setup?';
   $('#library-editor-description').textContent=save?'Library entries change only when you save them. Analyze and comparisons use these saved snapshots.':rename?'This changes the library name. Current workbench inputs stay as they are.':['restore','replace-workbench'].includes(kind)?'':deleting?`Delete “${item!.setup.name}” from the library? The current workbench will stay open. You can undo this deletion here.`:`Load “${item!.setup.name}”? This replaces the current workbench inputs. Save any changes you want to keep first.`; // item!: delete and load are always opened with the id of an entry (a missing one returned above)
@@ -105,6 +107,7 @@ export function openLibraryTask(kind,/** @type {string|null|undefined} */ id: st
   $('#library-editor-error').textContent='';$('#library-save-copy').hidden=!(save&&item);
   $('#library-editor-confirm').textContent=save?(item?'Update saved setup':'Save to library'):rename?'Rename':deleting?'Delete setup':'Load setup';
   ($('#library-editor') as HTMLDialogElement).showModal();if(save||rename)$('#library-entry-name').focus();
+  return task;
 }
 export function completeLibraryTask(asCopy=false) {
   const task=libraryTask;if(!task)return;
@@ -178,7 +181,7 @@ export function initializeLibrary() {
       if(file.size>LibraryModel.MAX_BYTES)throw Error('Choose a library backup smaller than 4 MB.');
       const incoming=LibraryModel.decode(await file.text());
       if(libraryError){
-        openLibraryTask('restore');libraryTask!.entries=incoming; // set just now: restore takes no id, so openLibraryTask cannot return early
+        (openLibraryTask('restore') as LibraryTask).entries=incoming; // restore takes no id, so it always opens
         $('#library-editor-title').textContent='Restore library from backup?';
         $('#library-editor-description').textContent=`Replace the unreadable library with ${incoming.length} saved setups from this backup? Cancel to export the unreadable data first. Your workbench draft stays unchanged.`;
         $('#library-editor-confirm').textContent='Replace unreadable library';

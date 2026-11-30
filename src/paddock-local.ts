@@ -221,7 +221,8 @@ class LocalHistoryClient{
    try{return await this.syncOnce();}
    catch(e){
     if(attempt>=3||!this.connection)throw e;
-    if(e.rediscover){const d=(await this.scanner({folder:this.folder||directory()})).find(x=>x.databaseId===this.connection!.databaseId);if(!d)throw Error('Paddock on this computer has closed. Start Paddock and try again.');this.connection={...this.connection,descriptor:d};continue;}// !: checked at the top of this catch, but see the scan await before it
+    // Disconnect may run while Paddock is looked for again: then stop, and never bring back the closed connection.
+    if(e.rediscover){const c=this.connection,generation=this.generation;const d=(await this.scanner({folder:this.folder||directory()})).find(x=>x.databaseId===c.databaseId);if(generation!==this.generation||this.connection!==c)throw Error('Import cancelled.');if(!d)throw Error('Paddock on this computer has closed. Start Paddock and try again.');this.connection={...c,descriptor:d};continue;}
     if(e.apiCode==='SNAPSHOT_CHANGED'||e.retry){await new Promise(r=>setTimeout(r,150*(attempt+1)));continue;}
     throw e;
    }
