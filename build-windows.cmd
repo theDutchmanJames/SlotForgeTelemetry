@@ -5,9 +5,9 @@ setlocal
 cd /d "%~dp0"
 set "QUICK=0"
 if /i "%~1"=="--quick" set "QUICK=1"
-where node >nul 2>&1 || (echo Node.js is missing. Install Node.js 22.12 or newer, including npm. & goto :fail)
+where node >nul 2>&1 || (echo Node.js is missing. Install Node.js 22.18 or newer, including npm. & goto :fail)
 where npm >nul 2>&1 || (echo npm is missing. Reinstall Node.js with npm included. & goto :fail)
-node -e "const [m,n]=process.versions.node.split('.').map(Number);process.exit(m>22||(m===22&&n>=12)?0:1)" || (echo Node.js 22.12 or newer is required. & goto :fail)
+node -e "const [m,n]=process.versions.node.split('.').map(Number);process.exit(m>22||(m===22&&n>=18)?0:1)" || (echo Node.js 22.18 or newer is required. & goto :fail)
 for /f "delims=" %%v in ('node -p "require('./package.json').version"') do set "VERSION=%%v"
 set "PORTABLE=dist\SlotForgeTelemetry-%VERSION%-Portable-x64.exe"
 set "SETUP=dist\SlotForgeTelemetry-%VERSION%-Setup-x64.exe"

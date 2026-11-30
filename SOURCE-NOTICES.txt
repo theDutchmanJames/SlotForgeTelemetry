@@ -5,11 +5,13 @@ Extracted from SlotForge Paddock:
 https://github.com/theDutchmanJames/SlotForgePaddock
 Source commit: 908916faf6572b0dd9a087fd6a813798081af0e7
 
-renderer/performance-model.js: calculation engine derived from Paddock.
+renderer/performance-model.ts: calculation engine derived from Paddock.
 Input parsing and validation were strengthened during the pre-release review.
-renderer/performance-view.js: calculation cards, curves, readout and comparison
+renderer/performance-view.ts: calculation cards, curves, readout and comparison
 extracted from renderer/performance.js, with standalone state adapters.
-renderer/theme.js, renderer/themes.css and renderer/performance.css: unchanged.
+renderer/theme.ts, renderer/themes.css and renderer/performance.css: unchanged.
+Telemetry is now TypeScript: these files were converted (types and module syntax
+only; what they calculate and show is unchanged).
 renderer/icons/*.svg: original Paddock artwork.
 assets/icon.svg: original SlotForge Telemetry Gear & dial artwork, introduced
 in 0.8.1. assets/icon.png and assets/icon.ico are exports of that SVG.
@@ -40,9 +42,10 @@ Their shared palette is already incorporated in Paddock's theme files.
 SlotForge Telemetry is the standalone application derived from these sources.
 
 Unreleased Paddock results integration (1 November 2026):
-src/paddock-schema.cjs, src/paddock-statistics.cjs and src/paddock-discovery.cjs
+src/paddock-schema.ts, src/paddock-statistics.ts and src/paddock-discovery.ts
 are copied from SlotForge Paddock source revision 96e215d. The payload semantic
-validation in src/paddock-validation.cjs is adapted from its timing-integration.cjs.
+validation in src/paddock-validation.ts is adapted from its timing-integration.cjs.
+All four have since been converted to TypeScript (types and module syntax only).
 These files and the artificial Timing fixtures retain the same SlotForge
 Source-Available License 1.0 terms. Paddock owns its host API implementation;
 integration/paddock-telemetry-v1 contains the client notes and historical reference.

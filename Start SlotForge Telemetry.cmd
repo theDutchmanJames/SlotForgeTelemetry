@@ -2,7 +2,7 @@
 cd /d "%~dp0"
 where node >nul 2>&1
 if errorlevel 1 (
-  echo Node.js is missing. Install Node.js 22.12 or newer, including npm, then try again.
+  echo Node.js is missing. Install Node.js 22.18 or newer, including npm, then try again.
   echo Ready-made app packages do not need Node.js.
   pause
   exit /b 1
@@ -13,9 +13,9 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node -e "const [m,n]=process.versions.node.split('.').map(Number);process.exit(m>22||(m===22&&n>=12)?0:1)"
+node -e "const [m,n]=process.versions.node.split('.').map(Number);process.exit(m>22||(m===22&&n>=18)?0:1)"
 if errorlevel 1 (
-  echo Node.js 22.12 or newer is required. Update Node.js and try again.
+  echo Node.js 22.18 or newer is required. Update Node.js and try again.
   pause
   exit /b 1
 )

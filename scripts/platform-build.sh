@@ -23,7 +23,7 @@ SlotForge Telemetry local builder
   --no-pause    Do not wait for Enter at the end.
   --help        Show this help.
 Without an install option, asks after building when run interactively.
-Requires Node.js 22.12+ and npm. Run the Linux builder on Linux and the Mac
+Requires Node.js 22.18+ and npm. Run the Linux builder on Linux and the Mac
 builder on macOS. Initial builds need internet access. Quick mode may still
 download packaging tools. Builds never publish a release.
 HELP
@@ -72,8 +72,8 @@ if [ "$mode" = uninstall ]; then
   wait_for_enter; exit 0
 fi
 
-command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 || fail 'Install Node.js 22.12+ and npm, then run this builder again.'
-node -e 'const [m,n]=process.versions.node.split(".").map(Number);process.exit(m>22||(m===22&&n>=12)?0:1)' || fail 'Node.js 22.12 or newer is required.'
+command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 || fail 'Install Node.js 22.18+ and npm, then run this builder again.'
+node -e 'const [m,n]=process.versions.node.split(".").map(Number);process.exit(m>22||(m===22&&n>=18)?0:1)' || fail 'Node.js 22.18 or newer is required.'
 [ -f assets/icon.png ] || fail 'Missing assets/icon.png. Restore the bundled Telemetry icon.'
 printf '\nBuilding %s for %s\n' "$APP_NAME" "$platform"
 if [ "$quick" = 1 ] && node -e 'const fs=require("fs");require.resolve("electron-builder/cli.js");if(!fs.existsSync(require("electron")))process.exit(1)' >/dev/null 2>&1; then

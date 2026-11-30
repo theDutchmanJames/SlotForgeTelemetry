@@ -85,7 +85,7 @@ The most recently recorded outcome retains the investigation context. Changes to
 
 ## Adaptive guidance and research integration
 
-The guided page now combines the existing models through renderer/feedback-engine.js. Findings include the actual values and provenance: observations, confirmed support readings, conditional static geometry, calculated proposals, loaded DC measurements and comparable recorded runs. No probabilities, universal setup thresholds or learned car rankings are introduced.
+The guided page now combines the existing models through renderer/feedback-engine.ts. Findings include the actual values and provenance: observations, confirmed support readings, conditional static geometry, calculated proposals, loaded DC measurements and comparable recorded runs. No probabilities, universal setup thresholds or learned car rankings are introduced.
 
 Twelve curated research principles link 79 records across 61 source entries. The full catalogue is available in the page's optional research browser. Principles preserve unsuccessful tests, conflicting ballast preferences, mixed interventions, unknown magnet state and kit/specimen identity. Records are not counted as independent experiments or assigned numerical confidence weights. Descriptive records inform context; no motor-layout, paint-weight or manufacturer coefficient is derived. The archived HTML research library is the source for renderer/handling-evidence.js; record IDs must be taken from the explicit R-number, not model names such as Audi R8. Regression checks validate unique IDs, principle coverage and source links.
 
@@ -111,7 +111,7 @@ Validation covers symptom-only use, changing geometry/body mass, guide-load plan
 
 ## Symptom-specific routes
 
-The route layer in renderer/feedback-routes.js chooses observations and practical checks; feedback-engine.js joins those to eligible existing calculations. All choices are optional. The original symptom remains saved when answers lead into another investigation route. Inactive branch answers stay stored but cannot steer the active branch. Contradictory crossover sequences prompt review of the first movement instead of looping.
+The route layer in renderer/feedback-routes.ts chooses observations and practical checks; feedback-engine.ts joins those to eligible existing calculations. All choices are optional. The original symptom remains saved when answers lead into another investigation route. Inactive branch answers stay stored but cannot steer the active branch. Contradictory crossover sequences prompt review of the first movement instead of looping.
 
 | Starting behaviour | Distinguishing follow-ups | Practical checks and optional calculations |
 | --- | --- | --- |

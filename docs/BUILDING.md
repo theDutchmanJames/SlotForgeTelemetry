@@ -16,7 +16,7 @@ Neither needs Node.js. All builds are unsigned (macOS: ad-hoc signed). Portable 
 
 The Windows installer asks whether to install for the current user only or for everyone, lets you choose the folder, and adds Start menu and desktop shortcuts. Remove it through **Settings → Apps** (or **Add or remove programs**).
 
-For development, run `npm ci` and `npm start` with Node.js 22.12 or newer, or use `Start SlotForge Telemetry.cmd`. The renderer also works directly in a modern browser; browser and desktop storage are separate.
+For development, run `npm ci` and `npm start` with Node.js 22.18 or newer, or use `Start SlotForge Telemetry.cmd`. After `npm run build` the page also works directly in a modern browser; browser and desktop storage are separate.
 
 ## Four pages
 
@@ -25,7 +25,7 @@ For development, run `npm ci` and `npm start` with Node.js 22.12 or newer, or us
 - **Library:** search and sort saved setups, inspect details, edit in Telemetry, analyze, compare, rename, duplicate or delete. Delete has confirmation and undo. Import/export backs up the whole library.
 - **Settings:** eight family presets and custom colours, plus explanations of every calculation with formulas, worked examples and assumptions. The header Light/Dark switch remembers a preferred preset for each mode.
 
-The interface and drivetrain icons use Paddock's original SVG paths, bundled in `renderer/paddock-icons.js`. Motor icons are blue, gearing amber, tyres violet and weight teal; the same category colours identify panels, results, analysis topics and calculation help. Light themes use darker variants for contrast. Comparison red/green remains reserved for performance differences. The earlier custom shaded artwork has been replaced.
+The interface and drivetrain icons use Paddock's original SVG paths, bundled in `renderer/paddock-icons.ts`. Motor icons are blue, gearing amber, tyres violet and weight teal; the same category colours identify panels, results, analysis topics and calculation help. Light themes use darker variants for contrast. Comparison red/green remains reserved for performance differences. The earlier custom shaded artwork has been replaced.
 
 ## Saved data and compatibility
 
@@ -37,7 +37,7 @@ The existing storage keys and desktop profile directory, SlotForge Calculator, a
 
 ## Calculation basis
 
-The original `renderer/performance-model.js` is unchanged from Paddock commit `908916faf6572b0dd9a087fd6a813798081af0e7`. See SOURCE-NOTICES.txt for provenance.
+`renderer/performance-model.ts` comes from Paddock commit `908916faf6572b0dd9a087fd6a813798081af0e7` (now in TypeScript, with stronger input checks). See SOURCE-NOTICES.txt for provenance.
 
 Speed uses fitted outside tyre diameter. In rim mode, diameter = rim + twice radial tyre thickness. No-load speed is a theoretical ceiling, not a predicted lap speed.
 
@@ -66,7 +66,7 @@ Double-click `build-windows.cmd`, or run it from a terminal. It checks Node.js, 
 
 ### Linux and macOS builders
 
-These follow [SlotForge Timing's local builder workflow](https://github.com/theDutchmanJames/SlotForgeTiming/blob/main/build-linux.sh). Run each builder on its own operating system with Node.js 22.12+ and npm installed. Initial builds need internet access. Normal builds use `npm ci` with the committed lockfile, then run syntax checks and model tests before packaging.
+These follow [SlotForge Timing's local builder workflow](https://github.com/theDutchmanJames/SlotForgeTiming/blob/main/build-linux.sh). Run each builder on its own operating system with Node.js 22.18+ and npm installed. Initial builds need internet access. Normal builds use `npm ci` with the committed lockfile, then run syntax checks and model tests before packaging.
 
 | Platform | Normal build | Quick build | Outputs |
 | --- | --- | --- | --- |
@@ -91,18 +91,21 @@ The SlotForge Source-Available License is retained; see LICENSE.
 
 Engineering references: [Pololu motor and gearing principles](https://www.pololu.com/docs/0J21/5.c), [OpenStax rolling motion](https://openstax.org/books/university-physics-volume-1/pages/11-1-rolling-motion), [OpenStax static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-2-examples-of-static-equilibrium), [NIST conversion factors](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9), and [Maxon motor-model limitations](https://support.maxongroup.com/hc/en-us/articles/360013761160-Motor-data-and-simulation). Ballast balance and gear clearance are derived ideal geometry/static-equilibrium calculations, not measured handling predictions.
 
-## Types (TypeScript)
+## TypeScript and the build
 
-Telemetry is still plain JavaScript, but TypeScript checks all of it without compiling anything: `npm run typecheck` (also part of `npm run check`) runs two projects. `tsconfig.json` covers the main process (`src/`) and the calculation models; `tsconfig.pages.json` covers every page script in `renderer/`, which the browser loads as plain scripts sharing one scope. Types come from JSDoc comments in the code and from `types/`:
+Telemetry is written in TypeScript. **Type checking** and **building** are separate steps:
 
-- `types/globals.d.ts`: the models the page loads as plain scripts, under the global names they use (`LibraryModel`, `CalculatorModel`…), each typed from its own file.
-- `types/models.d.ts`: the form field description the models share (`ModelField`).
-- `types/app-errors.d.ts`: the extra facts an error can carry (`apiCode`, `rediscover`, `partial`…).
-- `types/pages.d.ts`: what the page can call in the main process (`window.paddock`, `window.backups`…), and page elements found by a selector or `closest()` typed as HTML elements. Form fields, dialogs and `<details>` are named with a JSDoc cast where their own properties are used.
+- `npm run typecheck` (also part of `npm run check`) checks two projects: `tsconfig.json` for the main process (`src/`) and the calculation models, `tsconfig.pages.json` for the page (`renderer/`). Null checks (`strictNullChecks`) are on in both.
+- `npm run build` (esbuild, about 0.1 s) writes what Electron runs: `build/main.cjs` and `build/preload.cjs`, and `renderer/app.bundle.js`, the only script `renderer/index.html` loads. `npm run build:watch` rebuilds on every change. `npm start`, `pack`, `dist*`, `perf`, `monkey`, `screenshots` and every desktop suite build first. `build/` and `renderer/*.bundle.js` are not committed.
+- **Tests need no build:** Node (22.18 or newer) runs the `.ts` files directly by removing their types, so `node --test` and the desktop suites load `src/*.ts` and `renderer/*.ts` one file at a time. This is why the code uses only TypeScript that can be removed without changing the JavaScript: no enums, namespaces or parameter properties, and class properties are written `declare x: T`, so that removing the types leaves the class exactly as it was.
 
-`renderer/update-ui.js` and `src/update-check.cjs` are left out: they are the same files as in Circuit (and Timing), kept identical, so `types/pages.d.ts` and `src/update-check.d.cts` describe what Telemetry uses instead.
+**Layout.** Every module imports what it uses (`import … from './x.ts'`). The page entry `renderer/main.ts` imports the page parts in their original order and then calls `startApp()` in `renderer/app.ts`, which wires up the page in the order it always has. It also puts each part's exports on the page's globals (`state`, `navigate`, `LibraryModel`…), which the desktop suites and the browser console use. `build/` sits next to `renderer/`, so `build/../renderer/index.html` is the page the main process loads and checks IPC senders against; modules find it through `import.meta.dirname`, which the bundle maps to `__dirname`.
 
-**Null checks** (`strictNullChecks`) are on everywhere: a value that may be `null` or `undefined` has to be checked before it is used. Where the code's own logic already guarantees a value, a JSDoc cast says so with a short comment. In the page scripts, each lookup helper (`q`, `$`, `byId`) is typed as always finding its element, because it is only used for the page's own markup; a direct `document.querySelector` that relies on the markup says `// page markup`.
+**Shared files stay JavaScript.** `renderer/update-ui.js` and `src/update-check.cjs` are the same files as in Circuit and Timing and are kept identical; `renderer/update-ui.d.ts`, `types/pages.d.ts` and `src/update-check.d.cts` describe what Telemetry uses from them.
+
+**Types in `types/`:** `pages.d.ts` (the preload bridge on `window`, and page elements found by a selector or `closest()` typed as HTML elements), `models.d.ts` (the form field description the models share) and `app-errors.d.ts` (the extra facts an error can carry, such as `apiCode`, `rediscover`, `partial`). Each page module's lookup helper (`q`, `$`, `byId`) is typed as always finding its element, because it is only used for the page's own markup; a direct `document.querySelector` that relies on the markup says `// page markup`.
+
+**Test hooks.** ES modules cannot have their exports replaced from outside, so the two tests that needed that use explicit hooks: a restore writes through `io.writeTemp` in `src/data-files.ts`, and `registerPaddock(profile, {scan})` takes the network scan (the random-click run passes one that finds nothing).
 
 ## GitHub package builds
 

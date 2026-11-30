@@ -2,14 +2,15 @@
 
 ## Unreleased
 
-### TypeScript, first step
+### Telemetry is now TypeScript
 
-- **`npm run typecheck`** (also part of `npm run check`, so every GitHub build runs it) checks the main process and all calculation models with TypeScript, without compiling anything. The app itself is unchanged.
-- The types live in JSDoc comments and in `types/`: the models on the page's globals, the form field description and the extra facts errors carry.
-- **The page scripts are checked too** (`tsconfig.pages.json`): every view, `app.js`, `pages.js` and `library.js`, as the plain scripts sharing one scope that the page loads. The calls into the main process, form fields, dialogs and `<details>` are typed. `update-ui.js` stays identical to Circuit's copy and is left out.
-- **Null checks for the main process and the models:** a value that may be missing has to be checked before it is used. 277 places were looked at; each one was already safe, and is now typed or marked with the reason it is safe. The old and new models gave identical results in about 1.8 million calls on random setups.
-- **Null checks for the page scripts too:** about 530 more places, mostly the page's own elements, now typed (form fields, dialogs, the Garage's cars and tracks) or marked as part of the page. None was a bug; every setup field was checked to sit in its panel, so "Change it on the workbench" always scrolls to it.
-- The first run reported 155 problems. They were missing type information, not bugs, and are now described. One small tidy-up: a Driver Feedback check list that cannot be read now has the same shape as an empty one.
+Nothing changes in how Telemetry looks or works; this is about how it is built and checked.
+
+- **Every file is TypeScript** (`src/*.ts`, `renderer/*.ts`), except the update check and update window, which stay identical to the copies in Circuit and Timing. Each file imports what it uses, instead of 64 page scripts sharing one scope.
+- **A build step:** `npm run build` (esbuild) writes the main process, the preload and one page bundle in about 0.1 s; `npm run build:watch` keeps them up to date. Start, packaging, the desktop tests, perf and the random-click run build first. Tests need no build: Node 22.18 or newer runs the `.ts` files directly, so development now needs Node.js 22.18+ (the apps themselves need no Node.js).
+- **Type checks everywhere** (`npm run typecheck`, part of `npm run check` and every GitHub build), with null checks on: a value that may be missing has to be checked before it is used. About 800 places were looked at; none was a bug.
+- **How it was checked**, after each step: all 292 unit tests and 24 desktop suites; the old and new models gave identical results in about 3.3 million calls on random setups; the rendered page (start-up, nine pages, a loaded setup) is identical to before; with the types removed the code matches the old code except for the intended changes; every text is unchanged; a 10-minute random-click run; the packaged app opens, saves and backs up; speed unchanged.
+- During the move, the checks caught three statements that a type comment had accidentally turned into part of the comment; they were restored before anything was committed.
 
 ## 0.15.0 — 22 November 2026 · Laps, Setups and the new look
 
