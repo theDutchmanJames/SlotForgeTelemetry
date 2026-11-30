@@ -2,7 +2,7 @@
 // Run with `npm run screenshots`; pictures go to docs/screenshots (or the folder given as the first argument).
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {hash,checkCache}=require('../src/paddock-client.ts'),{summaries}=require('../src/paddock-statistics.ts');
-const target=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('-')&&!a.endsWith('.cjs')&&a!=='.')||path.join(__dirname,'../docs/screenshots'));
+const target=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('-')&&!/\.c[jt]s$/.test(a)&&a!=='.')||path.join(__dirname,'../docs/screenshots'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-screenshots-'));app.setPath('userData',profile);app.disableHardwareAcceleration();
 const WIDTH=1424,HEIGHT=1035;
 

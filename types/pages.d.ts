@@ -1,6 +1,6 @@
 // What the page modules in renderer/ (tsconfig.pages.json) can rely on from the browser and the preload.
 
-/** A call into the main process (src/preload.cjs): resolves to what its handler returns. */
+/** A call into the main process (src/preload.ts): resolves to what its handler returns. */
 type Bridge<Names extends string> = { [K in Names]: (input?: any) => Promise<any> };
 
 interface Window {

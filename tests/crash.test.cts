@@ -7,7 +7,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {Backups,recover,JOURNAL}=require('../src/backups.ts'),{DataFiles}=require('../src/data-files.ts');
 const {ManualLapsStore}=require('../src/manual-laps-store.ts'),{GarageStore}=require('../src/garage-store.ts');
 const L=require('../renderer/library-model.ts'),C=require('../renderer/calculator-model.ts'),N=require('../renderer/run-notes-model.ts');
-const ROUNDS=Number(process.env.SLOTFORGE_CRASH_ROUNDS)||6,WORKER=path.join(__dirname,'support/crash-worker.cjs');
+const ROUNDS=Number(process.env.SLOTFORGE_CRASH_ROUNDS)||6,WORKER=path.join(__dirname,'support/crash-worker.cts');
 const folder=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'slotforge-crash-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
 // Starts the worker, lets it complete at least one round, waits a random moment and kills it. Returns the last round it reported.
 function crash(mode,profile,round,wait){

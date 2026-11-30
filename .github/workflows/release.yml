@@ -128,7 +128,7 @@ jobs:
           pattern: release-*
           path: release-assets
       - name: Prepare draft and checksums
-        run: node scripts/prepare-release.cjs
+        run: node scripts/prepare-release.cts
         env:
           GH_TOKEN: ${{ github.token }}
 

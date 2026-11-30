@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const M=require('../renderer/ballast-map-model.ts'),H=require('../renderer/chassis-model.ts'),C=require('../renderer/calculator-model.ts');
-const fixture={...C.blank(),...require('./chassis-fixtures.cjs')};
+const fixture={...C.blank(),...require('./chassis-fixtures.cts')};
 test('drawing coordinates preserve car handedness and physical units',()=>{
  const g=M.geometry(fixture);assert.equal(g.ready,true);
  assert.deepEqual(M.position(g,333.5,260.5),{x:50,y:-15});

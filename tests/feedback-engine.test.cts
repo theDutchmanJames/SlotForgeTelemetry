@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const C=require('../renderer/calculator-model.ts'),D=require('../renderer/driver-feedback-model.ts'),Checks=require('../renderer/feedback-checks.ts'),K=require('../renderer/handling-knowledge.ts');
 const setup=overrides=>({...C.blank(),...overrides}),calc=s=>D.analyze(C.inputOf(s));
-const fixture={...require('./chassis-fixtures.cjs'),adviceUseSetup:'yes',adviceChecks:'clear',adviceSymptom:'tip',totalWeight:'80',adviceHeight:'14',adviceHeightBasis:'measured'};
+const fixture={...require('./chassis-fixtures.cts'),adviceUseSetup:'yes',adviceChecks:'clear',adviceSymptom:'tip',totalWeight:'80',adviceHeight:'14',adviceHeightBasis:'measured'};
 const rule=(s,id)=>calc(s).suggestions.find(x=>x.id===id);
 test('the research catalogue retains every record, valid sources and explicit counterexamples',()=>{
  assert.equal(K.records.length,79);assert.equal(K.sources.length,61);assert.equal(new Set(K.records.map(r=>r.id)).size,79);

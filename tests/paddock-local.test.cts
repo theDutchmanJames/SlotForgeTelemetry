@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const {LocalHistoryClient,descriptor,hash,scan}=require('../src/paddock-local.ts'),projection=require('../src/shared-history-projection.ts'),model=require('../renderer/race-model.ts');
-const {createHost,sessionsFromFixtures,read,DB}=require('./support/shared-history-host.cjs');
+const {createHost,sessionsFromFixtures,read,DB}=require('./support/shared-history-host.cts');
 async function host(t,options){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-local-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
  const h=await createHost(options),s=h.s;t.after(()=>h.close());

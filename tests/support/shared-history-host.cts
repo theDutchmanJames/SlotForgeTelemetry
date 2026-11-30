@@ -1,5 +1,5 @@
 // A stand-in for Paddock's trusted-local shared-history API, serving Paddock's own contract fixtures
-// with real content hashes. Used by model and desktop tests; tests/paddock-local-interop.test.cjs
+// with real content hashes. Used by model and desktop tests; tests/paddock-local-interop.test.cts
 // covers the real Paddock implementation.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const {hash}=require('../../src/paddock-local.ts');

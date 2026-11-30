@@ -2,7 +2,7 @@
 // a stand-in shared-history host serving Paddock's own fixtures, and an isolated profile.
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'paddock-local-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
-const {createHost,read}=require('./support/shared-history-host.cjs'),{publishDescriptor}=require('./support/local-descriptor.cjs');
+const {createHost,read}=require('./support/shared-history-host.cts'),{publishDescriptor}=require('./support/local-descriptor.cts');
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
  const host=await createHost(),folder=path.join(profile,'discovery');publishDescriptor(folder,host.descriptor());

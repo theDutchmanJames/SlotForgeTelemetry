@@ -54,7 +54,7 @@ Lap average uses measured lane distance and time. Scale speed is a simple size c
 Deeper checks, each optional:
 
 - `npm run coverage`: the model tests with a map of the lines and branches they never run.
-- `npm test` also runs two kinds of stress test. `tests/storage-sequences.test.cjs` sends random sequences of actions (add, edit, delete, star, import, stale edits, a failing or briefly locked disk, reopening) through every store that saves, checking each step against a simple model. `tests/crash.test.cjs` kills a separate process while it saves, backs up, restores or imports, then checks that everything reopens cleanly, nothing reported saved is lost and a restore is never left half done. The network tests cut Paddock's answer halfway.
+- `npm test` also runs two kinds of stress test. `tests/storage-sequences.test.cts` sends random sequences of actions (add, edit, delete, star, import, stale edits, a failing or briefly locked disk, reopening) through every store that saves, checking each step against a simple model. `tests/crash.test.cts` kills a separate process while it saves, backs up, restores or imports, then checks that everything reopens cleanly, nothing reported saved is lost and a restore is never left half done. The network tests cut Paddock's answer halfway.
 - `npm run test:long`: the same with thousands of actions per store and 40 kills per kind (about 45 minutes).
 - `npm run monkey`: clicks, types, picks and navigates at random in the real app for 10 minutes on a heavy example library (`-- --minutes 60` for an hour, `-- --real` for a copy of your own data, `-- --seed <n>` to repeat a run). Every console error, failed request, stray window or hang is written to `test-results/monkey-<time>/report.md` with the actions that led to it.
 

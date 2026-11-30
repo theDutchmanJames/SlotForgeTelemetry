@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { atomicWrite } from './data-files.ts';
 // Telemetry's own garage: cars that are not in Paddock, and tracks with their lanes.
-// Paddock remains the owner of its cars; those are cached separately by paddock-local.cjs.
+// Paddock remains the owner of its cars; those are cached separately by paddock-local.ts.
 
 const ID=/^[A-Za-z0-9_-]{1,100}$/,MAX_CARS=500,MAX_TRACKS=200,MAX_BYTES=4*1024*1024;
 function check(ok: unknown,message: string): asserts ok{if(!ok)throw Error(message);}

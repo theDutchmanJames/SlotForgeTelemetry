@@ -1,4 +1,4 @@
-// Saves, backs up, restores or imports in a loop until it is killed (tests/crash.test.cjs).
+// Saves, backs up, restores or imports in a loop until it is killed (tests/crash.test.cts).
 // After every completed round it writes "ok <n>" to stdout with a synchronous write, so the test knows what was
 // reported saved before the kill.
 const fs=require('node:fs'),path=require('node:path');

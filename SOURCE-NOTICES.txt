@@ -15,8 +15,8 @@ only; what they calculate and show is unchanged).
 renderer/icons/*.svg: original Paddock artwork.
 assets/icon.svg: original SlotForge Telemetry Gear & dial artwork, introduced
 in 0.8.1. assets/icon.png and assets/icon.ico are exports of that SVG.
-tests/performance.test.cjs: five calculation-only tests from Paddock's
-performance.test.cjs; collection/store integration tests are not included.
+tests/performance.test.cts: five calculation-only tests from Paddock's
+performance.test.cts; collection/store integration tests are not included.
 LICENSE: SlotForge Source-Available License 1.0, with the scope naming
 SlotForge Telemetry. All licensing terms are retained from Paddock; the
 Paddock-derived code and artwork remain attributed above.
@@ -88,5 +88,5 @@ profile, stopwatch icon and package targets.
 
 0.6.2 source preparation: the desktop icon now uses the Paddock stopwatch paths
 from renderer/paddock-icons.js, rendered with the UI badge proportions by
-scripts/build-icon.cjs. Public documentation and native package-build automation
+scripts/build-icon.cts. Public documentation and native package-build automation
 were added for the SlotForgeTelemetry repository.

@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const H=require('../renderer/chassis-model.ts'),X=require('../renderer/chassis-test-model.ts'),C=require('../renderer/calculator-model.ts'),L=require('../renderer/library-model.ts'),Compare=require('../renderer/compare-model.ts'),fixture=require('./chassis-fixtures.cjs');
+const H=require('../renderer/chassis-model.ts'),X=require('../renderer/chassis-test-model.ts'),C=require('../renderer/calculator-model.ts'),L=require('../renderer/library-model.ts'),Compare=require('../renderer/compare-model.ts'),fixture=require('./chassis-fixtures.cts');
 const setup=(overrides={})=>({...C.EXAMPLE,...fixture,...overrides});
 const calc=(overrides={})=>H.calculate(setup(overrides));
 const near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8,`${a} != ${b}`);

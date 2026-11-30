@@ -55,7 +55,7 @@ const ACT=`(()=>{
 // Page dialogs (alert, confirm, prompt) would wait for a person.
 const QUIET="window.alert=()=>{};window.confirm=()=>Math.random()<.5;window.prompt=()=>null;0;";
 app.whenReady().then(async()=>{
- if(FROM){process.stderr.write('[monkey] copying '+FROM+'\n');copyProfile(FROM);}else require('./heavy-profile.cjs').seed(profile);
+ if(FROM){process.stderr.write('[monkey] copying '+FROM+'\n');copyProfile(FROM);}else require('./heavy-profile.cts').seed(profile);
  const {recover}=require('../src/backups.ts');recover(profile);
  const local=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-monkey-paddock-'));// No Paddock on this computer is ever found.
  // Never looks for Paddock on the network either.

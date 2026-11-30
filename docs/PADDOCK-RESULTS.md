@@ -81,7 +81,7 @@ If the host does not support results, Telemetry explains that it needs a compati
 
 The [versioned contract](../integration/paddock-telemetry-v1/CONTRACT.md) and artificial fixtures define the client boundary. Telemetry owns the client; Paddock owns the host API. Core index/detail support is required; the optional `changes` capability enables quiet refreshes. No host modifications are made by the client at runtime.
 
-Validation commands: `npm run check`, `npm test`, `npm run test:ui`, `npm run test:shell`, and `npm run test:paddock-ui`. The latter exercises the actual sandboxed preload/IPC bridge against a local fixture server and a disposable profile. An optional real-host integration test uses Paddock's completed source with artificial in-memory data: set `SLOTFORGE_PADDOCK_SOURCE` to that checkout, then run `node --test tests/paddock-host-interop.test.cjs`. Local HTTP interoperability has been verified; discovery/firewalls and a real two-computer connection still need verification.
+Validation commands: `npm run check`, `npm test`, `npm run test:ui`, `npm run test:shell`, and `npm run test:paddock-ui`. The latter exercises the actual sandboxed preload/IPC bridge against a local fixture server and a disposable profile. An optional real-host integration test uses Paddock's completed source with artificial in-memory data: set `SLOTFORGE_PADDOCK_SOURCE` to that checkout, then run `node --test tests/paddock-host-interop.test.cts`. Local HTTP interoperability has been verified; discovery/firewalls and a real two-computer connection still need verification.
 
 ## Manual lap data without Paddock
 

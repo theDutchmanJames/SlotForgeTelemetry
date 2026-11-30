@@ -13,7 +13,7 @@ import { TrackdayUI } from './trackday-view.ts';
 import { Units, unitText } from './units-ui.ts';
 export const GarageUI=(()=>{
   const q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement);
-  /** A track with its lanes (src/garage-store.cjs). */ type GarageTrack = {id:string,name:string,notes:string,lanes:{lane:number,lengthM:number|null}[]};
+  /** A track with its lanes (src/garage-store.ts). */ type GarageTrack = {id:string,name:string,notes:string,lanes:{lane:number,lengthM:number|null}[]};
   /** A car of Telemetry's own. */ type GarageLocalCar = {id:string,name:string,maker:string,raceClass:string,notes:string};
   /** A car from Paddock (read-only). */ type GaragePaddockCar = {id:string,name:string,maker?:string,raceClass?:string,archived?:boolean,availability?:string,technical?:Record<string,string>,photo?:{hash:string}|null};
   /** What the main process sends (garage.read). */ type GarageView = {local:{data:{cars:GarageLocalCar[],tracks:GarageTrack[]},error:string},paddock:{hosts:{id:string,name:string,cars:GaragePaddockCar[]}[],error:string}};

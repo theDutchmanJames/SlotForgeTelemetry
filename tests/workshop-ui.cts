@@ -1,4 +1,4 @@
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),fixture=require('./workshop-fixtures.cjs');
+const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),fixture=require('./workshop-fixtures.cts');
 const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
 app.setPath('userData',fs.mkdtempSync(path.join(output,'workshop-profile-')));app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{

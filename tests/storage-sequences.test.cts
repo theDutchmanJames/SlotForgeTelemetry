@@ -16,7 +16,7 @@ function random(seed){let a=seed>>>0;const next=()=>{a=(a+0x6D2B79F5)>>>0;let t=
 const folder=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'slotforge-seq-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
 // The disk: fail every rename (a full or locked disk), or only the first one or two (antivirus holding a file).
 function disk(){
- // Flushing to the platter is the crash tests' job (crash.test.cjs); here it only makes thousands of saves slow.
+ // Flushing to the platter is the crash tests' job (crash.test.cts); here it only makes thousands of saves slow.
  const real=fs.renameSync,sync=fs.fsyncSync;let failing=0;fs.fsyncSync=()=>{};
  fs.renameSync=(...a)=>{if(failing>0){failing--;throw Object.assign(Error('EPERM: operation not permitted (test)'),{code:'EPERM'});}return real(...a);};
  return {fail(n){failing=n;},restore(){fs.renameSync=real;fs.fsyncSync=sync;failing=0;},get pending(){return failing;}};

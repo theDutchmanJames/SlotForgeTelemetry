@@ -1,7 +1,7 @@
 // Garage: Paddock cars and photos via the local connection, local cars and tracks, setup links, Track day lane lengths.
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'garage-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
-const {createHost}=require('./support/shared-history-host.cjs'),{publishDescriptor}=require('./support/local-descriptor.cjs');
+const {createHost}=require('./support/shared-history-host.cts'),{publishDescriptor}=require('./support/local-descriptor.cts');
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
  const host=await createHost(),folder=path.join(profile,'discovery');publishDescriptor(folder,host.descriptor());

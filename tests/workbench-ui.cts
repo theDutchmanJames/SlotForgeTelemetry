@@ -40,9 +40,9 @@ app.whenReady().then(async()=>{
   await win.reload();await pause();assert.equal(await run(`document.querySelectorAll('[data-ballast-pin]').length`),1);
   await click('[data-edit-ballast="0"]');await place(456.75,113.5);await click('#chassis-add-part');
   assert.ok(+await run('JSON.parse(state.setup.chassisChanges)[0].y')>0);
-  await run(`Object.assign(state.setup,${JSON.stringify(require('./chassis-fixtures.cjs'))},{chassisChanges:state.setup.chassisChanges});fillInputs();`);
+  await run(`Object.assign(state.setup,${JSON.stringify(require('./chassis-fixtures.cts'))},{chassisChanges:state.setup.chassisChanges});fillInputs();`);
   assert.ok(await run('ChassisModel.calculate(state.setup).planned.mass===83'));
-  await run(`state.setup={...CalculatorModel.blank(),name:'Visual plan',...${JSON.stringify(require('./chassis-fixtures.cjs'))},chassisChanges:'[]'};fillInputs();persist();`);
+  await run(`state.setup={...CalculatorModel.blank(),name:'Visual plan',...${JSON.stringify(require('./chassis-fixtures.cts'))},chassisChanges:'[]'};fillInputs();persist();`);
   // Removing geometry during a draft move must not reinterpret its old millimetres as percentages.
   await place(333.5,260.5);await set('chassis-action','move');
   await run("state.setup.chassisGuideSpan='';fillInputs();");await place(400,200);

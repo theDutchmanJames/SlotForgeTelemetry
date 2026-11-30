@@ -7,7 +7,7 @@ const args=process.argv.slice(2),EMPTY=args.includes('--empty'),jsonOut=args.inc
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-perf-'));app.setPath('userData',profile);
 const SIZES={setups:200,races:300,manual:300,laps:40,cars:40,tracks:10};
 
-const {seed:writeHeavy}=require('./heavy-profile.cjs');const seed=()=>writeHeavy(profile,SIZES);
+const {seed:writeHeavy}=require('./heavy-profile.cts');const seed=()=>writeHeavy(profile,SIZES);
 
 // ---- Main-process timing of every IPC handler ----
 const ipc=new Map();
