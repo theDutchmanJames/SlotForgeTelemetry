@@ -13,6 +13,7 @@ import * as FeedbackChecks from './feedback-checks.ts';
 import * as FeedbackEngine from './feedback-engine.ts';
 import * as FeedbackRoutes from './feedback-routes.ts';
 import * as FitModel from './fit-model.ts';
+import * as HandlingEvidence from './handling-evidence.ts';
 import * as HandlingKnowledge from './handling-knowledge.ts';
 import * as LibraryModel from './library-model.ts';
 import * as MagneticModel from './magnetic-model.ts';
@@ -74,6 +75,6 @@ for (const part of parts) for (const name of Object.keys(part)) {
   if (Object.hasOwn(globalThis, name)) throw Error('Page global already exists: ' + name);
   Object.defineProperty(globalThis, name, { get: () => part[name], set: setters[name], configurable: true, enumerable: true });
 }
-Object.assign(globalThis, { BallastMapModel, BinderModel, CalcMapModel, ChangeSheetModel, ChassisModel, ChassisTestModel, CalculatorModel, CompareModel, DriverFeedbackModel, FeedbackChecks, FeedbackEngine, FeedbackRoutes, FitModel, HandlingKnowledge, LibraryModel, MagneticModel, ManualLapsModel, PaceWallModel, PerformanceModel, PredictionModel, RaceInsights, RaceModel, RunNotesModel, SetupSheet, TelemetryModel, TrackdayModel, UnitSystem, WorkshopModel, Theme });
+Object.assign(globalThis, { BallastMapModel, BinderModel, CalcMapModel, ChangeSheetModel, ChassisModel, ChassisTestModel, CalculatorModel, CompareModel, DriverFeedbackModel, FeedbackChecks, FeedbackEngine, FeedbackRoutes, FitModel, HandlingEvidence, HandlingKnowledge, LibraryModel, MagneticModel, ManualLapsModel, PaceWallModel, PerformanceModel, PredictionModel, RaceInsights, RaceModel, RunNotesModel, SetupSheet, TelemetryModel, TrackdayModel, UnitSystem, WorkshopModel, Theme });
 
 pageApp.startApp();

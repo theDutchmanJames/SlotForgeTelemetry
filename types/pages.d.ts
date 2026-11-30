@@ -29,5 +29,5 @@ interface Element {
 
 /** renderer/update-ui.js (shared with Circuit, not type-checked here): the update window and Settings → Updates. */
 declare var UpdateUI: {
-  start(options: { settings?: HTMLElement; before?: () => void; say?: (message: string) => void; appName?: string; keeps?: string }): void;
+  start(options?: { settings?: HTMLElement; before?: Node | null; say?: (message: string) => void; appName?: string; keeps?: string }): void;
 };

@@ -19,7 +19,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist "node_modules\electron\dist\electron.exe" (
+rem Electron to run, esbuild to build: an install from before the build step has only Electron.
+set "NEEDS_INSTALL="
+if not exist "node_modules\electron\dist\electron.exe" set "NEEDS_INSTALL=1"
+if not exist "node_modules\esbuild\package.json" set "NEEDS_INSTALL=1"
+if defined NEEDS_INSTALL (
   echo Installing SlotForge Telemetry dependencies...
   call npm ci --include=dev
   if errorlevel 1 (

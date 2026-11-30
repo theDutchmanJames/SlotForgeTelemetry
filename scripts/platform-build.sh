@@ -76,7 +76,7 @@ command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 || fail 'Insta
 node -e 'const [m,n]=process.versions.node.split(".").map(Number);process.exit(m>22||(m===22&&n>=18)?0:1)' || fail 'Node.js 22.18 or newer is required.'
 [ -f assets/icon.png ] || fail 'Missing assets/icon.png. Restore the bundled Telemetry icon.'
 printf '\nBuilding %s for %s\n' "$APP_NAME" "$platform"
-if [ "$quick" = 1 ] && node -e 'const fs=require("fs");require.resolve("electron-builder/cli.js");if(!fs.existsSync(require("electron")))process.exit(1)' >/dev/null 2>&1; then
+if [ "$quick" = 1 ] && node -e 'const fs=require("fs");require.resolve("electron-builder/cli.js");require.resolve("esbuild");if(!fs.existsSync(require("electron")))process.exit(1)' >/dev/null 2>&1; then
   printf 'Quick mode: reusing installed dependencies.\n'
 else
   npm ci --include=dev

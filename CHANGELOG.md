@@ -15,6 +15,10 @@
 - **Paddock history import:** heat start and end times are now checked like stint times; a bundle with broken heat times is refused instead of passed on.
 - **Track day and Setups:** two calculations that only worked by luck now check for missing values directly (the gain over the first run, and a change sheet with nothing to compare). Nothing changes on screen.
 
+### Starting from source after the build step
+
+- **Start SlotForge Telemetry** and the quick builds (`build-windows.cmd --quick`, `build-linux-quick.sh`, `build-mac-quick.command`) now also reinstall when esbuild is missing. Before, a folder that had run 0.15.0 or older from source still had Electron but no esbuild, so after an update it skipped the install and could not start or build.
+
 ### Telemetry is now TypeScript
 
 Nothing changes in how Telemetry looks or works; this is about how it is built and checked.

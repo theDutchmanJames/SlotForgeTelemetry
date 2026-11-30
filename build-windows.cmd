@@ -13,7 +13,7 @@ set "PORTABLE=dist\SlotForgeTelemetry-%VERSION%-Portable-x64.exe"
 set "SETUP=dist\SlotForgeTelemetry-%VERSION%-Setup-x64.exe"
 echo.
 echo Building SlotForge Telemetry %VERSION% for Windows
-if "%QUICK%"=="1" if exist "node_modules\electron\dist\electron.exe" (
+if "%QUICK%"=="1" if exist "node_modules\electron\dist\electron.exe" if exist "node_modules\esbuild\package.json" (
   echo Quick mode: reusing installed dependencies and skipping checks.
   goto :package
 )

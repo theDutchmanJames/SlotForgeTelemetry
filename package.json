@@ -65,7 +65,8 @@
     "appId": "nl.slotforge.calculator",
     "productName": "SlotForge Telemetry",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build-resources"
     },
     "files": [
       "build/**/*",
