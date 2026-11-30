@@ -1,5 +1,5 @@
-const test=require('node:test'),assert=require('node:assert/strict');
-const L=require('../renderer/library-model.ts'),C=require('../renderer/calculator-model.ts');
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const L: typeof import('../renderer/library-model.ts')=require('../renderer/library-model.ts'),C: typeof import('../renderer/calculator-model.ts')=require('../renderer/calculator-model.ts');
 const now='2026-10-31T12:00:00.000Z';
 const saved=()=>L.save([],{setup:{...C.EXAMPLE,name:'Club GT',totalWeight:'80'},notes:'Short track',newId:'one',now});
 test('saving stores a validated independent snapshot of every setup input',()=>{
@@ -10,7 +10,7 @@ test('saving stores a validated independent snapshot of every setup input',()=>{
 });
 test('rename, duplicate and delete leave unrelated setups intact',()=>{
   const list=saved(),renamed=L.rename(list,'one','Race trim',now),copied=L.duplicate(renamed,'one','two',now);
-  assert.equal(list[0].setup.name,'Club GT');assert.equal(copied[0].setup.name,'Race trim (copy)');assert.equal(copied[0].setup.totalWeight,'80');
+  assert.equal(list[0].setup.name,'Club GT');assert.equal(copied[0].setup.name,'Race trim (copy)');assert.equal((copied[0].setup as Record<string,string>).totalWeight,'80');
   assert.equal(L.remove(copied,'two').length,1);assert.equal(copied.length,2);assert.throws(()=>L.rename(list,'missing','name',now));
 });
 test('search matches notes and names; backup import creates copies',()=>{

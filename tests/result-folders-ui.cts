@@ -1,18 +1,18 @@
 // Paired Rows: each input topic beside the results it changes; a result opens and closes with its input folder, shows its
 // summary while closed, and what changed since you saved. Drafts are kept; three widths in both themes.
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
 const profile=fs.mkdtempSync(path.join(output,'result-folders-'));app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
- const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];
  win.webContents.on('console-message',e=>{if(e.level==='error'){errors.push(e.message);console.error(e.message);}});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,160));
- const click=async s=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
- const open=key=>run(`document.querySelector('[data-result-group=${key}] details').open`);
- const folder=key=>run(`document.querySelector('[data-folder=${key}]').open`);
- const summary=key=>run(`document.querySelector('[data-result-group=${key}] .result-summary').textContent`);
- const set=(name,value)=>run(`(()=>{const e=document.querySelector('[name=${name}]');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,160));
+ const click=async(s: string)=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
+ const open=(key: string)=>run(`document.querySelector('[data-result-group=${key}] details').open`);
+ const folder=(key: string)=>run(`document.querySelector('[data-folder=${key}]').open`);
+ const summary=(key: string)=>run(`document.querySelector('[data-result-group=${key}] .result-summary').textContent`);
+ const set=(name: string,value: unknown)=>run(`(()=>{const e=document.querySelector('[name=${name}]');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause();assert.deepEqual(errors,[]);
   // One row per input topic; each holds the folder on the left and its results on the right.

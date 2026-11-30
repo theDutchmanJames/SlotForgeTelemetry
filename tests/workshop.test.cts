@@ -1,11 +1,13 @@
-const test=require('node:test'),assert=require('node:assert/strict');
-const W=require('../renderer/workshop-model.ts'),C=require('../renderer/calculator-model.ts'),L=require('../renderer/library-model.ts'),fixture=require('./workshop-fixtures.cts');
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const W: typeof import('../renderer/workshop-model.ts')=require('../renderer/workshop-model.ts'),C: typeof import('../renderer/calculator-model.ts')=require('../renderer/calculator-model.ts'),L: typeof import('../renderer/library-model.ts')=require('../renderer/library-model.ts'),fixture: Record<string,string>=require('./workshop-fixtures.cts');
+/** A tool's full result: the tests below read rows and notes only where the tool succeeds. */
+type ToolResult=Exclude<ReturnType<typeof W.calculate>,{metrics?:undefined}>;
 const setup=()=>({...C.EXAMPLE,...fixture,totalWeight:'80',gearDiameter:'18',targetRollout:String(Math.PI*20/3),magneticReadings:'19,20,21'});
-const calc=(tool,overrides={})=>W.calculate(C.inputOf({...setup(),...overrides}),tool);
-const metric=(r,label)=>r.metrics.find(m=>m.label===label).value;
-const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+const calc=(tool: string,overrides: Record<string,string>={})=>W.calculate(C.inputOf({...setup(),...overrides}),tool) as ToolResult;
+const metric=(r: ReturnType<typeof W.calculate>,label: string)=>r.metrics!.find(m=>m.label===label)!.value;
+const near=(a: number|string|null,b: number)=>assert.ok(Math.abs((a as number)-b)<1e-8,`${a} != ${b}`);
 test('all eleven tools accept an empty legacy setup without inventing measurements',()=>{
-  for(const k of Object.keys(W.tools)){const r=W.calculate(C.inputOf(C.blank()),k);assert.equal(r.error,'',k);assert.ok(r.metrics.every(m=>m.value===null),k);assert.equal(r.rows.length,0,k);}
+  for(const k of Object.keys(W.tools)){const r=W.calculate(C.inputOf(C.blank()),k);assert.equal(r.error,'',k);assert.ok(r.metrics!.every(m=>m.value===null),k);assert.equal(r.rows!.length,0,k);}
   assert.equal(Object.keys(W.tools).length,11);
 });
 test('tyre preparation solves target diameter, observed wear life and mismatch',()=>{
@@ -25,10 +27,10 @@ test('tyre clearance stays physical when a legacy clearance target is outside th
  const r=calc('tyres',{rearDiameter:'19',gearDiameter:'18',tyreRequiredGap:'17',tyreMinimum:'19'});
  assert.equal(metric(r,'Minimum tyre diameter for required gear gap'),null);assert.equal(metric(r,'Usable tyre diameter before minimum'),null);
  near(metric(r,'Current gap below driven gear'),0.5);
- assert.ok(r.tyrePlan.invalidGap);assert.doesNotMatch(JSON.stringify(r),/52|\-33/);
+ assert.ok(r.tyrePlan!.invalidGap);assert.doesNotMatch(JSON.stringify(r),/52|\-33/);
  const valid=calc('tyres',{rearDiameter:'19',gearDiameter:'18',tyreRequiredGap:'0.5',tyreMinimum:'19'});near(metric(valid,'Usable tyre diameter before minimum'),0);assert.doesNotMatch(valid.notes.join(' '),/Check entered limits/);
  const noTarget=calc('tyres',{rearDiameter:'19',gearDiameter:'18',tyreRequiredGap:'',tyreMinimum:''});near(metric(noTarget,'Current gap below driven gear'),0.5);assert.equal(metric(noTarget,'Minimum tyre diameter for required gear gap'),null);
- assert.match(W.fields.tyreRequiredGap.help,/0–3 mm/);
+ assert.match(W.fields.tyreRequiredGap.help!,/0–3 mm/);
 });
 test('motor tests keep no-load, stall and simultaneous loaded power distinct',()=>{
   const r=calc('motor');assert.equal(r.error,'');assert.equal(r.rows[0][7],null);near(r.rows[1][5],100);near(r.rows[1][7],10.269499865892516);near(r.rows[1][8],85.57916554910431);assert.equal(r.rows[2][7],0);
@@ -81,13 +83,13 @@ test('braking integrates measured samples only and identifies incomplete stops',
   assert.deepEqual(r.rows[0].slice(2,4),[18,12]);
 });
 test('measurement bounds propagate endpoint intervals without silent clipping',()=>{
-  const r=calc('ranges');const clearance=r.rows.find(r=>r[0]==='Gap below driven gear');near(clearance[1],.975);near(clearance[2],1.025);const force=r.rows.find(r=>r[0]==='Magnetic force');near(force[1],19*.00980665);near(force[2],21*.00980665);
+  const r=calc('ranges');const clearance=r.rows.find(r=>r[0]==='Gap below driven gear')!;near(clearance[1],.975);near(clearance[2],1.025);const force=r.rows.find(r=>r[0]==='Magnetic force')!;near(force[1],19*.00980665);near(force[2],21*.00980665);
   assert.match(calc('ranges',{rangeDiameter:'20'}).error,/impossible/);
   assert.equal(calc('ranges',{rangeDiameter:''}).rows.some(r=>r[0]==='No-load speed'),false);
 });
 test('all optional measurements survive setup/library backups; old setups get blank tools',()=>{
-  const s=setup(),decoded=C.decode(C.encode(s,null)).setup;for(const k of Object.keys(fixture))assert.equal(decoded[k],fixture[k],k);
-  const legacy={...C.EXAMPLE};for(const k of Object.keys(W.fields))delete legacy[k];const upgraded=C.cleanSetup(legacy);assert.equal(upgraded.tyreHistory,'');assert.equal(upgraded.electricalMode,'unknown');
+  const s=setup(),decoded=C.decode(C.encode(s,null)).setup as Record<string,string>;for(const k of Object.keys(fixture))assert.equal(decoded[k],fixture[k],k);
+  const legacy={...C.EXAMPLE};for(const k of Object.keys(W.fields))delete (legacy as Record<string,string>)[k];const upgraded=C.cleanSetup(legacy) as Record<string,string>;assert.equal(upgraded.tyreHistory,'');assert.equal(upgraded.electricalMode,'unknown');
   const entries=L.save([],{setup:s,newId:'test',now:'2026-11-09T12:00:00Z'});assert.deepEqual(L.decode(L.encode(entries)),entries);
   assert.throws(()=>C.cleanSetup({...s,brakeRows:'1,0\n0,10'}),/increase/);
 });

@@ -1,14 +1,14 @@
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),fixture=require('./chassis-fixtures.cts');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict'),fixture: typeof import('./chassis-fixtures.cts')=require('./chassis-fixtures.cts');
 const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
 app.setPath('userData',fs.mkdtempSync(path.join(output,'chassis-profile-')));app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
- const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];
  win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,100));
- const click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
- const set=(name,value)=>run(`(()=>{const e=document.querySelector('[name='+${JSON.stringify(name)}+']');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
- const route=async h=>{await run(`navigate(${JSON.stringify(h)})`);await pause();};
- const capture=async(name,selector)=>{await run(`document.querySelector('#toast').hidden=true;document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start',behavior:'instant'})`);await new Promise(r=>setTimeout(r,650));fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());};
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,100));
+ const click=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
+ const set=(name: string,value: unknown)=>run(`(()=>{const e=document.querySelector('[name='+${JSON.stringify(name)}+']');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const route=async(h: string)=>{await run(`navigate(${JSON.stringify(h)})`);await pause();};
+ const capture=async(name: string,selector: string)=>{await run(`document.querySelector('#toast').hidden=true;document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start',behavior:'instant'})`);await new Promise(r=>setTimeout(r,650));fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());};
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause();
   await click('[data-input-jump=chassisGuideSpan]');assert.equal(await run('document.activeElement.name'),'chassisGuideSpan');

@@ -23,7 +23,7 @@
     "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=tests/** tests/*.test.cts",
     "test:long": "node scripts/long-tests.cts",
     "check": "node scripts/check.cts",
-    "typecheck": "tsc -p . && tsc -p tsconfig.pages.json",
+    "typecheck": "tsc -p . && tsc -p tsconfig.pages.json && tsc -p tsconfig.tools.json",
     "prepack": "npm run -s build",
     "pack": "electron-builder --dir",
     "predist": "npm run -s build",

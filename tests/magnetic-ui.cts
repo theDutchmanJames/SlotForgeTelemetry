@@ -1,15 +1,15 @@
 // Real renderer workflows in a disposable profile; never opens the user's library.
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
 app.setPath('userData',fs.mkdtempSync(path.join(output,'magnetic-profile-')));app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
- const errors=[];win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,120));
- const click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
- const set=(name,value)=>run(`(()=>{const e=document.querySelector('[name='+${JSON.stringify(name)}+']');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
- const route=async h=>{await run(`navigate(${JSON.stringify(h)})`);await pause();};
- const capture=async(name,selector)=>{await run(`document.querySelector('#toast').hidden=true;document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start',behavior:'instant'})`);await new Promise(r=>setTimeout(r,600));fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());};
+ const errors: string[]=[];win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,120));
+ const click=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
+ const set=(name: string,value: unknown)=>run(`(()=>{const e=document.querySelector('[name='+${JSON.stringify(name)}+']');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const route=async(h: string)=>{await run(`navigate(${JSON.stringify(h)})`);await pause();};
+ const capture=async(name: string,selector: string)=>{await run(`document.querySelector('#toast').hidden=true;document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start',behavior:'instant'})`);await new Promise(r=>setTimeout(r,600));fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());};
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await new Promise(r=>setTimeout(r,1400));
   await click('[data-input-jump=magneticReadings]');assert.equal(await run('document.activeElement.name'),'magneticReadings');

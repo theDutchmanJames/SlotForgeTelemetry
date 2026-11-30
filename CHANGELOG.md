@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### TypeScript 7, full strict mode, and the tests in TypeScript too
+
+Nothing changes in how Telemetry looks or works.
+
+- **TypeScript 7.0.2**, like Livery and Circuit.
+- **Full strict mode** in every type-check project, plus Livery's extra checks (no unused names, every path returns, no switch case running on into the next). They found nothing that was wrong; a caught error now says what it is expected to be, and nine unused names went.
+- **The tests and scripts are TypeScript** (`.cts`), checked by a third project, `tsconfig.tools.json`, with the same strict rules. Node and Electron run them directly. With the types removed, every test and script does what it did before.
+- **Still JavaScript:** the update check and update window (identical to the copies in Circuit and Timing) and the record of Paddock's old export code in `integration/`.
+
 ## 0.15.1 — 30 November 2026 · TypeScript, fixes and a safer start from source
 
 ### Fixes: things done while Telemetry is still busy

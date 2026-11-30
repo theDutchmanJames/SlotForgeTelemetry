@@ -1,18 +1,17 @@
 // Track day (Pit Board): the session from the garage, runs as columns with verdicts and the quickest marked, the next run
 // with setup steppers, lap boxes and a live verdict, Keep this change, through the real preload/IPC manual-lap storage.
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'trackday-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
  const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);
- const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];
  win.webContents.on('console-message',e=>{if(e.level==='error'){errors.push(e.message);console.error(e.message);}});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,160)),click=async s=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
- const type=(sel,value)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
- const text=s=>run(`document.querySelector(${JSON.stringify(s)}).textContent`);
- const runs=()=>run("document.querySelectorAll('.td-run[data-run]').length");
- const wait=async(s,why=s)=>{for(let i=0;i<80;i++){if(await run(s))return;await pause();}throw Error('Timed out: '+why+' · '+await run("document.querySelector('#trackday-error')?.textContent+' / '+document.querySelector('#trackday-preview')?.textContent"));};
- const shot=async name=>{await pause();fs.writeFileSync(path.join(output,'trackday-'+name+'.png'),(await win.webContents.capturePage()).toPNG());};
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,160)),click=async(s: string)=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
+ const type=(sel: string,value: unknown)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const text=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).textContent`);
+ const wait=async(s: string,why: string=s)=>{for(let i=0;i<80;i++){if(await run(s))return;await pause();}throw Error('Timed out: '+why+' · '+await run("document.querySelector('#trackday-error')?.textContent+' / '+document.querySelector('#trackday-preview')?.textContent"));};
+ const shot=async(name: string)=>{await pause();fs.writeFileSync(path.join(output,'trackday-'+name+'.png'),(await win.webContents.capturePage()).toPNG());};
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause();
   await run("location.hash='trackday'");await pause();assert.equal(await run("document.querySelector('[data-page=trackday]').hidden"),false);

@@ -1,6 +1,6 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),pkg=require('../package.json'),build=pkg.build;
-const targets=value=>(Array.isArray(value)?value:[value]).map(t=>typeof t==='string'?t:t.target);
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path');
+const root=path.resolve(__dirname,'..'),pkg: typeof import('../package.json')=require('../package.json'),build=pkg.build;
+const targets=(value: string|{target:string}|(string|{target:string})[])=>(Array.isArray(value)?value:[value]).map(t=>typeof t==='string'?t:t.target);
 test('every desktop platform builds a portable app and an installer',()=>{
   // Windows: portable .exe + NSIS Setup.exe; macOS: ZIP + DMG; Linux: AppImage + DEB.
   assert.deepEqual(targets(build.win.target).sort(),['nsis','portable']);

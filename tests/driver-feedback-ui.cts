@@ -1,9 +1,9 @@
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});app.setPath('userData',fs.mkdtempSync(path.join(output,'feedback-profile-')));app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
- const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];
  win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message)});
- const run=s=>win.webContents.executeJavaScript(s,true),click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`),set=(s,v)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`),route=s=>run(`navigate(${JSON.stringify(s)})`);
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),click=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).click()`),set=(s: string,v: unknown)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`),route=(s: string)=>run(`navigate(${JSON.stringify(s)})`);
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));assert.deepEqual(errors,[]);
   assert.equal(await run("[...document.querySelectorAll('[placeholder]')].filter(e=>/example|[0-9]/i.test(e.placeholder)||(e.tagName==='TEXTAREA'&&e.placeholder!=='Optional')).length"),0);

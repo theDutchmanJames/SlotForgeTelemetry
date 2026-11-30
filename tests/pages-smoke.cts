@@ -1,22 +1,22 @@
 // Exercise real page workflows in an isolated Electron profile.
-const {app,BrowserWindow}=require('electron'),path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),path: typeof import('node:path')=require('node:path'),fs: typeof import('node:fs')=require('node:fs'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
 app.setPath('userData',path.join(output,'pages-profile'));app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
- const errors=[];win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,100));
- const click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
- const value=(s,v,event='input')=>run(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('${event}',{bubbles:true}));})()`);
- const set=(name,v)=>value('[name="'+name+'"]',v);
- const text=s=>run(`document.querySelector(${JSON.stringify(s)}).textContent`);
- const route=async s=>{await run(`location.hash=${JSON.stringify(s)};void 0;`);await pause();};
- const capture=async (name,selector)=>{if(selector)await run(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start'})`);else await run('window.scrollTo(0,0)');await run('document.querySelector("#toast").hidden=true;new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');await pause();fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());};
+ const errors: string[]=[];win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,100));
+ const click=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
+ const value=(s: string,v: unknown,event='input')=>run(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('${event}',{bubbles:true}));})()`);
+ const set=(name: string,v: unknown)=>value('[name="'+name+'"]',v);
+ const text=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).textContent`);
+ const route=async(s: string)=>{await run(`location.hash=${JSON.stringify(s)};void 0;`);await pause();};
+ const capture=async (name: string,selector?: string)=>{if(selector)await run(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start'})`);else await run('window.scrollTo(0,0)');await run('document.querySelector("#toast").hidden=true;new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');await pause();fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());};
  const reload=()=>win.loadFile(path.join(__dirname,'../renderer/index.html'));
  const data=()=>run(`JSON.parse(localStorage.getItem('slotforge.telemetry.library.v1')).entries`);
- const save=async name=>{await click('#save-library');await value('#library-entry-name',name);await click('#library-editor-confirm');};
- const importFile=async(id,body)=>{await run(`(()=>{const t=new DataTransfer();t.items.add(new File([${JSON.stringify(body)}],'import.json'));const e=document.querySelector(${JSON.stringify(id)});e.files=t.files;e.dispatchEvent(new Event('change'));})()`);await pause();};
- const download=async(selector,name)=>{const done=new Promise((resolve,reject)=>win.webContents.session.once('will-download',(_e,item)=>{item.setSavePath(path.join(output,name));item.once('done',(_e,status)=>status==='completed'?resolve():reject(Error(status)));}));await click(selector);await done;return fs.readFileSync(path.join(output,name),'utf8');};
+ const save=async(name: string)=>{await click('#save-library');await value('#library-entry-name',name);await click('#library-editor-confirm');};
+ const importFile=async(id: string,body: string)=>{await run(`(()=>{const t=new DataTransfer();t.items.add(new File([${JSON.stringify(body)}],'import.json'));const e=document.querySelector(${JSON.stringify(id)});e.files=t.files;e.dispatchEvent(new Event('change'));})()`);await pause();};
+ const download=async(selector: string,name: string)=>{const done=new Promise<void>((resolve,reject)=>win.webContents.session.once('will-download',(_e,item)=>{item.setSavePath(path.join(output,name));item.once('done',(_e,status)=>status==='completed'?resolve():reject(Error(status)));}));await click(selector);await done;return fs.readFileSync(path.join(output,name),'utf8');};
  try{
   await reload();await run('localStorage.clear()');await reload();
   assert.equal(await text('#ratio-inline'),'3.000:1');assert.match(await text('#workbench-pairs'),/27.02/);
@@ -79,7 +79,7 @@ app.whenReady().then(async()=>{
   const backup=await download('#library-backup','library-v4.json');assert.equal(require('../renderer/library-model.ts').decode(backup).length,3);
   await importFile('#library-file',backup);assert.equal((await data()).length,6);await importFile('#library-file','{}');assert.equal((await data()).length,6);
   await click('[data-library-action=load]');await click('#library-editor-confirm');await pause();assert.equal(await run('location.hash'),'#telemetry');
-  await set('pinion','11');await save('Updated setup');assert.equal((await data()).find(e=>e.setup.name==='Updated setup').setup.pinion,'11');
+  await set('pinion','11');await save('Updated setup');assert.equal((await data()).find((e: {setup: {name: string}})=>e.setup.name==='Updated setup').setup.pinion,'11');
   await set('tyreMode','rim');await set('rimDiameter','17');await set('tyreThickness','2');assert.match(await text('#flow-tyre'),/21 mm/);
   await set('pinion','-1');assert.equal(await run(`document.querySelector('#save-library').disabled`),true);await set('pinion','10');
   const exported=await download('#save-setup','setup-v4.json');assert.equal(require('../renderer/calculator-model.ts').decode(exported).setup.pinion,'10');

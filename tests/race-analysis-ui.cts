@@ -1,8 +1,8 @@
 // Synthetic offline evidence only; never opens the user's application profile.
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {hash,checkCache}=require('../src/paddock-client.ts'),{summaries}=require('../src/paddock-statistics.ts');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const {hash,checkCache}: typeof import('../src/paddock-client.ts')=require('../src/paddock-client.ts'),{summaries}: typeof import('../src/paddock-statistics.ts')=require('../src/paddock-statistics.ts');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'stint-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
-function evidence(label,count,offset){
+function evidence(label: string,count: number,offset: number){
  const d=structuredClone(require('../integration/paddock-telemetry-v1/fixtures/original-detail.json')),p=d.payload,entry=p.participants[0];
  p.sessionId='stint-test-'+label;p.name='Test '+label;p.endedAt=new Date(Date.parse(p.startedAt)+360000).toISOString();p.heats[0].endedAtMs=360000;p.heats[0].name='Heat <b>one</b>';
  entry.stints=[{...entry.stints[0],id:'s1',endedAtMs:180000},{...entry.stints[0],id:'s2',startedAtMs:180000,endedAtMs:360000},{...entry.stints[0],id:'empty',startedAtMs:360000,endedAtMs:360000}];
@@ -14,11 +14,11 @@ function evidence(label,count,offset){
 const data={version:1,hosts:[{id:'paddock-demo',name:'Synthetic collection',revision:10,syncedAt:new Date().toISOString(),results:[evidence('A',30,0),evidence('B',12,-200)]}]};checkCache(data);fs.writeFileSync(path.join(profile,'paddock-results-v1.json'),JSON.stringify(data));
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
- const client=require('../src/paddock-ipc.ts').registerPaddock(profile),win=new BrowserWindow({show:false,width:1280,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const client=require('../src/paddock-ipc.ts').registerPaddock(profile),win=new BrowserWindow({show:false,width:1280,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];
  win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,100)),click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
- const route=async hash=>{await run(`location.hash=${JSON.stringify(hash)};void 0`);await pause();};
- const change=(id,value)=>run(`{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change'));}`);
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,100)),click=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
+ const route=async(hash: string)=>{await run(`location.hash=${JSON.stringify(hash)};void 0`);await pause();};
+ const change=(id: string,value: unknown)=>run(`{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change'));}`);
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause();await route('laps/run');
   assert.equal(await run("document.querySelectorAll('#race-stints tbody tr').length"),3);assert.equal(await run("document.querySelectorAll('#race-stints b').length"),0);

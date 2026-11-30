@@ -1,15 +1,15 @@
 // README pictures: drives the real app in a throwaway profile filled with example data only.
 // Run with `npm run screenshots`; pictures go to docs/screenshots (or the folder given as the first argument).
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {hash,checkCache}=require('../src/paddock-client.ts'),{summaries}=require('../src/paddock-statistics.ts');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),os: typeof import('node:os')=require('node:os');
+const {hash,checkCache}: typeof import('../src/paddock-client.ts')=require('../src/paddock-client.ts'),{summaries}: typeof import('../src/paddock-statistics.ts')=require('../src/paddock-statistics.ts');
 const target=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('-')&&!/\.c[jt]s$/.test(a)&&a!=='.')||path.join(__dirname,'../docs/screenshots'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-screenshots-'));app.setPath('userData',profile);app.disableHardwareAcceleration();
 const WIDTH=1424,HEIGHT=1035;
 
 // Repeatable lap times: steady pace with small variation and the odd slow lap.
-function lapTimes(typical,count,seed){let s=seed;const r=()=>((s=(s*16807)%2147483647)/2147483647);return Array.from({length:count},(_,i)=>Math.round((typical+(r()-0.5)*0.24+(i%7===5?0.55:0))*1000));}
+function lapTimes(typical: number,count: number,seed: number){let s=seed;const r=()=>((s=(s*16807)%2147483647)/2147483647);return Array.from({length:count},(_,i)=>Math.round((typical+(r()-0.5)*0.24+(i%7===5?0.55:0))*1000));}
 // Club nights imported from Timing through Paddock: the same car, track, lane and driver, getting quicker.
-function clubNight(id,date,typical,gear,seed){
+function clubNight(id: string,date: string,typical: number,gear: string,seed: number){
  const d=structuredClone(require('../integration/paddock-telemetry-v1/fixtures/original-detail.json')),p=d.payload,e=p.participants[0];
  const times=lapTimes(typical,18,seed);let t=0;const total=times.reduce((a,b)=>a+b,0);
  Object.assign(p,{sessionId:id,name:'Club night',type:'practice',startedAt:date+'T19:30:00.000Z',endedAt:new Date(Date.parse(date+'T19:30:00.000Z')+total).toISOString(),notes:''});
@@ -26,20 +26,20 @@ checkCache(results);fs.writeFileSync(path.join(profile,'paddock-results-v1.json'
 
 app.whenReady().then(async()=>{
  const storage=require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false}),paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);
- const win=new BrowserWindow({show:false,width:WIDTH,height:HEIGHT,useContentSize:true,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const win=new BrowserWindow({show:false,width:WIDTH,height:HEIGHT,useContentSize:true,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];
  win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=(ms=200)=>new Promise(r=>setTimeout(r,ms));
- const click=async s=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
- const type=(s,v)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
- const set=(name,v)=>type(`[name="${name}"]`,v);
- const route=async h=>{await run(`location.hash=${JSON.stringify(h)};void 0`);await pause(300);};
- const wait=async(s,why=s)=>{for(let i=0;i<100;i++){if(await run(s))return;await pause(150);}throw Error('Timed out: '+why);};
- const shot=async(name,selector)=>{
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=(ms=200)=>new Promise(r=>setTimeout(r,ms));
+ const click=async(s: string)=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
+ const type=(s: string,v: string)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const set=(name: string,v: string)=>type(`[name="${name}"]`,v);
+ const route=async(h: string)=>{await run(`location.hash=${JSON.stringify(h)};void 0`);await pause(300);};
+ const wait=async(s: string,why=s)=>{for(let i=0;i<100;i++){if(await run(s))return;await pause(150);}throw Error('Timed out: '+why);};
+ const shot=async(name: string,selector?: string)=>{
   await run(selector?`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start'})`:'window.scrollTo(0,0)');
   await run('(()=>{const t=document.querySelector("#toast");if(t)t.hidden=true;return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));})()');await pause(400);
   fs.writeFileSync(path.join(target,name+'.png'),(await win.webContents.capturePage()).toPNG());console.log('  '+name+'.png');
  };
- const saveAs=async(name,copy)=>{await click(copy?'#save-copy':'#save-library');await type('#library-entry-name',name);await click('#library-editor-confirm');};
+ const saveAs=async(name: string,copy?: boolean)=>{await click(copy?'#save-copy':'#save-library');await type('#library-entry-name',name);await click('#library-editor-confirm');};
  try{
   fs.mkdirSync(target,{recursive:true});console.log('Pictures for '+target);
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause(600);await click('[data-tone-choice=dark]');

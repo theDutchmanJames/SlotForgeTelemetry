@@ -1,7 +1,8 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
-const model=require('../renderer/manual-laps-model.ts'),race=require('../renderer/race-model.ts'),insights=require('../renderer/race-insights.ts'),{ManualLapsStore,validate}=require('../src/manual-laps-store.ts');
+const {test}: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict'),fs: typeof import('node:fs')=require('node:fs'),os: typeof import('node:os')=require('node:os'),path: typeof import('node:path')=require('node:path'),crypto: typeof import('node:crypto')=require('node:crypto');
+const model: typeof import('../renderer/manual-laps-model.ts')=require('../renderer/manual-laps-model.ts'),race: typeof import('../renderer/race-model.ts')=require('../renderer/race-model.ts'),insights: typeof import('../renderer/race-insights.ts')=require('../renderer/race-insights.ts'),{ManualLapsStore,validate}: typeof import('../src/manual-laps-store.ts')=require('../src/manual-laps-store.ts');
 const values=(extra={})=>({name:'Evening practice',car:'Porsche',track:'Club layout',driver:'James',source:'Notebook',notes:'',startedAt:'2026-11-01T12:00:00.000Z',type:'practice',lane:1,lengthM:20,sequenceConfirmed:false,technical:{},laps:model.parse('10.235\n10,200\n9.900\n9.850\n10.000\n9.700\n9.650\n9.600\n9.550\n9.500'),...extra});
-function store(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'slotforge-manual-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return new ManualLapsStore(path.join(dir,'manual.json'));}
+type InsightRun=Parameters<typeof insights.run>[0];/* manual runs (renderer/manual-laps-model.ts runs) are read as race runs: their stints lack lane/driverId */
+function store(t: import('node:test').TestContext){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'slotforge-manual-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return new ManualLapsStore(path.join(dir,'manual.json'));}
 test('manual parser handles explicit seconds, clocks, decimal commas, headers and millisecond columns',()=>{
  assert.deepEqual(model.parse('Time\r\n10.235\r\n1:02,345\n\n').map(l=>l.durationMs),[10235,62345]);
  assert.deepEqual(model.parse('Lap;Time\n1;10,235\n3;9.500',{format:'numbered'}).map(l=>l.number),[1,3]);
@@ -26,8 +27,8 @@ test('damaged manual library can recover a validated backup while preserving its
 });
 test('maximum manual session size retains exact statistics and bounded chart sampling',t=>{
  const s=store(t),laps=model.parse(Array.from({length:10000},(_,i)=>String(10+(i%5)/1000)).join('\n'));
- const run=model.runs(s.save({values:values({laps,sequenceConfirmed:true})}).data)[0],stats=race.statistics(run);
- assert.equal(stats.count,10000);assert.equal(stats.median,10002);assert.equal(stats.best,10000);assert.equal(stats.bestRun.mean,10002);assert.ok(race.chartPoints(run.laps,'',false).length<1000);assert.equal(race.stintAnalysis(run)[0].longest,10000);
+ const run=(model.runs(s.save({values:values({laps,sequenceConfirmed:true})}).data) as unknown as InsightRun[])[0],stats=race.statistics(run);
+ assert.equal(stats.count,10000);assert.equal(stats.median,10002);assert.equal(stats.best,10000);assert.equal(stats.bestRun!.mean,10002);assert.ok(race.chartPoints(run.laps,'',false).length<1000);assert.equal(race.stintAnalysis(run)[0].longest,10000);
 });
 test('manual persistence, optimistic updates and deletion survive restart without modifying Paddock',t=>{
  const s=store(t),paddock=path.join(path.dirname(s.file),'paddock-results-v1.json');fs.writeFileSync(paddock,'untouched');
@@ -47,8 +48,8 @@ test('corruption and failed writes preserve existing evidence',t=>{
  const file=path.dirname(s.file);assert.equal(fs.readFileSync(file,'utf8'),original);fs.writeFileSync(file,'damaged');const broken=new ManualLapsStore(file);assert.ok(broken.error);assert.throws(()=>broken.save({values:values()}),/unreadable/);assert.equal(fs.readFileSync(file,'utf8'),'damaged');
 });
 test('manual analysis gates consecutive metrics, preserves exclusion flags, and separates sources',t=>{
- const s=store(t);let result=s.save({values:values()}),r=model.runs(result.data)[0];assert.equal(race.statistics(r).best,9500);assert.equal(race.statistics(r).bestRun,null);assert.equal(race.stintAnalysis(r)[0].pace,null);
- result=s.save({values:values({sequenceConfirmed:true,name:'Confirmed'})});r=model.runs(result.data).find(r=>r.sequenceConfirmed);assert.equal(race.statistics(r).bestRun.mean,9600);assert.ok(race.stintAnalysis(r)[0].pace);
- const v=values({sequenceConfirmed:true});v.laps[2].valid=false;v.laps[7].pit=true;const excluded=model.runs(s.save({values:v}).data).at(-1);assert.equal(race.statistics(excluded).count,8);assert.equal(race.statistics(excluded).bestRun,null);
+ const s=store(t);let result=s.save({values:values()}),r=(model.runs(result.data) as unknown as InsightRun[])[0];assert.equal(race.statistics(r).best,9500);assert.equal(race.statistics(r).bestRun,null);assert.equal(race.stintAnalysis(r)[0].pace,null);
+ result=s.save({values:values({sequenceConfirmed:true,name:'Confirmed'})});r=(model.runs(result.data) as unknown as InsightRun[]).find(r=>r.sequenceConfirmed)!;assert.equal(race.statistics(r).bestRun!.mean,9600);assert.ok(race.stintAnalysis(r)[0].pace);
+ const v=values({sequenceConfirmed:true});v.laps[2].valid=false;v.laps[7].pit=true;const excluded=model.runs(s.save({values:v}).data).at(-1)!;assert.equal(race.statistics(excluded).count,8);assert.equal(race.statistics(excluded).bestRun,null);
  const imported={...r,hostId:'Paddock',sourceId:'Timing'};assert.equal(race.records([r,imported]).length,2);assert.equal(insights.compatible(r,imported),false);assert.match(insights.report(r,imported),/Manual entry/);assert.match(insights.report(r,imported),/not measured race timestamps/);
 });

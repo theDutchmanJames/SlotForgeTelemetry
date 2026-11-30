@@ -1,10 +1,10 @@
-const test=require('node:test'),assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),{spawnSync}: typeof import('node:child_process')=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const shell=process.env.SLOTFORGE_TEST_BASH||(process.platform==='win32'?null:'/bin/bash');
 const options={skip:!shell&&'Set SLOTFORGE_TEST_BASH to run shell workflows on Windows.'};
 test('Linux asset suffixes match the installed packager, including ARM64',()=>{
-  const {Arch,getArtifactArchName}=require('builder-util');
+  const {Arch,getArtifactArchName}: typeof import('builder-util')=require('builder-util');
   assert.equal(getArtifactArchName(Arch.x64,'AppImage'),'x86_64');
   assert.equal(getArtifactArchName(Arch.x64,'deb'),'amd64');
   assert.equal(getArtifactArchName(Arch.arm64,'AppImage'),'arm64');
@@ -34,13 +34,13 @@ source scripts/platform-build.sh "$@"
 `);
   return dir;
 }
-function run(dir,args,os='Linux',fail=''){
-  return spawnSync(shell,['mock.sh',...args,'--no-pause'],{cwd:dir,encoding:'utf8',env:{...process.env,TEST_OS:os,TEST_FAIL:fail}});
+function run(dir: string,args: string[],os='Linux',fail=''){
+  return spawnSync(shell!,['mock.sh',...args,'--no-pause'],{cwd:dir,encoding:'utf8',env:{...process.env,TEST_OS:os,TEST_FAIL:fail}});
 }
 test('Unix builders parse and document their options',options,()=>{
   for(const file of ['build-linux.sh','build-linux-quick.sh','build-mac.command','build-mac-quick.command','scripts/platform-build.sh']){
     assert.ok(!fs.readFileSync(path.join(root,file),'utf8').includes('\r'),file+' must use LF');
-    const p=spawnSync(shell,['-n',file],{cwd:root,encoding:'utf8'});assert.equal(p.status,0,p.stderr);
+    const p=spawnSync(shell!,['-n',file],{cwd:root,encoding:'utf8'});assert.equal(p.status,0,p.stderr);
   }
   const p=run(fixture(),['linux','--help']);assert.equal(p.status,0,p.stderr);assert.match(p.stdout,/--uninstall/);
 });

@@ -1,11 +1,12 @@
-const test=require('node:test'),assert=require('node:assert/strict');
-const W=require('../renderer/pace-wall-model.ts'),N=require('../renderer/run-notes-model.ts');
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const W: typeof import('../renderer/pace-wall-model.ts')=require('../renderer/pace-wall-model.ts'),N: typeof import('../renderer/run-notes-model.ts')=require('../renderer/run-notes-model.ts');
+type WallRun=Parameters<typeof W.cars>[0][number];
 let n=0;
-function run({car='Club GT',track='Club circuit',lane=1,at,laps,tech={},kind,source='Home collection',type='practice',session='Club night'}){
+function run({car='Club GT',track='Club circuit',lane=1,at,laps,tech={},kind,source='Home collection',type='practice',session='Club night'}: {car?: string,track?: string,lane?: number,at: string,laps: number[],tech?: Record<string,string>,kind?: string,source?: string,type?: string,session?: string}){
  n++;let t=0;
  return {id:'run-'+n,entryKind:kind,car,track,lane,startedAt:at,sessionName:session,type,sourceName:kind==='manual'?source:'Timing PC',hostName:'Home collection',driver:'Alex',
   configuration:{technical:tech,components:[]},stints:[{id:'s',heatId:'h'}],
-  laps:laps.map((ms,i)=>({id:`l${n}-${i}`,number:i+1,durationMs:ms,endedAtMs:(t+=ms),valid:ms>0,pit:false,recordEligible:ms>0,stintId:'s',heatId:'h'}))};
+  laps:laps.map((ms,i)=>({id:`l${n}-${i}`,number:i+1,durationMs:ms,endedAtMs:(t+=ms),valid:ms>0,pit:false,recordEligible:ms>0,stintId:'s',heatId:'h'}))} as WallRun;
 }
 test('lines join Paddock races and typed-in runs of one car, track and lane',()=>{
  const runs=[run({at:'2026-09-18T19:00:00Z',laps:[10400,10300]}),run({car:' club  GT ',at:'2026-11-20T01:00:00Z',kind:'manual',source:'Track day',laps:[9900]}),run({lane:2,at:'2026-10-01T19:00:00Z',laps:[10500]}),run({car:'Rally',at:'2026-10-02T19:00:00Z',laps:[12000]})];
@@ -16,7 +17,7 @@ test('lines join Paddock races and typed-in runs of one car, track and lane',()=
 test('the scoreboard: record, pace now, gained and consistency',()=>{
  const runs=[run({at:'2026-09-18T19:00:00Z',laps:[10400,10500,10300]}),run({at:'2026-10-18T19:00:00Z',laps:[10100,10200,10000]}),run({at:'2026-11-18T19:00:00Z',laps:[9900,10000,9950,-1]})];
  const line=W.lines(runs)[0],s=W.summary(line);
- assert.equal(s.record.lap.durationMs,9900);assert.equal(s.record.run,runs[2]);
+ assert.equal(s.record!.lap.durationMs,9900);assert.equal(s.record!.run,runs[2]);
  assert.equal(s.gained,9950-10400,'typical lap of the latest run against the first run');assert.equal(s.since,runs[0]);
  assert.equal(s.paceRuns,3);assert.equal(s.paceNow,10100,'median of the valid laps of the last three runs');
  assert.equal(s.previousSpread,100);
@@ -24,7 +25,7 @@ test('the scoreboard: record, pace now, gained and consistency',()=>{
 });
 test('a lap that is not record-eligible never sets the record',()=>{
  const r=run({at:'2026-09-18T19:00:00Z',laps:[9000,10000]});r.laps[0].recordEligible=false;
- assert.equal(W.summary(W.lines([r])[0]).record.lap.durationMs,10000);
+ assert.equal(W.summary(W.lines([r])[0]).record!.lap.durationMs,10000);
  r.laps[1].trackRecordEligible=false;assert.equal(W.summary(W.lines([r])[0]).record,null);
 });
 test('what changed between two runs, named for people',()=>{
@@ -46,7 +47,7 @@ test('notes and tags: kept small, empty entries removed, bad files refused',()=>
  let d=N.decode(null);d=N.set(d,'a',{note:'Grippy tonight',tag:'club'});d=N.set(d,'b',{tag:'nope'});
  assert.deepEqual(d.runs,{a:{note:'Grippy tonight',tag:'club'}});
  d=N.set(d,'a',{note:'  '});assert.deepEqual(d.runs,{a:{tag:'club'}});d=N.set(d,'a',{tag:''});assert.deepEqual(d.runs,{});
- assert.equal(N.set(N.empty(),'x',{note:'x'.repeat(5000)}).runs.x.note.length,N.MAX_NOTE);
+ assert.equal(N.set(N.empty(),'x',{note:'x'.repeat(5000)}).runs.x.note!.length,N.MAX_NOTE);
  assert.deepEqual(N.decode(JSON.stringify({version:1,runs:{a:{note:'n'},b:{}}})).runs,{a:{note:'n'}});
  assert.throws(()=>N.decode('{"version":2,"runs":{}}'));assert.throws(()=>N.decode('{"version":1,"runs":[]}'));assert.throws(()=>N.decode('nope'));
 });

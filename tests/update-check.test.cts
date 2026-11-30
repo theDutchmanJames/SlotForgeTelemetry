@@ -1,28 +1,47 @@
 'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const U = require('../src/update-check.cjs');
+const test: typeof import('node:test') = require('node:test');
+const assert: typeof import('node:assert/strict') = require('node:assert/strict');
+const fs: typeof import('node:fs') = require('node:fs');
+const os: typeof import('node:os') = require('node:os');
+const path: typeof import('node:path') = require('node:path');
+/* src/update-check.d.cts describes only what Telemetry's main process uses; the tests also reach the helpers
+   below, check startupCheck's null, and answer with fake responses instead of real ones. */
+type Real=typeof import('../src/update-check.cjs');
+type Options=ConstructorParameters<Real['UpdateCheck']>[0];
+type Edition=NonNullable<Options['edition']>;
+/** The parts of a fetch Response the update check reads. */
+type Answer={ok:boolean;status:number;text?:()=>Promise<string>;body?:{getReader():{read():Promise<unknown>}}};
+type Init={headers:Record<string,string>;signal:AbortSignal};
+type Reply=(url: string,init: Init)=>Answer|Promise<Answer>;
+type Check=Omit<InstanceType<Real['UpdateCheck']>,'startupCheck'>&{startupCheck():Promise<import('../src/update-check.cjs').UpdateStatus|null>};
+type Asset={name:string;size:number;sha256?:string};
+type Release={version:string;tag:string;publishedAt:number|null;notes:{title?:string;text:string}[];assets:Asset[]};
+type Helpers={
+  UpdateCheck:new(o: Omit<Options,'fetch'>&{fetch:(url: string,init: Init)=>Promise<Answer>})=>Check;
+  parse(version: unknown): number[]|null; compare(a: string,b: string): number; repository(homepage: string): string;
+  pageUrl(repo: string,tag: string): string; fileUrl(repo: string,tag: string,name: string): string;
+  whatsNew(body: string): {title?:string;text:string}[]; release(json: unknown,prefix?: string): Release;
+  fileFor(latest: {version:string;assets:Asset[]}|null,edition?: Edition,prefix?: string): Asset|null; kindOf(edition?: Edition): string|null;
+};
+const U: Helpers = require('../src/update-check.cjs');
 
 const HOME = 'https://github.com/theDutchmanJames/SlotForgeCircuit';
 const REPO = 'theDutchmanJames/SlotForgeCircuit';
 
-function answer(body, status = 200) {
+function answer(body: unknown, status = 200) {
   return {
     ok: status >= 200 && status < 300,
     status,
     text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
   };
 }
-const files = tag => {
+const files = (tag: string) => {
   const v = tag.replace(/^v/, '');
   return ['Setup-x64.exe', 'Portable-x64.exe', 'mac-universal.dmg', 'linux-x86_64.AppImage', 'linux-amd64.deb'].map(
     (end, i) => ({ name: `SlotForgeCircuit-${v}-${end}`, size: 1000 + i, digest: `sha256:${'a'.repeat(64)}` })
   );
 };
-const latest = (tag, extra = {}) => ({
+const latest = (tag: string, extra = {}) => ({
   assets: files(tag),
   tag_name: tag,
   html_url: `${HOME}/releases/tag/${tag}`,
@@ -34,18 +53,18 @@ const latest = (tag, extra = {}) => ({
 });
 
 function fixture(
-  t,
+  t: import('node:test').TestContext,
   {
     current = '1.6.0',
     reply = () => answer(latest('v1.7.0')),
     automatic = true,
     edition = { platform: 'win32', arch: 'x64' },
-  } = {}
+  }: { current?: string; reply?: Reply; automatic?: boolean; edition?: Edition } = {}
 ) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'circuit-update-'));
   t.after(() => fs.rmSync(profile, { recursive: true, force: true }));
   const clock = { now: Date.UTC(2026, 10, 17, 12) };
-  const calls = [];
+  const calls: { url: string; init: Init }[] = [];
   const make = () =>
     new U.UpdateCheck({
       profile,
@@ -80,13 +99,13 @@ test('finds a newer release and asks GitHub only for the latest release', async 
   assert.equal(f.calls.length, 1);
   assert.equal(f.calls[0].url, `https://api.github.com/repos/${REPO}/releases/latest`);
   assert.equal(f.calls[0].init.headers['User-Agent'], 'SlotForge-Circuit/1.6.0');
-  assert.equal(s.latest.version, '1.7.0');
+  assert.equal(s.latest!.version, '1.7.0');
   assert.equal(s.checking, false, 'the returned status is final');
   assert.equal(s.notify, true);
   assert.equal(s.lastCheck, f.clock.now);
   assert.equal(f.u.releaseUrl(), `${HOME}/releases/tag/v1.7.0`);
   // Remembered across restarts.
-  assert.equal(f.make().status().latest.version, '1.7.0');
+  assert.equal(f.make().status().latest!.version, '1.7.0');
 });
 
 test('same or older release: up to date, no notice', async t => {
@@ -122,19 +141,19 @@ test('Skip hides the pop-up until an even newer version appears', async t => {
   assert.throws(() => f.u.skip('1.8.0'), /no longer the latest/);
   const s = f.u.skip('1.7.0');
   assert.equal(s.notify, false);
-  assert.equal(s.latest.version, '1.7.0', 'still offered in Settings');
+  assert.equal(s.latest!.version, '1.7.0', 'still offered in Settings');
   assert.equal(f.make().status().notify, false);
   tag = 'v1.8.0';
   const later = await f.u.startupCheck();
-  assert.equal(later.latest.version, '1.8.0');
-  assert.equal(later.notify, true);
+  assert.equal(later!.latest!.version, '1.8.0');
+  assert.equal(later!.notify, true);
 });
 
 test('checks once at start when it is on, never when off or in development; Check now always works', async t => {
   const f = fixture(t);
   const s1 = await f.u.startupCheck();
   assert.equal(f.calls.length, 1);
-  assert.equal(s1.notify, true);
+  assert.equal(s1!.notify, true);
   // Every start checks again; there is no timer in between.
   await f.make().startupCheck();
   assert.equal(f.calls.length, 2);
@@ -144,7 +163,7 @@ test('checks once at start when it is on, never when off or in development; Chec
   assert.equal(f.u.status().notify, false, 'no pop-up when turned off');
   const offline = fixture(t, { reply: () => Promise.reject(Error('offline')) });
   assert.equal(await offline.u.startupCheck(), null, 'a failure at start is not thrown');
-  assert.match(offline.u.status().lastError, /could not reach GitHub/);
+  assert.match(offline.u.status().lastError!, /could not reach GitHub/);
   const dev = fixture(t, { automatic: false });
   await dev.u.startupCheck();
   assert.equal(dev.calls.length, 0);
@@ -153,7 +172,7 @@ test('checks once at start when it is on, never when off or in development; Chec
 });
 
 test('rejects unexpected answers without changing the known release', async t => {
-  const cases = [
+  const cases: [Answer, RegExp][] = [
     [answer('not json'), /unexpected answer/],
     [answer(latest('v1.7.0', { draft: true })), /unpublished/],
     [answer(latest('v1.7.0', { prerelease: true })), /unpublished/],
@@ -205,12 +224,12 @@ test('the pop-up waits until the file for this copy is attached to the release',
     reply: () => answer(latest('v1.7.0', { assets })),
   });
   let s = await f.u.check();
-  assert.equal(s.latest.version, '1.7.0', 'Settings already shows it');
-  assert.equal(s.latest.file, null);
+  assert.equal(s.latest!.version, '1.7.0', 'Settings already shows it');
+  assert.equal(s.latest!.file, null);
   assert.equal(s.notify, false);
   assets = files('v1.7.0');
   s = await f.u.check();
-  assert.equal(s.latest.file.name, 'SlotForgeCircuit-1.7.0-mac-universal.dmg');
+  assert.equal(s.latest!.file!.name, 'SlotForgeCircuit-1.7.0-mac-universal.dmg');
   assert.equal(s.notify, true);
 });
 
@@ -221,7 +240,7 @@ test('Skip stays quiet if the newest release is withdrawn and an older one becom
   f.u.skip('1.8.0');
   tag = 'v1.7.0';
   const s = await f.u.check();
-  assert.equal(s.latest.version, '1.7.0');
+  assert.equal(s.latest!.version, '1.7.0');
   assert.equal(s.notify, false);
 });
 
@@ -231,12 +250,12 @@ test('a missing or odd homepage never stops Circuit from opening', async t => {
   const u = new U.UpdateCheck({
     profile,
     current: '1.6.0',
-    homepage: undefined,
+    homepage: undefined as any,
     fetch: async () => {
       throw Error('no');
     },
   });
-  assert.match(u.status().lastError, /does not know/);
+  assert.match(u.status().lastError!, /does not know/);
   assert.equal(u.status().automatic, false);
   assert.equal(await u.startupCheck(), null);
   await assert.rejects(u.check(), /does not know/);
@@ -245,8 +264,8 @@ test('a missing or odd homepage never stops Circuit from opening', async t => {
 
 test('a timeout or a quit abandons the check with a clear message', async t => {
   const f = fixture(t, {
-    reply: (url, init) =>
-      new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Error('aborted')))),
+    reply: (_url, init) =>
+      new Promise<Answer>((_, reject) => init.signal.addEventListener('abort', () => reject(Error('aborted')))),
   });
   const pending = f.u.check();
   f.u.stop();
@@ -259,13 +278,13 @@ test('a result that cannot be saved to disk is still used for this session', asy
   const f = fixture(t);
   fs.mkdirSync(path.join(f.profile, 'update-check.json.tmp')); // Makes the save fail.
   const s = await f.u.check();
-  assert.equal(s.latest.version, '1.7.0');
+  assert.equal(s.latest!.version, '1.7.0');
   assert.equal(s.lastError, null);
 });
 
 test('setting validation', t => {
   const f = fixture(t);
-  assert.throws(() => f.u.setEnabled('yes'), /Choose/);
+  assert.throws(() => f.u.setEnabled('yes' as any), /Choose/);
   assert.equal(f.u.setEnabled(false).enabled, false);
   assert.equal(f.make().status().enabled, false);
 });
@@ -295,7 +314,7 @@ test("What's new: only that section of the release notes, as a few plain lines",
 
 test('the download is the file for this copy of Circuit', () => {
   const r = U.release(latest('v1.7.0'));
-  const pick = edition => U.fileFor(r, edition)?.name.replace('SlotForgeCircuit-1.7.0-', '');
+  const pick = (edition: Edition) => U.fileFor(r, edition)?.name.replace('SlotForgeCircuit-1.7.0-', '');
   assert.equal(pick({ platform: 'win32', arch: 'x64' }), 'Setup-x64.exe');
   assert.equal(pick({ platform: 'win32', arch: 'x64', portable: true }), 'Portable-x64.exe');
   assert.equal(pick({ platform: 'darwin', arch: 'arm64' }), 'mac-universal.dmg');
@@ -320,7 +339,7 @@ test('the download is the file for this copy of Circuit', () => {
 });
 
 // A download answer that sends `bytes` in two pieces.
-const stream = bytes => ({
+const stream = (bytes: Buffer) => ({
   ok: true,
   status: 200,
   body: {
@@ -330,7 +349,7 @@ const stream = bytes => ({
     },
   },
 });
-const sha = bytes => require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+const sha = (bytes: Buffer) => require('node:crypto').createHash('sha256').update(bytes).digest('hex');
 
 test('Download saves the checked file in Downloads and nowhere else', async t => {
   const bytes = Buffer.from('circuit installer');
@@ -398,22 +417,22 @@ test("What's new and the files are remembered, and checked again when read back"
   const f = fixture(t, { reply: () => answer(latest('v1.7.0', { body: "## What's new\n- **Lanes:** more cars" })) });
   await f.u.check();
   const again = f.make().status();
-  assert.deepEqual(again.latest.notes, [{ title: 'Lanes', text: 'more cars' }]);
-  assert.equal(again.latest.file.name, 'SlotForgeCircuit-1.7.0-Setup-x64.exe');
+  assert.deepEqual(again.latest!.notes, [{ title: 'Lanes', text: 'more cars' }]);
+  assert.equal(again.latest!.file!.name, 'SlotForgeCircuit-1.7.0-Setup-x64.exe');
   const file = path.join(f.profile, 'update-check.json');
   const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
   saved.latest.assets = [{ name: '../../evil.exe', size: 5 }];
   saved.latest.notes = [{ text: 5 }, { text: '<b>ok</b>' }];
   fs.writeFileSync(file, JSON.stringify(saved));
   const read = f.make().status();
-  assert.equal(read.latest.file, null);
-  assert.deepEqual(read.latest.notes, [{ text: 'ok' }]);
+  assert.equal(read.latest!.file, null);
+  assert.deepEqual(read.latest!.notes, [{ text: 'ok' }]);
 });
 
 test('another SlotForge app uses the same code with its own names', async t => {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'circuit-update-'));
   t.after(() => fs.rmSync(profile, { recursive: true, force: true }));
-  const calls = [];
+  const calls: { url: string; init: Init }[] = [];
   const u = new U.UpdateCheck({
     profile,
     current: '2.3.0',
@@ -438,7 +457,7 @@ test('another SlotForge app uses the same code with its own names', async t => {
   const s = await u.check();
   assert.equal(calls[0].url, 'https://api.github.com/repos/someone/SlotForgeTiming/releases/latest');
   assert.equal(calls[0].init.headers['User-Agent'], 'SlotForge-Timing/2.3.0');
-  assert.equal(s.latest.file.name, 'SlotForgeTiming-2.4.0-Portable-x64.exe', 'only its own files');
+  assert.equal(s.latest!.file!.name, 'SlotForgeTiming-2.4.0-Portable-x64.exe', 'only its own files');
   assert.equal(s.kindLabel, 'Windows · portable app');
   u.stop();
   await assert.rejects(u.check(), /Timing is closing/);
@@ -447,7 +466,7 @@ test('another SlotForge app uses the same code with its own names', async t => {
 // Telemetry: the files electron-builder makes (package.json artifactName) are the ones each copy downloads.
 test('Telemetry release files match what each copy of Telemetry looks for', () => {
   const build = require('../package.json').build;
-  const name = (pattern, arch, ext) => pattern.replace('${version}', '0.15.0').replace('${arch}', arch).replace('${ext}', ext);
+  const name = (pattern: string, arch: string, ext: string) => pattern.replace('${version}', '0.15.0').replace('${arch}', arch).replace('${ext}', ext);
   const assets = [
     name(build.nsis.artifactName, 'x64', 'exe'),
     name(build.portable.artifactName, 'x64', 'exe'),
@@ -456,7 +475,7 @@ test('Telemetry release files match what each copy of Telemetry looks for', () =
     'SlotForgeTelemetry-0.15.0-linux-amd64.deb',
   ].map(n => ({ name: n, size: 1 }));
   const latest = { version: '0.15.0', assets };
-  const pick = edition => U.fileFor(latest, edition, 'SlotForgeTelemetry')?.name;
+  const pick = (edition: Edition) => U.fileFor(latest, edition, 'SlotForgeTelemetry')?.name;
   assert.equal(pick({ platform: 'win32', arch: 'x64' }), 'SlotForgeTelemetry-0.15.0-Setup-x64.exe');
   assert.equal(pick({ platform: 'win32', arch: 'x64', portable: true }), 'SlotForgeTelemetry-0.15.0-Portable-x64.exe');
   assert.equal(pick({ platform: 'darwin', arch: 'arm64' }), 'SlotForgeTelemetry-0.15.0-mac-universal.dmg');

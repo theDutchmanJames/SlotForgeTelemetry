@@ -1,6 +1,6 @@
-const test=require('node:test'),assert=require('node:assert/strict');
-const U=require('../renderer/units.ts'),S=require('../renderer/setup-sheet.ts'),C=require('../renderer/calculator-model.ts');
-const close=(a,b,e=1e-9)=>assert.ok(Math.abs(a-b)<=e*Math.max(1,Math.abs(b)),`${a} != ${b}`);
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const U: typeof import('../renderer/units.ts')=require('../renderer/units.ts'),S: typeof import('../renderer/setup-sheet.ts')=require('../renderer/setup-sheet.ts'),C: typeof import('../renderer/calculator-model.ts')=require('../renderer/calculator-model.ts');
+const close=(a: number,b: number,e=1e-9)=>assert.ok(Math.abs(a-b)<=e*Math.max(1,Math.abs(b)),`${a} != ${b}`);
 test('metric is the identity; unknown tokens and choices never convert',()=>{
  const m=U.create();assert.equal(m.metric(),true);
  for(const t of ['km/h','g','gf·cm','mm','mm/motor rev','m','W/kg','N','RPM',':1','gf','%'])assert.equal(m.value(12.5,t),12.5);

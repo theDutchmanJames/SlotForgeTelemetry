@@ -1,5 +1,7 @@
-const test=require('node:test'),assert=require('node:assert/strict'),model=require('../renderer/race-model.ts');
-function run(id,extra={}){return {id,hostId:'h',hostName:'Host',sourceId:'s',sourceName:'Timing',carId:'c',car:'Car',trackId:'t',track:'Track',lane:1,type:'race',laneLengthM:20,startedAt:'2026-10-01T12:00:00.000Z',driver:'Alex',configuration:{technical:{gear:'27'},components:[]},laps:Array.from({length:5},(_,i)=>({id:id+i,stintId:'s',heatId:'h',number:i+1,endedAtMs:(i+1)*10000,durationMs:9000+i*100,valid:true,pit:false,recordEligible:true})),...extra};}
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict'),model: typeof import('../renderer/race-model.ts')=require('../renderer/race-model.ts');
+type RaceData=import('../renderer/race-model.ts').RaceData;type Run=import('../renderer/race-model.ts').Run;type RaceResult=import('../renderer/race-model.ts').RaceResult;
+// run(): a partial run fixture (no stints, format, provenance …) read as a race run.
+function run(id: string,extra: Record<string,unknown>={}){return {id,hostId:'h',hostName:'Host',sourceId:'s',sourceName:'Timing',carId:'c',car:'Car',trackId:'t',track:'Track',lane:1,type:'race',laneLengthM:20,startedAt:'2026-10-01T12:00:00.000Z',driver:'Alex',configuration:{technical:{gear:'27'},components:[]},laps:Array.from({length:5},(_,i)=>({id:id+i,stintId:'s',heatId:'h',number:i+1,endedAtMs:(i+1)*10000,durationMs:9000+i*100,valid:true,pit:false,recordEligible:true})),...extra} as unknown as Run;}
 test('history groups never combine identities, lanes, session types or recorded lane lengths',()=>{
  const a=run('a'),b=run('b',{driver:'Someone else'});assert.equal(model.progressGroups([a,b]).length,1);
  for(const change of [{hostId:'other'},{sourceId:'other'},{carId:'other'},{trackId:'other'},{lane:2},{type:'practice'},{laneLengthM:21},{laneLengthM:null}])assert.equal(model.progressGroups([a,run('x',change)]).length,2);
@@ -22,7 +24,7 @@ test('captured setup differences ignore signing metadata and component ordering 
  assert.deepEqual(model.configurationChanges(a,b),{technical:[{field:'gear',before:'27',after:'28'},{field:'weight',before:null,after:'80'}],componentsChanged:true});
 });
 test('new corrections and withdrawals replace or remove history through the imported evidence model',()=>{
- const normal=structuredClone(require('../integration/paddock-telemetry-v1/fixtures/original-detail.json')),corrected=structuredClone(require('../integration/paddock-telemetry-v1/fixtures/corrected-detail.json')),withdrawn=require('../integration/paddock-telemetry-v1/fixtures/withdrawn-detail.json');
- const entries=result=>model.progressEntries(model.runs({hosts:[{id:'paddock-demo',results:[result]}]}),1);
- assert.equal(entries(normal)[0].statistics.best,10000);assert.equal(entries(corrected)[0].statistics.best,11000);assert.equal(entries(withdrawn).length,0);
+ const normal=structuredClone(require('../integration/paddock-telemetry-v1/fixtures/original-detail.json')),corrected=structuredClone(require('../integration/paddock-telemetry-v1/fixtures/corrected-detail.json')),withdrawn: typeof import('../integration/paddock-telemetry-v1/fixtures/withdrawn-detail.json')=require('../integration/paddock-telemetry-v1/fixtures/withdrawn-detail.json');
+ const entries=(result: RaceResult)=>model.progressEntries(model.runs({hosts:[{id:'paddock-demo',results:[result]}]} as RaceData),1);
+ assert.equal(entries(normal)[0].statistics.best,10000);assert.equal(entries(corrected)[0].statistics.best,11000);assert.equal(entries(withdrawn as RaceResult).length,0);
 });

@@ -1,7 +1,7 @@
-const test=require('node:test'),assert=require('node:assert/strict');
-const M=require('../renderer/magnetic-model.ts'),C=require('../renderer/calculator-model.ts'),T=require('../renderer/telemetry-model.ts'),L=require('../renderer/library-model.ts'),Compare=require('../renderer/compare-model.ts');
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const M: typeof import('../renderer/magnetic-model.ts')=require('../renderer/magnetic-model.ts'),C: typeof import('../renderer/calculator-model.ts')=require('../renderer/calculator-model.ts'),T: typeof import('../renderer/telemetry-model.ts')=require('../renderer/telemetry-model.ts'),L: typeof import('../renderer/library-model.ts')=require('../renderer/library-model.ts'),Compare: typeof import('../renderer/compare-model.ts')=require('../renderer/compare-model.ts');
 const setup=(extra={})=>({...C.EXAMPLE,totalWeight:'80',magneticReadings:'19, 20\n21',magneticClearance:'1.1',magneticCurve:'1.2, 20\n0.8, 30\n1.0, 24',...extra});
-const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
+const near=(a: number|null|undefined,b: number)=>assert.ok(Math.abs(a!-b)<1e-9,`${a} != ${b}`);
 test('measured pull has correct force, mass ratio and total support, with repeatability and worst limit margin',()=>{
  const m=M.calculate(setup({magneticLimit:'20'}),80);
  near(m.mean,20);near(m.forceN,.196133);near(m.loadPercent,25);near(m.supportN,.980665);
@@ -13,8 +13,8 @@ test('unknown and measured zero stay distinct; mass is required only for load ca
  const noMass=M.calculate(setup());assert.equal(noMass.mean,20);assert.equal(noMass.loadPercent,null);assert.equal(noMass.supportN,null);
 });
 test('sorted curve interpolates only inside measured bounds and retains local slopes',()=>{
- const m=M.calculate(setup());near(m.estimate,22);near(m.segments[1].slope,-20);
- assert.equal(M.interpolate(m.points,.7),null);assert.equal(M.interpolate(m.points,1.3),null);assert.equal(M.interpolate(m.points,null),null);assert.equal(M.interpolate(m.points,1.2),20);
+ const m=M.calculate(setup());near(m.estimate,22);near(m.segments![1].slope,-20);
+ assert.equal(M.interpolate(m.points!,.7),null);assert.equal(M.interpolate(m.points!,1.3),null);assert.equal(M.interpolate(m.points!,null),null);assert.equal(M.interpolate(m.points!,1.2),20);
  const one=[{height:1,pull:20}];assert.equal(M.interpolate(one,1),20);assert.equal(M.interpolate(one,1.01),null);
  const rising=M.calculate(setup({magneticCurve:'1,20\n2,30'}));assert.equal(rising.increasing,true);assert.equal(rising.points[1].pull,30);
 });
@@ -37,13 +37,13 @@ test('malformed magnetic data fails saving and cannot produce partial apparently
  const emptyCurve=setup({magneticCurve:''});assert.equal(M.calculate(emptyCurve,80).estimate,null);
 });
 test('older setups migrate with blank optional fields; magnetic records round-trip through setup and library backups',()=>{
- const old={...C.EXAMPLE};for(const k of Object.keys(M.defaults()))delete old[k];
+ const old={...C.EXAMPLE};for(const k of Object.keys(M.defaults()))delete (old as Record<string,string>)[k];
  assert.deepEqual(M.clean(C.cleanSetup(old)),M.defaults());
  const s=setup({magneticTester:'<img src=x onerror=alert(1)>',magneticRails:'Steel',magneticOrientation:'Inline',magneticExtra:'none',magneticCondition:'off'});
  assert.deepEqual(C.decode(C.encode(s,null)).setup,C.cleanSetup(s));
  const entry={id:'test',setup:s,notes:'Sample',createdAt:'2026-11-09T10:00:00Z',updatedAt:'2026-11-09T10:00:00Z'};
- assert.deepEqual(L.decode(L.encode([entry]))[0].setup,C.cleanSetup(s));
- const oldEnvelope=JSON.stringify({format:'slotforge-calculator',version:1,setup:old,reference:null});assert.equal(C.decode(oldEnvelope).setup.magneticReadings,'');
+ assert.deepEqual(L.decode(L.encode([entry] as unknown as import('../renderer/library-model.ts').LibraryEntry[]))[0].setup,C.cleanSetup(s));
+ const oldEnvelope=JSON.stringify({format:'slotforge-calculator',version:1,setup:old,reference:null});assert.equal((C.decode(oldEnvelope).setup as Record<string,string>).magneticReadings,'');
 });
 test('magnetic pull never changes drivetrain, acceleration, mass or ballast balance calculations',()=>{
  const a={...C.EXAMPLE,totalWeight:'80',ballast:'20',frontWeight:'32',rearWeight:'48',wheelbase:'80',ballastPosition:'60'};
@@ -51,7 +51,7 @@ test('magnetic pull never changes drivetrain, acceleration, mass or ballast bala
 });
 test('magnetic comparisons stay neutral and distinguish unknown or different test conditions',()=>{
  const a=setup({magneticTester:'Tester A',magneticRails:'Rail A',magneticOrientation:'Inline',magneticExtra:'none',magneticCondition:'off'}),b={...a,magneticReadings:'30'};
- const row=(x,y)=>Compare.compare(x,y).find(r=>r.key==='magneticMean');
+ const row=(x: Record<string,string>,y: Record<string,string>)=>Compare.compare(x,y).find(r=>r.key==='magneticMean')!;
  assert.equal(row(a,b).sameBasis,true);assert.equal(row(a,b).delta,10);assert.equal(row(a,b).tone,'neutral');
  assert.equal(row(a,{...b,magneticRails:'Rail B'}).sameBasis,false);assert.equal(row(a,{...b,magneticExtra:'unknown'}).sameBasis,false);
  assert.equal(row(C.EXAMPLE,C.EXAMPLE).a,null);

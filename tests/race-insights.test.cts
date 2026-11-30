@@ -1,9 +1,11 @@
-const test=require('node:test'),assert=require('node:assert/strict'),insights=require('../renderer/race-insights.ts');
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict'),insights: typeof import('../renderer/race-insights.ts')=require('../renderer/race-insights.ts');
 test('comparison deltas and benefit colours agree at displayed precision',()=>{
  assert.deepEqual(insights.delta(10000,10000.2),{text:'0.000 s',direction:0});assert.deepEqual(insights.delta(10000,9999.8),{text:'0.000 s',direction:0});
  assert.deepEqual(insights.delta(null,10000),{text:'—',direction:0});assert.deepEqual(insights.delta(10000,9999),{text:'−0.001 s',direction:-1});assert.deepEqual(insights.delta(10000,10001),{text:'+0.001 s',direction:1});
 });
-function run(id,times,extra={}){return {id,hostId:'h',sourceId:'s',sessionId:id,participantId:'p',driverId:'d',sessionName:id,carId:'c',car:'Car',trackId:'t',track:'Track',lane:1,laneLengthM:20,type:'race',driver:'Driver',startedAt:'2026-10-01T12:00:00.000Z',syncedAt:'2026-10-02T12:00:00.000Z',revision:1,contentHash:'a'.repeat(64),configuration:{technical:{gear:'27'},components:[]},adjustments:[],standing:null,laps:times.map((durationMs,i)=>({id:id+i,number:i+1,endedAtMs:(i+1)*12000,durationMs,stintId:'s',heatId:'h',valid:true,pit:false,recordEligible:true})),...extra};}
+type InsightRun=Parameters<typeof insights.run>[0];
+// run(): a partial run fixture (no stints, hostName, sourceName, format …) read as a race run.
+function run(id: string,times: number[],extra: Record<string,unknown>={}){return {id,hostId:'h',sourceId:'s',sessionId:id,participantId:'p',driverId:'d',sessionName:id,carId:'c',car:'Car',trackId:'t',track:'Track',lane:1,laneLengthM:20,type:'race',driver:'Driver',startedAt:'2026-10-01T12:00:00.000Z',syncedAt:'2026-10-02T12:00:00.000Z',revision:1,contentHash:'a'.repeat(64),configuration:{technical:{gear:'27'},components:[]},adjustments:[],standing:null,laps:times.map((durationMs,i)=>({id:id+i,number:i+1,endedAtMs:(i+1)*12000,durationMs,stintId:'s',heatId:'h',valid:true,pit:false,recordEligible:true})),...extra} as unknown as InsightRun;}
 test('findings distinguish best-lap gains from slower or unchanged median pace',()=>{
  const a=run('a',[10000,10000,10000,10000,10000]);
  const slower=run('b',[9000,11000,11000,11000,11000]),same=run('b',[9000,10000,10000,10000,10000]);

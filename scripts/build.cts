@@ -4,12 +4,12 @@
 // build/../renderer/index.html is the same page the main process has always loaded and checked IPC senders against.
 // The preload must stay one self-contained file: a sandboxed preload can only require 'electron'.
 // Type checking is separate (npm run typecheck); esbuild only removes the types.
-const esbuild = require('esbuild');
-const path = require('node:path');
+const esbuild: typeof import('esbuild') = require('esbuild');
+const path: typeof import('node:path') = require('node:path');
 const root = path.join(__dirname, '..');
 const watch = process.argv.includes('--watch');
 
-const node = {
+const node: import('esbuild').BuildOptions = {
   absWorkingDir: root,
   bundle: true,
   platform: 'node',
@@ -21,7 +21,7 @@ const node = {
   logLevel: 'warning',
   legalComments: 'none',
 };
-const page = {
+const page: import('esbuild').BuildOptions = {
   absWorkingDir: root,
   bundle: true,
   platform: 'browser',

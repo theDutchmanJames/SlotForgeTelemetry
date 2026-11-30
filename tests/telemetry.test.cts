@@ -1,13 +1,13 @@
-const test=require('node:test'),assert=require('node:assert/strict');
-const T=require('../renderer/telemetry-model.ts'),C=require('../renderer/calculator-model.ts'),P=require('../renderer/performance-model.ts');
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const T: typeof import('../renderer/telemetry-model.ts')=require('../renderer/telemetry-model.ts'),C: typeof import('../renderer/calculator-model.ts')=require('../renderer/calculator-model.ts'),P: typeof import('../renderer/performance-model.ts')=require('../renderer/performance-model.ts');
 const example=()=>({...C.EXAMPLE,totalWeight:'80',ballast:'20',frontWeight:'32',rearWeight:'48',efficiency:'80',motorPercent:'50'});
-const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+const close=(a: number|null|undefined,b: number|null)=>assert.ok(Math.abs(a!-b!)<1e-8,`${a} != ${b}`);
 test('mass units, speed-dependent acceleration, efficiency and ballast',()=>{
   const s=example(),m=T.calculate(s);
-  close(m.powerToWeight,P.calculate(s).peakPowerW/0.08);
+  close(m.powerToWeight,P.calculate(s).peakPowerW!/0.08);
   close(m.acceleration,8.38468575*0.5*0.8/0.08);
-  close(m.loadedAcceleration/m.acceleration,0.8);
-  close(m.loadedPowerToWeight/m.powerToWeight,0.8);
+  close(m.loadedAcceleration!/m.acceleration!,0.8);
+  close(m.loadedPowerToWeight!/m.powerToWeight!,0.8);
   close(T.calculate({...s,motorPercent:'100'}).acceleration,0);
   close(T.calculate({...s,efficiency:'0'}).acceleration,0);
   assert.equal(T.calculate({...s,motorType:'Brushless'}).acceleration,null);
@@ -23,13 +23,13 @@ test('weight distribution, scale fallback, mismatch and missing data',()=>{
 });
 test('tyre wear changes speed, force, rollout and rear height',()=>{
   const m=T.calculate({...example(),wornDiameter:'19'});
-  close(m.worn.speedKmh/m.motor.speedKmh,19/20);close(m.worn.forceN/m.motor.forceN,20/19);close(m.rideHeightChange,-0.5);
+  close(m.worn!.speedKmh!/m.motor.speedKmh!,19/20);close(m.worn!.forceN!/m.motor.forceN!,20/19);close(m.rideHeightChange,-0.5);
   assert.equal(T.calculate({...example(),wornDiameter:'21'}).worn,null);
 });
 test('gear search finds exact rollout and bounds results',()=>{
   const m=T.gears({...example(),targetRollout:String(Math.PI*20/3)});
   assert.equal(m.count,65);assert.equal(m.rows.length,20);close(m.rows[0].error,0);
-  for(let i=1;i<m.rows.length;i++)assert.ok(Math.abs(m.rows[i].error)>=Math.abs(m.rows[i-1].error));
+  for(let i=1;i<m.rows.length;i++)assert.ok(Math.abs(m.rows[i].error!)>=Math.abs(m.rows[i-1].error!));
   assert.equal(T.gears({...example(),pinionMin:'12',pinionMax:'8'}).count,0);
   assert.equal(T.gears({...example(),pinionMin:'1.5'}).count,0);
   assert.equal(T.gears({...example(),pinionMax:'1000'}).count,0);
@@ -63,11 +63,11 @@ test('measured speed and scale conversion remain independent of motor specs',()=
 });
 test('new inputs round trip and old files receive safe defaults',()=>{
   const s={...example(),wheelbase:'80',ballastPosition:'60',gearDiameter:'18'};assert.deepEqual(C.decode(C.encode(s,null)).setup,s);
-  const old={...s};for(const k of Object.keys(T.fields))delete old[k];
-  const restored=C.decode(JSON.stringify({format:'slotforge-calculator',version:1,setup:old})).setup;
+  const old={...s};for(const k of Object.keys(T.fields))delete (old as Record<string,string>)[k];
+  const restored=C.decode(JSON.stringify({format:'slotforge-calculator',version:1,setup:old})).setup as Record<string,string>;
   assert.equal(restored.totalWeight,'');assert.equal(restored.efficiency,'100');
   for(const key of ['wheelbase','ballastPosition','gearDiameter'])assert.equal(restored[key],'');
-  for(const bad of [{totalWeight:'0'},{ballast:'-1'},{efficiency:'101'},{pinionMin:'2.5'},{gearMin:'40',gearMax:'30'},{lapTime:'NaN'},{wheelbase:'0'},{ballastPosition:'-1'},{ballastPosition:'81'},{gearDiameter:'0'}])assert.throws(()=>C.encode({...s,...bad},null));
+  for(const bad of [{totalWeight:'0'},{ballast:'-1'},{efficiency:'101'},{pinionMin:'2.5'},{gearMin:'40',gearMax:'30'},{lapTime:'NaN'},{wheelbase:'0'},{ballastPosition:'-1'},{ballastPosition:'81'},{gearDiameter:'0'}] as Record<string,string>[])assert.throws(()=>C.encode({...s,...bad},null));
 });
 
 test('ballast placement conserves total load and moments, including axle endpoints',()=>{
@@ -76,8 +76,8 @@ test('ballast placement conserves total load and moments, including axle endpoin
   close(m.ballastFrontPercent,37);close(m.ballastRearPercent,63);
   for(const x of [0,20,40,60,80]){
     const p=T.calculate({...s,ballastPosition:String(x)});
-    close(p.ballastFront+p.ballastRear,100);
-    close(p.ballastRear*80,48*80+20*x);
+    close(p.ballastFront!+p.ballastRear!,100);
+    close(p.ballastRear!*80,48*80+20*x);
   }
   const zero=T.calculate({...s,ballast:'0',ballastPosition:''});close(zero.ballastCg,48);close(zero.ballastFront,32);
   const differentMass=T.calculate({...s,totalWeight:'90'});close(differentMass.ballastCg,50.4);assert.equal(differentMass.massMismatch,true);
@@ -98,9 +98,9 @@ test('gear clearance separates physical gap from protrusion and requires actual 
 
 test('wheel outputs share one operating point and efficiency, independent of ballast position',()=>{
   for(const percent of ['0','50','100'])for(const efficiency of ['0','80','100']){
-    const s={...example(),motorPercent:percent,efficiency},m=T.calculate(s),p=P.point(s,+percent);
-    close(m.wheelForce,p.forceN*efficiency/100);close(m.wheelPower,p.powerW*efficiency/100);
-    close(m.wheelForce*p.speedKmh/3.6,m.wheelPower);close(m.acceleration,m.wheelForce/0.08);
+    const s={...example(),motorPercent:percent,efficiency},m=T.calculate(s),p=P.point(s,+percent)!;
+    close(m.wheelForce,p.forceN!*(efficiency as unknown as number)/100);close(m.wheelPower,p.powerW*(efficiency as unknown as number)/100);
+    close(m.wheelForce!*p.speedKmh!/3.6,m.wheelPower);close(m.acceleration,m.wheelForce!/0.08);
   }
   assert.equal(T.calculate({...example(),torqueType:'Unknown'}).wheelPower,null);
 });

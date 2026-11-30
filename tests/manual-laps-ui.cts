@@ -1,19 +1,19 @@
 // Isolated synthetic library: never reads or writes the user's app profile.
-const {app,BrowserWindow,dialog}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {app,BrowserWindow,dialog}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'manual-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();fs.writeFileSync(path.join(profile,'manual-laps-v1.json'),'damaged-original');
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
- const client=require('../src/paddock-ipc.ts').registerPaddock(profile),win=new BrowserWindow({show:false,width:1280,height:1000,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const client=require('../src/paddock-ipc.ts').registerPaddock(profile),win=new BrowserWindow({show:false,width:1280,height:1000,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];
  win.webContents.on('console-message',e=>{if(e.level==='error'){errors.push(e.message);console.error('Renderer:',e.message);}});
- const run=s=>win.webContents.executeJavaScript(s,true).catch(e=>{console.error("Failed script:",s);throw e;}),pause=()=>new Promise(r=>setTimeout(r,150)),click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`),set=(id,value)=>run(`{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}`),route=async hash=>{await run(`location.hash=${JSON.stringify(hash)};void 0`);await pause();};
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true).catch(e=>{console.error("Failed script:",s);throw e;}),pause=()=>new Promise(r=>setTimeout(r,150)),click=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).click()`),set=(id: string,value: unknown)=>run(`{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}`),route=async(hash: string)=>{await run(`location.hash=${JSON.stringify(hash)};void 0`);await pause();};
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause();await route('library/races');assert.equal(await run('location.hash'),'#laps','the old Race results link lands on the Laps page');
   assert.match(await run("document.getElementById('manual-import').textContent"),/Recover from backup/);
-  const restore=async text=>{await run(`{const transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(text)}],'backup.json',{type:'application/json'}));const input=document.getElementById('manual-backup-file');input.files=transfer.files;input.dispatchEvent(new Event('change'));}`);await pause();};
+  const restore=async(text: string)=>{await run(`{const transfer=new DataTransfer();transfer.items.add(new File([${JSON.stringify(text)}],'backup.json',{type:'application/json'}));const input=document.getElementById('manual-backup-file');input.files=transfer.files;input.dispatchEvent(new Event('change'));}`);await pause();};
   const recovery=JSON.stringify({format:'slotforge-manual-laps',version:1,id:'ui-recovery',sessions:[]});
-  dialog.showMessageBox=async()=>({response:0});await restore(recovery);assert.equal(fs.readFileSync(path.join(profile,'manual-laps-v1.json'),'utf8'),'damaged-original');
+  (dialog.showMessageBox as unknown)=async()=>({response:0});await restore(recovery);assert.equal(fs.readFileSync(path.join(profile,'manual-laps-v1.json'),'utf8'),'damaged-original');
   await restore('bad-json');assert.equal(fs.readFileSync(path.join(profile,'manual-laps-v1.json'),'utf8'),'damaged-original');
-  dialog.showMessageBox=async()=>({response:1});await restore(recovery);assert.ok(fs.readdirSync(profile).some(f=>f.includes('.unreadable-')));assert.match(await run("document.getElementById('manual-import').textContent"),/Restore backup/);
+  (dialog.showMessageBox as unknown)=async()=>({response:1});await restore(recovery);assert.ok(fs.readdirSync(profile).some(f=>f.includes('.unreadable-')));assert.match(await run("document.getElementById('manual-import').textContent"),/Restore backup/);
   await route('laps');assert.equal(await run("document.getElementById('lw-empty').hidden"),false);
   await click('[data-manual-add]');
   assert.equal(await run("document.getElementById('manual-text').value"),'');

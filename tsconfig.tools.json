@@ -1,0 +1,22 @@
+// The tests and scripts: tests/**/*.cts and scripts/*.cts, which Node 22.18+ and Electron run directly
+// (the types are stripped; nothing is compiled). Code sent to the window with executeJavaScript is a string
+// and runs in the page, where tsconfig.pages.json checks the page itself.
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": ["types/models.d.ts", "types/app-errors.d.ts", "src/update-check.d.cts", "tests/**/*.cts", "scripts/*.cts"]
+}

@@ -1,6 +1,6 @@
 // Export desktop icons from the canonical Gear & dial SVG also used by the UI.
-const {app,BrowserWindow}=require('electron');
-const fs=require('node:fs'),path=require('node:path');
+const {app,BrowserWindow}: typeof import('electron')=require('electron');
+const fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path');
 const root=path.resolve(__dirname,'..'),assets=path.join(root,'assets');
 app.setPath('userData',path.join(root,'test-results','icon-profile'));
 app.disableHardwareAcceleration();

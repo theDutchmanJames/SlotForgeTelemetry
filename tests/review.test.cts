@@ -1,9 +1,9 @@
-const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('../renderer/calculator-model.ts'),P=require('../renderer/performance-model.ts'),T=require('../renderer/telemetry-model.ts'),L=require('../renderer/library-model.ts');
-const close=(a,b)=>assert.ok(Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(b)),`${a} != ${b}`);
+const test: typeof import('node:test')=require('node:test'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
+const C: typeof import('../renderer/calculator-model.ts')=require('../renderer/calculator-model.ts'),P: typeof import('../renderer/performance-model.ts')=require('../renderer/performance-model.ts'),T: typeof import('../renderer/telemetry-model.ts')=require('../renderer/telemetry-model.ts'),L: typeof import('../renderer/library-model.ts')=require('../renderer/library-model.ts');
+const close=(a: number|null,b: number|null)=>assert.ok(Math.abs(a!-b!)<=1e-9*Math.max(1,Math.abs(b!)),`${a} != ${b}`);
 
 test('small nonzero results remain distinguishable from zero in the UI',()=>{
-  const format=require('../renderer/performance-format.ts').performanceNumber;
+  const format: typeof import('../renderer/performance-format.ts').performanceNumber=require('../renderer/performance-format.ts').performanceNumber;
   assert.equal(format(0),'0');assert.equal(format(null),'—');assert.equal(format(Infinity),'—');
   assert.equal(format(27.0177),'27.02');assert.equal(format(0.000001),'1E-6');assert.equal(format(-0.000001),'-1E-6');
 });
@@ -34,15 +34,15 @@ test('import, calculation and UI tooth-count limits agree',()=>{
 test('gear, tyre, mass and operating-point variations conserve power and static moments',()=>{
   for(const pinion of [6,9,13])for(const gear of [24,27,40])for(const diameter of [14,20,28])for(const percent of [0,25,50,75,100]){
     const input={...C.EXAMPLE,pinion:String(pinion),gear:String(gear),rearDiameter:String(diameter),totalWeight:'80',frontWeight:'30',rearWeight:'50',ballast:'17',wheelbase:'85',ballastPosition:'23',efficiency:'73',motorPercent:String(percent)};
-    const m=T.calculate(input),p=P.point(input,percent);
-    close(p.forceN*p.speedKmh/3.6,p.powerW);
-    close(m.wheelForce*p.speedKmh/3.6,m.wheelPower);
-    close(m.acceleration*0.08,m.wheelForce);
-    close(m.loadedAcceleration*0.097,m.wheelForce);
-    close(m.ballastFront+m.ballastRear,97);
-    close(m.ballastRear*85,50*85+17*23);
-    close(m.ballastFrontPercent+m.ballastRearPercent,100);
-    close(m.motor.rollout*m.motor.ratedRpm*60/1e6,m.motor.speedKmh);
+    const m=T.calculate(input),p=P.point(input,percent)!;
+    close(p.forceN!*p.speedKmh!/3.6,p.powerW);
+    close(m.wheelForce!*p.speedKmh!/3.6,m.wheelPower);
+    close(m.acceleration!*0.08,m.wheelForce);
+    close(m.loadedAcceleration!*0.097,m.wheelForce);
+    close(m.ballastFront!+m.ballastRear!,97);
+    close(m.ballastRear!*85,50*85+17*23);
+    close(m.ballastFrontPercent!+m.ballastRearPercent!,100);
+    close(m.motor.rollout!*m.motor.ratedRpm!*60/1e6,m.motor.speedKmh);
   }
 });
 

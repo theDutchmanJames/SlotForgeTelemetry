@@ -1,20 +1,20 @@
 // Library (Setup Binder): setups in a section per car with their columns, the best lap with this gearing, favourites and
 // filters, ticking for compare, export and delete (with undo), the spec card, and cars and tracks below. Isolated profile.
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'binder-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);
- const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[],downloads=[];
+ const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[],downloads: string[]=[];
  win.webContents.session.on('will-download',(e,item)=>{downloads.push(item.getFilename());e.preventDefault();});
  win.webContents.on('console-message',e=>{if(e.level==='error'){errors.push(e.message);console.error(e.message);}});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=(ms=150)=>new Promise(r=>setTimeout(r,ms)),click=async s=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
- const text=s=>run(`document.querySelector(${JSON.stringify(s)})?.textContent||''`),shot=async n=>{await pause(250);fs.writeFileSync(path.join(output,'binder-'+n+'.png'),(await win.webContents.capturePage()).toPNG());};
- const route=async h=>{await run(`location.hash=${JSON.stringify(h)};void 0`);await pause(250);};
- const type=(s,v)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
- const set=(name,v)=>type(`[name="${name}"]`,v);
- const save=async(name,copy)=>{await click(copy?'#save-copy':'#save-library');await type('#library-entry-name',name);await click('#library-editor-confirm');};
- const idOf=name=>`library.find(e=>e.setup.name===${JSON.stringify(name)}).id`;
- const act=(action,name)=>run(`document.querySelector('#library-list [data-library-action=${action}][data-library-id="'+${idOf(name)}+'"]').click()`).then(()=>pause());
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=(ms=150)=>new Promise(r=>setTimeout(r,ms)),click=async(s: string)=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
+ const text=(s: string)=>run(`document.querySelector(${JSON.stringify(s)})?.textContent||''`),shot=async(n: string)=>{await pause(250);fs.writeFileSync(path.join(output,'binder-'+n+'.png'),(await win.webContents.capturePage()).toPNG());};
+ const route=async(h: string)=>{await run(`location.hash=${JSON.stringify(h)};void 0`);await pause(250);};
+ const type=(s: string,v: unknown)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(s)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ const set=(name: string,v: unknown)=>type(`[name="${name}"]`,v);
+ const save=async(name: string,copy?: boolean)=>{await click(copy?'#save-copy':'#save-library');await type('#library-entry-name',name);await click('#library-editor-confirm');};
+ const idOf=(name: string)=>`library.find(e=>e.setup.name===${JSON.stringify(name)}).id`;
+ const act=(action: string,name: string)=>run(`document.querySelector('#library-list [data-library-action=${action}][data-library-id="'+${idOf(name)}+'"]').click()`).then(()=>pause());
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause(500);
   // A car in the garage, three setups for it, one setup without a car, and a run driven with 9/27.
@@ -29,7 +29,7 @@ app.whenReady().then(async()=>{
   // Sections by car: Club GT with three setups, Rally special without, then the setup without a car.
   assert.deepEqual(await run("[...document.querySelectorAll('.binder-group b')].map(b=>b.textContent)"),['Club GT','Rally special','Without a car']);
   assert.match(await text('.binder-group small'),/Home build · 3 setups/);
-  const row=name=>run(`[...document.querySelector('[data-library-id="'+${idOf(name)}+'"]').closest('.binder-row').querySelectorAll('.binder-num')].map(e=>e.textContent)`);
+  const row=(name: string)=>run(`[...document.querySelector('[data-library-id="'+${idOf(name)}+'"]').closest('.binder-row').querySelectorAll('.binder-num')].map(e=>e.textContent)`);
   assert.deepEqual(await row('Technical'),['9/27','20 mm','80 g','27.02','9.950'],'the best lap driven with 9/27');
   assert.deepEqual((await row('Light')).slice(2),['72 g','30.02','—']);
   assert.equal(await run("document.querySelectorAll('.binder-name b b').length"),0,'names show as text');

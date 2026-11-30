@@ -1,13 +1,13 @@
 // Workbench levels: Quick setup / Measure the car / Plan & test / Everything.
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
 app.setPath('userData',fs.mkdtempSync(path.join(output,'workbench-levels-')));app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
- const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];
  win.webContents.on('console-message',e=>{if(e.level==='error'){errors.push(e.message);console.error(e.message);}});
- const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,160)),click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
- const visible=sel=>run(`[...document.querySelectorAll(${JSON.stringify(sel)})].filter(e=>!e.hidden).map(e=>e.dataset.folder||e.dataset.resultGroup)`);
- const shot=async name=>{await pause();fs.writeFileSync(path.join(output,'workbench-'+name+'.png'),(await win.webContents.capturePage()).toPNG());};
+ const run=(s: string)=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,160)),click=(s: string)=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
+ const visible=(sel: string)=>run(`[...document.querySelectorAll(${JSON.stringify(sel)})].filter(e=>!e.hidden).map(e=>e.dataset.folder||e.dataset.resultGroup)`);
+ const shot=async(name: string)=>{await pause();fs.writeFileSync(path.join(output,'workbench-'+name+'.png'),(await win.webContents.capturePage()).toPNG());};
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause();
   // A first visit shows only the essentials.
