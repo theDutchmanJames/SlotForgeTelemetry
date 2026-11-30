@@ -170,7 +170,7 @@ export const TrackdayUI=(()=>{
     // Keep this change: the quickest run today has setup values the workbench no longer has.
     const keep=q('#trackday-keep'),changes=best?M().keepable(best,s):[];
     keep.hidden=!changes.length||dismissed===best?.id;
-    if(!keep.hidden){const st=RaceModel.statistics(best!/* shown only with changes, which need a best run */),first=list[0],gain=first&&first!==best?(RaceModel.statistics(first).median as number/* null for a run without included laps: then null-… gives a negative gain, which is not shown */)-(st.median as number/* best is quickest(): its median is not null */):null;
+    if(!keep.hidden){const st=RaceModel.statistics(best!/* shown only with changes, which need a best run */),first=list[0],firstMedian=first&&first!==best?RaceModel.statistics(first).median:null,gain=firstMedian!==null&&st.median!==null?firstMedian-st.median:null;
       keep.innerHTML=`<span class="td-keep-tick">✓</span><div><b>${esc(best!.sessionName.split(' · ')[0])} is your quickest today</b><small>Typical ${time(st.median)} s${gain!==null&&gain>0?`, ${time(gain)} s quicker than ${esc(first.sessionName.split(' · ')[0].toLowerCase())}`:''}. The workbench has ${changes.map(c=>`${c.label} ${esc(c.from==='—'?'—':shown(c.field,c.from))}`).join(', ')}; that run had ${changes.map(c=>`${c.label} ${esc(shown(c.field,c.to))}`).join(', ')}.</small></div><span class="td-grow"></span><button type="button" class="btn" data-keep="no" data-run="${esc(best!.id)}">Not now</button><button type="button" class="btn primary" data-keep="yes" data-run="${esc(best!.id)}">Keep this change</button>`;}
   }
   async function saveRun(){

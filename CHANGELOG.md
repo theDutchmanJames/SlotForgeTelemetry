@@ -8,6 +8,13 @@
 - **Disconnect while Telemetry looks for a restarted Paddock on this computer:** the import stopped with a technical error, or could quietly bring the closed connection back. It now stops with "Import cancelled." and stays disconnected.
 - **An action on a setup that was deleted meanwhile** (load it, use its gearing, edit its inputs, save a copy): Telemetry already said the setup no longer exists, but could then throw an error or change the Library action that was open before. Now it only shows the message.
 
+### Fixes found while adding the types
+
+- **Driver Feedback:** when the left/right tyre difference is not known, it no longer counts as "within the measurement bounds". Two old suggestions that could never appear (the route already gives them) are removed.
+- **Race analysis:** a stint without a recorded start or end time from Paddock history now shows "—" instead of "0:00".
+- **Paddock history import:** heat start and end times are now checked like stint times; a bundle with broken heat times is refused instead of passed on.
+- **Track day and Setups:** two calculations that only worked by luck now check for missing values directly (the gain over the first run, and a change sheet with nothing to compare). Nothing changes on screen.
+
 ### Telemetry is now TypeScript
 
 Nothing changes in how Telemetry looks or works; this is about how it is built and checked.

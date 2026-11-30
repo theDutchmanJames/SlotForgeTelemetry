@@ -87,6 +87,8 @@ test('historical history-v1 gaps stay unknown instead of becoming numbers',()=>{
  for(const r of runs){const st=model.statistics(r);assert.ok(st.median===null||Number.isFinite(st.median));}
  assert.equal(model.chartPoints(runs.find(r=>r.laps.some(l=>l.id===lap.id)).laps,'',true).some(x=>x.lap.id===lap.id),false,'unknown times are never plotted');
  const broken=structuredClone(bundle);broken.race.participants[0].laps[0].durationMs='fast';assert.throws(()=>projection.checkBundle(broken),/Unsupported history-v1/);
+ const badHeat=structuredClone(bundle);badHeat.race.heats[0].startedAtMs='soon';assert.throws(()=>projection.checkBundle(badHeat),/heats/,'heat times are checked like stint times');
+ const openHeat=structuredClone(bundle);openHeat.race.heats[0].endedAtMs=null;projection.checkBundle(openHeat);
 });
 test('a network cut halfway through an import from Paddock on this computer never saves an import with races missing',async t=>{
  const {s,client,make}=await host(t);await client.connect({databaseId:DB});await client.sync();const count=client.data.hosts[0].sessions.length;

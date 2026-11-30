@@ -34,3 +34,6 @@ test('a change that moves only ratio and rollout says so, instead of "no result 
  const v=S.verdict(S.sheet({...base,ratedRpm:'',motorTorque:''},[{...base,ratedRpm:'',motorTorque:'',gear:'28'}]).pairs[0]);
  assert.equal(v.quiet,true);assert.ok(v.moved.includes('Gear ratio'));assert.ok(v.moved.includes('Rollout'));
 });
+test('no other setup: an empty sheet, not an error',()=>{
+ assert.deepEqual(S.sheet(base,[]),{pairs:[],moved:[],unchanged:[],missing:[],changed:[]});
+});

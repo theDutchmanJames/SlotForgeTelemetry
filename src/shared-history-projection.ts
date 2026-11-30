@@ -7,7 +7,6 @@ type HistoryLap={id:string;stintId:string|null;heatId:string|null;driverId:strin
 type HistoryStint={id:string;heatId:string;driverId:string;lane:number;startedAtMs:number|null;endedAtMs:number|null};
 type HistoryParticipant={id:string;kind:'physical'|'virtual';carId:string|null;displayName:string;configuration:{technical:Record<string,string>;components?:{name:string;field:string;position:string;quantity:number}[]}|null;drivers:{id:string;name:string}[];stints:HistoryStint[];laps:HistoryLap[]};
 type HistoryClassification={participantId:string;scope:string;position:number|null;status:string;laps:number|null;elapsedMs:number|null;points:number|null;effects:{kind:string;amount:number;reason:string}[]};
-// heats: startedAtMs and endedAtMs are passed on as they are (not checked).
 interface HistoryBundle{format:'history-v1';provenance:{kind:'measured'|'historical';evidence:string;missing:unknown[]};race:{name:string;type:string;startedAt:string|null;endedAt:string|null;track:{id:string|null;name:string;lanes:{lane:number;lengthM:number|null}[]};heats:{id:string;name:string;startedAtMs?:unknown;endedAtMs?:unknown}[];participants:HistoryParticipant[]};context:{savedAt:string|null;notes:string;classes:unknown[];teams:unknown[];classification:HistoryClassification[]}}
 const fail=(m: string)=>{throw Error('Unsupported history-v1 session: '+m+'.');};
 const str=(v: unknown,max: number,nullable=false)=>(nullable&&v===null)||(typeof v==='string'&&v.length<=max);
@@ -28,7 +27,7 @@ function checkBundle(b: any): HistoryBundle{
  const r=b.race,c=b.context;if(!object(r)||!object(c))fail('race');
  if(!str(r.name,200)||!['practice','qualifying','race','endurance'].includes(r.type)||!str(r.startedAt,40,true)||!str(r.endedAt,40,true))fail('race details');
  if(!object(r.track)||!id(r.track.id,true)||!str(r.track.name,200)||!list(r.track.lanes,64)||r.track.lanes.some((l: any)=>!int(l?.lane,64)||!num(l.lengthM,100000,true)))fail('track');
- if(!list(r.heats,1000)||r.heats.some((h: any)=>!id(h?.id)||!str(h.name,200)))fail('heats');
+ if(!list(r.heats,1000)||r.heats.some((h: any)=>!id(h?.id)||!str(h.name,200)||!num(h.startedAtMs,604800000,true)||!num(h.endedAtMs,604800000,true)))fail('heats');
  if(!list(r.participants,256))fail('participants');
  for(const p of r.participants){
   if(!object(p)||!id(p.id)||!['physical','virtual'].includes(p.kind)||!id(p.carId,true)||!str(p.displayName,200)||!list(p.drivers,100)||!list(p.stints,2000)||!list(p.laps,50000))fail('participant');

@@ -32,6 +32,7 @@ import * as CM from './compare-model.ts';
   const pairs=others.map(o=>({changes:inputChanges(base,o),rows:rows(base,o)}));
   const keys=(pairs[0]?.rows||rows(base,base)).map(r=>r.key);
   const moved: {key:Row['key'],label:Row['label'],unit:Row['unit'],digits:Row['digits'],base:Row['a'],better:number,cells:(Row|undefined)[]}[]=[],unchanged: {key:Row['key'],label:Row['label']}[]=[],missing: {key:Row['key'],label:Row['label'],reason:string}[]=[];
+  if(!pairs.length)return {pairs,moved,unchanged,missing,changed:[] as string[]};/* nothing to compare with */
   for(const key of keys){
    const cells=pairs.map(p=>p.rows.find(r=>r.key===key) as Row/* every pair has a row for each key: all come from compare()'s fixed metrics */),first=cells[0];
    if(cells.some(c=>c.moved))moved.push({key,label:first.label,unit:first.unit,digits:first.digits,base:first.a,better:BETTER[key]||0,cells});
