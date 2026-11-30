@@ -18,7 +18,7 @@
       const sameBasis=['magneticMean','magneticPercent'].includes(key)?(!supported||M.sameConditions(a,b)):key==='speedKmh'?rpmBasis:key==='forceN'?torqueBasis:['peakPowerW','powerToWeight'].includes(key)?allBasis:true;
       const delta=supported&&sameBasis?y-x:null,percent=delta!==null&&x!==0?delta/x*100:null;
       const judged=goal==='speed'?['speedKmh']:goal==='force'?['forceN']:goal==='power'?['powerToWeight']:[];
-      const tone=sameBasis&&supported&&judged.includes(key)&&Math.abs(delta)>1e-9?(delta>0?'good':'bad'):'neutral';
+      const tone=delta!==null&&judged.includes(key)&&Math.abs(delta)>1e-9?(delta>0?'good':'bad'):'neutral';
       return {key,label,unit,deltaUnit:unit==='%'?'percentage points':unit,digits,a:x,b:y,delta,percent,sameBasis,tone};
     });
     const ha=H.calculate(a),hb=H.calculate(b);

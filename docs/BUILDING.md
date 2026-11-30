@@ -100,7 +100,9 @@ Telemetry is still plain JavaScript, but TypeScript checks all of it without com
 - `types/app-errors.d.ts`: the extra facts an error can carry (`apiCode`, `rediscover`, `partial`…).
 - `types/pages.d.ts`: what the page can call in the main process (`window.paddock`, `window.backups`…), and page elements found by a selector or `closest()` typed as HTML elements. Form fields, dialogs and `<details>` are named with a JSDoc cast where their own properties are used.
 
-`renderer/update-ui.js` is left out: it is the same file as in Circuit, and `types/pages.d.ts` describes the one call Telemetry makes. The next step is moving files to `.ts` area by area.
+`renderer/update-ui.js` and `src/update-check.cjs` are left out: they are the same files as in Circuit (and Timing), kept identical, so `types/pages.d.ts` and `src/update-check.d.cts` describe what Telemetry uses instead.
+
+**Null checks** (`strictNullChecks`) are on for the main process and the models: a value that may be `null` or `undefined` has to be checked before it is used. Where the code's own logic already guarantees a value, a JSDoc cast says so with a short comment. The page scripts follow next (`tsconfig.pages.json` still has them off).
 
 ## GitHub package builds
 

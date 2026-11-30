@@ -55,11 +55,13 @@
     if(!reasons.length&&!(potentialPower>0))reasons.push('These ratings are too small to calculate a usable power curve.');
     const curveReady=!reasons.length;
     const peakPowerW=curveReady?potentialPower:null;
-    return {...v,ratio,axleRpm,rollout,speedKmh,torqueNm,axleTorque,forceN,curveReady,reasons,peakPowerW,peakMotorRpm:curveReady?rpm/2:null,torqueType:input.torqueType||'Unknown'};
+    // curveReady implies rpm was entered: an empty RPM adds a reason above.
+    return {...v,ratio,axleRpm,rollout,speedKmh,torqueNm,axleTorque,forceN,curveReady,reasons,peakPowerW,peakMotorRpm:curveReady?/** @type {number} */(rpm)/2:null,torqueType:input.torqueType||'Unknown'};
   }
   function point(input,percent){
     const m=calculate(input);if(!m.curveReady||!Number.isFinite(percent)||percent<0||percent>100)return null;
-    const rpm=m.ratedRpm*percent/100,torqueNm=m.torqueNm*(1-percent/100);
+    // curveReady is only true when no-load RPM and torque are both entered (see the reasons above).
+    const rpm=/** @type {number} */(m.ratedRpm)*percent/100,torqueNm=/** @type {number} */(m.torqueNm)*(1-percent/100);
     return {rpm,torqueGfCm:torqueNm/0.0000980665,powerW:torqueNm*rpm*2*Math.PI/60,axleRpm:m.ratio?rpm/m.ratio:null,forceN:m.ratio&&m.rearDiameter?finite(torqueNm*m.ratio/(m.rearDiameter/2000)):null,speedKmh:m.ratio&&m.rearDiameter?rpm/m.ratio*Math.PI*m.rearDiameter*60/1000000:null};
   }
   const api={numbers,choices,keys,blank,number,positive,teeth,clean,baseline,calculate,point};

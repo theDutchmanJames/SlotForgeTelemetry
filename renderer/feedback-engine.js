@@ -18,6 +18,7 @@
     function add(id,title,why,action,principle,rank=50,basis='Observation',extra={}){
       const p=K.principles[principle];suggestions.push({id,title,why,action,rank,basis,area:extra.area||'handling',trade:p.limit,test:'Try one change on the same lane, with the same driver and preparation. Record the behaviour and incidents as well as pace.',principles:[principle],...extra});
     }
+    /** @param {string|null} [measure] */
     const ask=(field,title,why,level=1,measure=null)=>{if(!questions.some(q=>q.field===field))questions.push({field,title,why,level,measure});};
     const orders=[...(input.adviceDirection==='one'?['track']:[]),...(checkOrder[symptom]||checkOrder.unknown)];
     const selectedCheck=C.definitions.find(c=>input.adviceTestId==='check-'+c.id&&input.adviceTestAction===input.adviceTestChange&&input.adviceTestChange===c.text)||(!input.adviceTestId?C.definitions.find(c=>input.adviceTestChange===c.text):null);
@@ -26,7 +27,8 @@
     const explicitIssues=C.definitions.filter(c=>status(c.id)==='issue');
     for(const c of explicitIssues)add('check-'+c.id,'Resolve the reported '+c.label.toLowerCase()+' problem','You marked this check as a problem in this setup.',c.text,'freedom',125,'Reported problem',{checkId:c.id});
     const pending=orders.find(id=>status(id)==='unknown'&&!route?.unavailable.includes('check-'+id));
-    if(pending){const c=C.definitions.find(c=>c.id===pending);add('check-'+pending,'Start with a mechanical check: '+c.label.toLowerCase(),'This relevant check has not been recorded for the current setup.',c.text,pending==='track'?'context':pending==='guide'?'front':pending==='tyres'?'tyres':'freedom',input.adviceChecks==='issue'?120:65,'Check to try',{checkId:pending});}
+    // orders only holds ids from checkOrder and 'track', all of which are in C.definitions.
+    if(pending){const c=/** @type {typeof C.definitions[number]} */(C.definitions.find(c=>c.id===pending));add('check-'+pending,'Start with a mechanical check: '+c.label.toLowerCase(),'This relevant check has not been recorded for the current setup.',c.text,pending==='track'?'context':pending==='guide'?'front':pending==='tyres'?'tyres':'freedom',input.adviceChecks==='issue'?120:65,'Check to try',{checkId:pending});}
     if(input.adviceChecks==='issue'&&!explicitIssues.length&&orders.some(id=>status(id)!=='clear'))add('reported-mechanical','Resolve the mechanical issue first','You report a mechanical problem; its specific check has not been identified.','Use the check list below to identify the affected part. Correct the fault and re-test before tuning around it.','freedom',124,'Reported problem');
     for(const s of route?.suggestions||[])suggestions.push({...s,trade:K.principles[s.principles[0]].limit});
     const hardTitles={'Resolve gear clearance':'gear-clearance','Check unequal rear tyre diameters':'tyre-mismatch','The tyre has reached its usable minimum':'tyre-minimum'};
@@ -83,7 +85,7 @@
     const experiment=coverage('experiment'),delta=metric('experiment','B − A run-mean change');if(use&&delta!==null){
       let rows=[];try{rows=W.data(W.clean(base,['experimentRows']),'experimentRows');}catch{/* Coverage already reports invalid records. */}
       const rate=side=>{const rr=rows.filter(x=>x.setup===side);return rr.length&&rr.every(x=>x.incidents!==null)?rr.reduce((a,x)=>a+x.incidents,0)/rr.reduce((a,x)=>a+x.times.length,0)*100:null;},a=rate('A'),b=rate('B');
-      const drift=metric('experiment','Return-to-A drift'),conflict=delta<0&&a!==null&&b>a;
+      const drift=metric('experiment','Return-to-A drift'),conflict=delta<0&&a!==null&&b!==null&&b>a;
       add('run-comparison','Use your test results to choose what to keep',`B − A average run-mean change: ${fmt(delta)} s.${a!==null&&b!==null?` Reported incidents per 100 recorded laps: A ${fmt(a)}, B ${fmt(b)}.`:''}${drift!==null?` Return-to-A drift: ${fmt(drift)} s.`:''}`,conflict?'B is faster in these lap records but has more reported incidents per lap. Compare controllability and recovery loss before keeping it; inspect whether incident time is already included in lap times.':delta<0?'B has a lower mean lap time in this comparison. Repeat A–B–A and include incidents before keeping the change. This is descriptive, not a significance test.':'B has not improved the mean lap time in this comparison. Check whether controllability improved, and repeat the baseline before stacking further changes.','pace',92,'Your comparable runs',{measure:'laps'});
     }
     const incident=metric('strategy','Expected incident loss');if(incident!==null&&symptom==='consistent')add('incident-cost','Include incident recovery in the race goal',`Entered incident assumptions cost ${fmt(incident)} s over the planned race distance.`, 'Compare stable pace and fewer incidents with isolated fast laps. Do not add recovery loss again if it is already included in the lap-time baseline.','pace',69,'Entered race scenario',{measure:'laps'});

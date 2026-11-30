@@ -25,6 +25,7 @@
   }
   // Cap automatic additions at existing car mass and respect a tighter explicit
   // mass budget, rather than presenting near-singular kilogram-scale solutions.
+  /** @param {number} added @param {number} current @param {number|null} [maximum] */
   function additionFits(added,current,maximum=null){return Number.isFinite(added)&&added>=0&&Number.isFinite(current)&&current>0&&added<=current&&(maximum===null||current+added<=maximum+1e-9);}
   const api={MIN_DIAMETER,MAX_DIAMETER,MAX_GEAR_GAP,diameter,gearDiameter,clearance,tyrePlan,additionFits};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.FitModel=api;

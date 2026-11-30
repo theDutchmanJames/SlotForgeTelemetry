@@ -6,7 +6,7 @@
     if(!r.geometry)return {ready:false,reason:'Enter guide-to-rear-axle distance and rear tyre contact-centre spacing in Chassis geometry & balance.'};
     if(r.mode==='mixed')return {ready:false,reason:'Choose a defined front weighing support before mapping ballast positions. Guide and front wheels together do not define a single front support.'};
     const span=r.mode==='none'?r.geometry.length:r.span;
-    if(!(span>0))return {ready:false,reason:r.mode==='axle'?'Enter wheelbase in Weight & ballast to locate the front axle.':'Enter the actual front support-to-rear-axle distance in Chassis geometry & balance.'};
+    if(span===null||!(span>0))return {ready:false,reason:r.mode==='axle'?'Enter wheelbase in Weight & ballast to locate the front axle.':'Enter the actual front support-to-rear-axle distance in Chassis geometry & balance.'};
     return {ready:true,length:r.geometry.length,track:r.track,span,offset:r.geometry.length-span,
       lateral:['none','tripod'].includes(r.mode),reference:r.mode==='axle'?'front axle':r.mode==='none'||input.chassisSupportReference==='pivot'?'guide pivot / assumed support':'measured front support',
       refs:H.mapReferences(input.chassisMap??'')};

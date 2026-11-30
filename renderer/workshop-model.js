@@ -7,6 +7,8 @@
   const text=(label,max=500)=>({label,type:'text',max});
   const lines=(label,example)=>({label,type:'textarea',max:6000,example});
   const choice=(label,options)=>({label,type:'select',options});
+  /** @typedef {{error:string,metrics:{label:string,value:number|null,unit:string,digits:number}[],headers:string[],rows:(string|number|null)[][],notes:string[],plot:{x:string,y:string,points:(number|null)[][]}|null,tyrePlan?:ReturnType<typeof Fit.tyrePlan>}} WorkshopResult One tool's results. */
+  /** @typedef {{error:string,metrics?:undefined,headers?:undefined,rows?:undefined,notes?:undefined,plot?:undefined,tyrePlan?:undefined}} WorkshopFailure A tool that could not be calculated: only the error. */
   /** @type {Record<string, ModelField>} */
   const fields={
     tyreSet:{...text('Tyre set / compound / track / conditions'),help:'Saved notes only; these words do not change the calculations or assign a grip value.'},
@@ -93,7 +95,7 @@
       formula:'Evaluate outputs at the input interval endpoints: rollout ∝ diameter, speed ∝ diameter × RPM, gear clearance = (diameter − gear outside diameter) ÷ 2, magnetic force = pull × 0.00980665.',
       limits:'Worst-case input bounds, not statistical confidence or instrument calibration. Assumes exact tooth counts and gear outside diameter; other sources of error remain. No conversion from these ranges to grip, actual speed or lap-time uncertainty.',example:'20.00 ± 0.05 mm tyre diameter means nominal gear clearance varies by ±0.025 mm when gear outside diameter is treated as exact.'}
   };
-  const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.type==='select'?f.options[0].split('|')[0]:'']));
+  const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.type==='select'?/** @type {string[]} */ (f.options)[0].split('|')[0]:'']));// choice() always gives options
   function value(raw,min=0,max=100000000){
     if(typeof raw!=='string'||raw.length>32||! /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()))throw Error('Use finite numbers with decimal points.');
     const n=Number(raw);if(!Number.isFinite(n)||n<min||n>max)throw Error(`Value must be between ${min} and ${max}.`);return n;
@@ -127,18 +129,20 @@
     const out={},d=defaults();
     for(const k of keys){const f=fields[k],v=input[k]===undefined?d[k]:input[k];if(typeof v!=='string')throw Error(f.label+': use text input.');
       try{if(f.type==='number'){out[k]=v===''?'':String(value(v,f.min,f.max));if(/^(strategyLaps|strategyStops|gearDriver|gearDriven)$/.test(k)&&v!==''&&!Number.isInteger(+v))throw Error('Use a whole number.');}
-        else if(f.type==='select'){if(!f.options.some(o=>o.split('|')[0]===v))throw Error('Choose a supported option.');out[k]=v;}
-        else {if(v.length>f.max)throw Error(`Use at most ${f.max} characters.`);out[k]=v;if(f.type==='textarea')data(out,k);}
+        else if(f.type==='select'){if(!/** @type {string[]} */ (f.options).some(o=>o.split('|')[0]===v))throw Error('Choose a supported option.');out[k]=v;}// choice() always gives options
+        else {if(v.length>/** @type {number} */ (f.max))throw Error(`Use at most ${f.max} characters.`);out[k]=v;if(f.type==='textarea')data(out,k);}// text() and lines() always set max
       }catch(e){throw Error(f.label+': '+e.message);}
     }return out;
   }
   const finite=n=>Number.isFinite(n)?n:null;
   const quantile=(a,q)=>{const v=[...a].sort((x,y)=>x-y),p=(v.length-1)*q,i=Math.floor(p);return v[i]+(v[Math.ceil(p)]-v[i])*(p-i);};
   const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+  /** @returns {WorkshopResult|WorkshopFailure} */
   function calculate(input,tool){
     const spec=tools[tool];if(!spec)return {error:'Unknown tool.'};
     let c;try{c=clean(input,spec.keys);}catch(e){return {error:e.message};}
     const n=k=>c[k]===undefined||c[k]===''?null:Number(c[k]),m=P.calculate(input);
+    /** @type {WorkshopResult} */
     const result={error:'',metrics:[],headers:[],rows:[],notes:[],plot:null};
     const metric=(label,v,unit='',digits=3)=>result.metrics.push({label,value:finite(v),unit,digits});
     const table=(headers,rows)=>{result.headers=headers;result.rows=rows;};
@@ -151,12 +155,12 @@
         metric('Current gap below driven gear',plan.current.gap,'mm');
         if(plan.current.state==='interference')metric('Gear protrusion below tyre contact plane',plan.current.interference,'mm');
         metric('Minimum tyre diameter for required gear gap',plan.gearMinimum,'mm');metric('Diameter for target rollout',plan.targetDiameter,'mm');metric('Usable tyre diameter before minimum',plan.remaining,'mm');
-        if(plan.shortfall>0)metric('Tyre diameter below minimum',plan.shortfall,'mm');
+        if(plan.shortfall!==null&&plan.shortfall>0)metric('Tyre diameter below minimum',plan.shortfall,'mm');
         const l=Fit.diameter(n('tyreLeft')),r=Fit.diameter(n('tyreRight')),delta=l!==null&&r!==null?Math.abs(l-r):null;
         metric('Left/right diameter mismatch',delta,'mm');metric('Circumference mismatch per axle revolution',delta===null?null:Math.PI*delta,'mm');metric('Measured diameter spread (not TIR)',samples.length>1?Math.max(...samples)-Math.min(...samples):null,'mm');
         const rates=history.slice(1).map((p,i)=>(history[i][1]-p[1])/(p[0]-history[i][0])),last=history.at(-1),rate=history.length>1?(history[0][1]-last[1])/(last[0]-history[0][0]):null;
         const limit=plan.limit,current=m.rearDiameter??last?.[1]??null;
-        const remaining=current!==null&&limit!==null?Math.max(0,current-limit):null,life=remaining===null?null:remaining===0?0:rate>0?remaining/rate:null;
+        const remaining=current!==null&&limit!==null?Math.max(0,current-limit):null,life=remaining===null?null:remaining===0?0:rate!==null&&rate>0?remaining/rate:null;
         metric('Observed wear',rate===null?null:rate*100,'mm / 100 laps',4);metric('Estimated remaining laps',life,'laps',0);
         if(rates.length&&remaining!==null){const fastest=Math.max(...rates),slowest=Math.min(...rates);metric('Remaining laps at fastest measured wear',remaining===0?0:fastest>0?remaining/fastest:null,'laps',0);metric('Remaining laps at slowest measured wear',remaining===0?0:slowest>0?remaining/slowest:null,'laps',0);if(slowest===0&&remaining>0)result.notes.push('A zero-wear interval gives no finite upper life estimate.');}
         if(limit!==null)result.notes.push(`Wear budget uses minimum ${limit} mm and ${m.rearDiameter!==null?'the currently fitted tyre':'the latest history measurement'}. Remaining laps use the measured history wear rate.`);
@@ -167,14 +171,14 @@
         table(['Location','Supply · V','Rails · V','Current · A','Drop · V','Drop · %','Loop · Ω','Loss · W'],rows.map(r=>[r.name,r.supply,r.rail,r.amps,r.supply-r.rail,(r.supply-r.rail)/r.supply*100,(r.supply-r.rail)/r.amps,(r.supply-r.rail)*r.amps]));break;
       }
       case 'motor':{
-        const rows=data(c,'motorBenchRows');table(['Test','Mode / direction','V','RPM','A','Torque · gf·cm','Input · W','Shaft · W','Efficiency · %'],rows.map(r=>{const torque=r.force===null?null:r.force*r.arm,power=r.mode==='no-load'||torque===null?null:torque*.0000980665*r.rpm*2*Math.PI/60,pin=r.amps===null||c.motorBenchElectrical!=='dc'?null:r.v*r.amps;let efficiency=power!==null&&pin>0?power/pin*100:null;if(power!==null&&pin!==null&&power>pin){result.notes.push(r.name+': shaft power exceeds electrical input. Check units and simultaneous readings; efficiency suppressed.');efficiency=null;}return [r.name,r.mode+' / '+r.dir,r.v,r.rpm,r.amps,torque,pin,power,efficiency];}));break;
+        const rows=data(c,'motorBenchRows');table(['Test','Mode / direction','V','RPM','A','Torque · gf·cm','Input · W','Shaft · W','Efficiency · %'],rows.map(r=>{const torque=r.force===null?null:r.force*r.arm,power=r.mode==='no-load'||torque===null?null:torque*.0000980665*r.rpm*2*Math.PI/60,pin=r.amps===null||c.motorBenchElectrical!=='dc'?null:r.v*r.amps;let efficiency=power!==null&&pin!==null&&pin>0?power/pin*100:null;if(power!==null&&pin!==null&&power>pin){result.notes.push(r.name+': shaft power exceeds electrical input. Check units and simultaneous readings; efficiency suppressed.');efficiency=null;}return [r.name,r.mode+' / '+r.dir,r.v,r.rpm,r.amps,torque,pin,power,efficiency];}));break;
       }
       case 'strategy':{
         const laps=n('strategyLaps'),pace=n('strategyPace'),inc=n('strategyIncidents'),recovery=n('strategyRecovery'),stops=n('strategyStops'),pit=n('strategyPitLoss'),gain=n('strategyGain'),extra=n('strategyExtraStop');
         const base=laps!==null&&pace!==null?laps*pace:null,events=laps!==null&&inc!==null?laps*inc/100:null,incidentLoss=events===0?0:events!==null&&recovery!==null?events*recovery:null,pitLoss=stops===0?0:stops!==null&&pit!==null?stops*pit:null;
-        metric('Base race time',base,'s');metric('Expected incident count',events);metric('Expected incident loss',incidentLoss,'s');metric('Planned pit loss',pitLoss,'s');metric('Scenario race duration',base!==null&&incidentLoss!==null&&pitLoss!==null?base+incidentLoss+pitLoss:null,'s');metric('Extra-stop break-even distance',extra!==null&&gain>0?extra/gain:null,'laps');metric('Alternative net saving over entered laps',laps!==null&&gain!==null&&extra!==null?laps*gain-extra:null,'s');
+        metric('Base race time',base,'s');metric('Expected incident count',events);metric('Expected incident loss',incidentLoss,'s');metric('Planned pit loss',pitLoss,'s');metric('Scenario race duration',base!==null&&incidentLoss!==null&&pitLoss!==null?base+incidentLoss+pitLoss:null,'s');metric('Extra-stop break-even distance',extra!==null&&gain!==null&&gain>0?extra/gain:null,'laps');metric('Alternative net saving over entered laps',laps!==null&&gain!==null&&extra!==null?laps*gain-extra:null,'s');
         if(pace!==null&&gain!==null&&gain>=pace)throw Error('Per-lap gain must be smaller than base lap time.');
-        if(gain===0&&extra>0)result.notes.push('No pace gain: the additional stop cannot be recovered.');result.notes.push('For a mid-race stop, only laps after that stop count towards recovering its cost.');break;
+        if(gain===0&&extra!==null&&extra>0)result.notes.push('No pace gain: the additional stop cannot be recovered.');result.notes.push('For a mid-race stop, only laps after that stop count towards recovering its cost.');break;
       }
       case 'balance':{
         const rows=data(c,'balanceChanges'),span=n('balanceSpan'),front=n('balanceFront'),rear=n('balanceRear');if(span===null||front===null||rear===null){result.notes.push('Enter both support readings and their separation.');break;}if(front+rear<=0)throw Error('Original measured mass must be positive.');
@@ -190,7 +194,7 @@
       case 'experiment':{
         const rows=data(c,'experimentRows'),runs=rows.map(r=>({...r,mean:mean(r.times),median:quantile(r.times,.5),spread:r.times.length>1?quantile(r.times,.75)-quantile(r.times,.25):null})),a=runs.filter(r=>r.setup==='A'),b=runs.filter(r=>r.setup==='B');
         table(['Run','Setup','Laps','Mean · s','Median · s','Middle 50% · s','Incidents','Incident loss · s'],runs.map(r=>[r.name,r.setup,r.times.length,r.mean,r.median,r.spread,r.incidents,r.loss]));
-        metric('A · average of run means',mean(a.map(r=>r.mean)),'s');metric('B · average of run means',mean(b.map(r=>r.mean)),'s');metric('B − A run-mean change',a.length&&b.length&&c.experimentConfirmed==='yes'?mean(b.map(r=>r.mean))-mean(a.map(r=>r.mean)):null,'s');metric('Return-to-A drift',a.length>1?a.at(-1).mean-a[0].mean:null,'s');
+        metric('A · average of run means',mean(a.map(r=>r.mean)),'s');metric('B · average of run means',mean(b.map(r=>r.mean)),'s');metric('B − A run-mean change',a.length&&b.length&&c.experimentConfirmed==='yes'?/** @type {number} */ (mean(b.map(r=>r.mean)))-/** @type {number} */ (mean(a.map(r=>r.mean))):null,'s');metric('Return-to-A drift',a.length>1?a.at(-1).mean-a[0].mean:null,'s');// mean() of a non-empty list is a number: a.length and b.length are checked first
         const aba=runs.some((r,i)=>r.setup==='B'&&runs.slice(0,i).some(s=>s.setup==='A')&&runs.slice(i+1).some(s=>s.setup==='A'));
         result.notes.push(aba?'A–B–A ordering present. Repeat the sequence before drawing conclusions.':'Add an A run before and after a B run to check baseline drift.');if(c.experimentConfirmed!=='yes')result.notes.push('Conditions unconfirmed: direct B − A comparison withheld.');result.plot={x:'Run sequence',y:'Mean lap · s',points:runs.map((r,i)=>[i+1,r.mean])};break;
       }
@@ -215,7 +219,7 @@
       case 'ranges':{
         const dd=n('rangeDiameter'),dr=n('rangeRpm'),df=n('rangePull'),d=m.rearDiameter,rpm=m.ratedRpm,gear=P.positive(input.gearDiameter,1000),meanPull=(()=>{try{const raw=input.magneticReadings||'';return raw.trim()?mean(raw.trim().split(/[\s,;]+/).map(v=>value(v,0,100000))):null;}catch{return null;}})();
         if((d!==null&&dd!==null&&d-dd<=0)||(rpm!==null&&dr!==null&&rpm-dr<0)||(meanPull!==null&&df!==null&&meanPull-df<0))throw Error('Measurement bounds cross an impossible negative value (or zero tyre diameter). Check the bounds; they are not silently clipped.');
-        const rows=[];if(d!==null&&dd!==null&&Fit.diameter(d-dd)!==null&&Fit.diameter(d+dd)!==null){rows.push(['Tyre diameter',d-dd,d+dd,'mm']);if(m.ratio!==null)rows.push(['Rollout',Math.PI*(d-dd)/m.ratio,Math.PI*(d+dd)/m.ratio,'mm / motor rev']);if(Fit.gearDiameter(gear)!==null){const low=(d-dd-gear)/2,high=(d+dd-gear)/2;if(low>=0)rows.push(['Gap below driven gear',low,high,'mm']);else if(high<0)rows.push(['Gear protrusion below tyre contact plane',-high,-low,'mm']);else {rows.push(['Possible gear gap',0,high,'mm']);rows.push(['Possible gear protrusion',0,-low,'mm']);}};if(rpm!==null&&dr!==null&&m.ratio!==null)rows.push(['No-load speed',(d-dd)*(rpm-dr)*Math.PI/m.ratio*60/1e6,(d+dd)*(rpm+dr)*Math.PI/m.ratio*60/1e6,'km/h']);}
+        const rows=[];if(d!==null&&dd!==null&&Fit.diameter(d-dd)!==null&&Fit.diameter(d+dd)!==null){rows.push(['Tyre diameter',d-dd,d+dd,'mm']);if(m.ratio!==null)rows.push(['Rollout',Math.PI*(d-dd)/m.ratio,Math.PI*(d+dd)/m.ratio,'mm / motor rev']);if(gear!==null&&Fit.gearDiameter(gear)!==null){const low=(d-dd-gear)/2,high=(d+dd-gear)/2;if(low>=0)rows.push(['Gap below driven gear',low,high,'mm']);else if(high<0)rows.push(['Gear protrusion below tyre contact plane',-high,-low,'mm']);else {rows.push(['Possible gear gap',0,high,'mm']);rows.push(['Possible gear protrusion',0,-low,'mm']);}};if(rpm!==null&&dr!==null&&m.ratio!==null)rows.push(['No-load speed',(d-dd)*(rpm-dr)*Math.PI/m.ratio*60/1e6,(d+dd)*(rpm+dr)*Math.PI/m.ratio*60/1e6,'km/h']);}
         if(meanPull!==null&&df!==null)rows.push(['Magnetic force',(meanPull-df)*.00980665,(meanPull+df)*.00980665,'N']);table(['Quantity','Lower bound','Upper bound','Unit'],rows);break;
       }
     }}catch(e){return {error:e.message};}

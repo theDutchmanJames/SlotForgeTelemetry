@@ -5,6 +5,11 @@
   const select=(label,options)=>({label,type:'select',options});
   const text=(label,max=1000)=>({label,type:'text',max});
   const readings=label=>({label,type:'textarea',max:1000});
+  /** @typedef {{values:number[],count:number,mean:number,min:number,max:number}} ChassisSamples Repeat readings of one support. */
+  /** @typedef {{action:string,name:string,mass:number,space?:string,x:number,y:number,toX?:number,toY?:number}} ChassisBallastRow One checked ballast change; toX/toY only for a move. */
+  /** @typedef {{loads:number[],mass:number,rear:number,frontShare:number,rearShare:number,x:number|null,y:number|null,rearLeftShare:number|null,rearRightShare:number|null}} ChassisBalance Support loads and CG. */
+  /** @typedef {{length:number,track:number,angle:number,ratio:number,side:number,frontOffset:number|null}} ChassisGeometry */
+  /** @typedef {{error:string,notes:string[],geometry:ChassisGeometry|null,baseline:ChassisBalance|null,planned:ChassisBalance|null,target:(ChassisBalance&{addedMass:number,massMargin:number|null})|null,bounds:Record<string,number[]|null>|null,repeats:(ChassisSamples|null)[],changes:ChassisBallastRow[],span:number|null,track:number|null,mode:string,massDifference?:number|null,massTolerance?:number|null,massMargin?:number|null}} ChassisResult */
   /** @type {Record<string, ModelField>} */
   const fields={
     chassisGuideSpan:number('Guide pivot to rear axle · mm',0.001),
@@ -29,22 +34,24 @@
     chassisTargetY:number('Target ballast right of centreline · mm',-1000),
     chassisMaxMass:number('Maximum total mass for this plan · g',0.001,100000)
   };
-  const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.default??(f.type==='select'?f.options[0].split('|')[0]:'')]));
+  const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.default??(f.type==='select'?/** @type {string[]} */ (f.options)[0].split('|')[0]:'')]));// select() always gives options
   function numeric(raw,min=0,max=100000){
     if(typeof raw!=='string'||raw.length>32||! /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()))throw Error('Use finite numbers with decimal points.');
     const n=Number(raw);if(!Number.isFinite(n)||n<min||n>max)throw Error(`Value must be between ${min} and ${max}.`);return n;
   }
+  /** @param {string} raw @returns {ChassisSamples|null} */
   function samples(raw){
     if(!raw.trim())return null;
     const parts=raw.trim().split(/[\s,;]+/);if(parts.length>20)throw Error('Use at most 20 repeat readings per support.');
     const values=parts.map(s=>numeric(s));
     return {values,count:values.length,mean:values.reduce((a,b)=>a+b,0)/values.length,min:Math.min(...values),max:Math.max(...values)};
   }
+  /** @param {string} raw @returns {ChassisBallastRow[]} */
   function changes(raw){
     const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length>30)throw Error('Use at most 30 ballast changes.');
     return rows.map((r,i)=>{
       if(!r||typeof r!=='object'||!['add','remove','move'].includes(r.action)||typeof r.name!=='string'||!r.name.trim()||r.name.length>100)throw Error(`Ballast row ${i+1}: choose an action and a name of 1–100 characters.`);
-      const out={action:r.action,name:r.name.trim(),mass:numeric(r.mass,0.001)};
+      const out=/** @type {ChassisBallastRow} */ ({action:r.action,name:r.name.trim(),mass:numeric(r.mass,0.001)});// x and y (and toX/toY for a move) are set just below
       if(r.space!==undefined&&r.space!=='drawing')throw Error('Unknown ballast position reference.');
       if(r.space==='drawing')out.space='drawing';
       for(const k of ['x','y',...(r.action==='move'?['toX','toY']:[])])out[k]=numeric(r[k],-1000,1000);
@@ -58,8 +65,8 @@
     for(const [k,f] of Object.entries(fields)){
       const v=input[k]===undefined?out[k]:input[k];if(typeof v!=='string')throw Error('Check '+f.label+'.');
       if(f.type==='number'){if(v!=='')numeric(v,f.min,f.max);}
-      else if(f.type==='select'){if(!f.options.some(o=>o.split('|')[0]===v))throw Error('Check '+f.label+'.');}
-      else if(v.length>f.max)throw Error(f.label+' is too long.');
+      else if(f.type==='select'){if(!/** @type {string[]} */ (f.options).some(o=>o.split('|')[0]===v))throw Error('Check '+f.label+'.');}// select() always gives options
+      else if(v.length>/** @type {number} */ (f.max))throw Error(f.label+' is too long.');// number, text and readings fields always have max; numbers and selects never reach here
       if(f.type==='textarea')samples(v);
       out[k]=v;
     }
@@ -86,6 +93,7 @@
     const rear=m*x/span;return tripod?[m-rear,rear/2-m*y/track,rear/2+m*y/track]:[m-rear,rear];
   }
   function calculate(input){
+    /** @type {ChassisResult} */
     const r={error:'',notes:[],geometry:null,baseline:null,planned:null,target:null,bounds:null,repeats:[],changes:[],span:null,track:null,mode:'none'};
     try{
       const c=clean(input),L=n(c,'chassisGuideSpan');r.mode=c.chassisMode;
@@ -93,9 +101,10 @@
       let T=n(c,'chassisTrack');
       if(c.chassisTrackMethod==='outside'){
         const a=['chassisOutside','chassisLeftWidth','chassisRightWidth'].map(k=>n(c,k));
-        T=a.every(v=>v!==null)?a[0]-(a[1]+a[2])/2:null;
-        if(T!==null&&a[0]<a[1]+a[2])throw Error('Outside width is smaller than the two tyre widths combined. Check the measurements.');
-        if(T!==null)r.notes.push('Rear contact centres are estimated from tyre widths; actual contact patches may differ.');
+        T=null;
+        if(a.every(v=>v!==null)){T=a[0]-(a[1]+a[2])/2;
+        if(a[0]<a[1]+a[2])throw Error('Outside width is smaller than the two tyre widths combined. Check the measurements.');
+        r.notes.push('Rear contact centres are estimated from tyre widths; actual contact patches may differ.');}
       }
       r.track=T;
       if(L!==null&&T!==null){
@@ -114,7 +123,7 @@
       const keys=tripod?['chassisFront','chassisLeft','chassisRight']:['chassisFront','chassisRear'];
       r.repeats=keys.map(k=>samples(c[k]));
       if(c.chassisConfirmed!=='yes'){r.notes.push('Confirm level, non-magnetic weighing with only the selected supports loaded before calculating balance.');return r;}
-      if(r.repeats.some(s=>s===null)){r.notes.push('Enter all selected support readings. Blank means unmeasured, not zero.');return r;}
+      if(!r.repeats.every(s=>s!==null)){r.notes.push('Enter all selected support readings. Blank means unmeasured, not zero.');return r;}
       r.baseline=summarize(r.repeats.map(s=>s.mean),r.span,T,tripod);
       if(r.span===null)r.notes.push('The support span is missing: longitudinal CG is unavailable.');
       if(tripod&&T===null)r.notes.push('Rear contact centre spacing is missing: lateral CG is unavailable.');
@@ -150,7 +159,7 @@
       if(target!==null&&x!==null&&y!==null){
         const numerator=target/100*r.planned.mass-r.planned.rear,denominator=x/r.span-target/100;
         const mass=Math.abs(numerator)<1e-8?0:Math.abs(denominator)<1e-12?null:numerator/denominator;
-        if(!Fit.additionFits(mass,r.planned.mass,max))r.notes.push('No ballast addition within this plan’s mass budget reaches the target. Move existing mass or choose another position.');
+        if(mass===null||!Fit.additionFits(mass,r.planned.mass,max))r.notes.push('No ballast addition within this plan’s mass budget reaches the target. Move existing mass or choose another position.');
         else {
           const delta=effect(mass,x,y,r.span,T,tripod),next=loads.map((v,i)=>v+delta[i]);
           if(next.some(v=>v < -1e-8))r.notes.push('The target would unload a support below zero; it is not feasible in this arrangement.');

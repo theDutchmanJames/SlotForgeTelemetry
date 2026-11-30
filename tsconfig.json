@@ -10,9 +10,13 @@
     "moduleResolution": "node16",
     "types": ["node"],
     "strict": false,
+    // A value that may be null or undefined has to be checked before it is used.
+    "strictNullChecks": true,
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
+  // Same file as in Circuit and Timing, kept identical: src/update-check.d.cts describes it.
+  "exclude": ["src/update-check.cjs"],
   "include": [
     "types/**/*.d.ts",
     "src/**/*.cjs",

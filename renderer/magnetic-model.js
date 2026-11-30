@@ -55,6 +55,7 @@
     const i=points.findIndex(p=>p.height>height),a=points[i-1],b=points[i];
     return a.pull+(b.pull-a.pull)*(height-a.height)/(b.height-a.height);
   }
+  /** @param {number|null} [massG] @param {number|null} [rideHeightChange] */
   function calculate(input,massG=null,rideHeightChange=null){
     let c;try{c=clean(input);}catch(e){return {error:e.message};}
     const values=readings(c.magneticReadings),points=curve(c.magneticCurve),count=values.length;
@@ -63,8 +64,8 @@
     const rawWornHeight=c.magneticWearMode==='axle'?(height!==null&&rideHeightChange!==null?height+rideHeightChange:null):P.number(c.magneticWornClearance,1000,true);
     const wornContact=rawWornHeight!==null&&rawWornHeight<0,wornHeight=wornContact?null:rawWornHeight;
     const estimate=interpolate(points,height),wornEstimate=interpolate(points,wornHeight);
-    const hasMass=Number.isFinite(massG)&&massG>0;
-    return {error:'',count,mean,min,max,range:count?max-min:null,forceN:mean===null?null:mean*GF_TO_N,
+    const hasMass=massG!==null&&Number.isFinite(massG)&&massG>0;
+    return {error:'',count,mean,min,max,range:max!==null&&min!==null?max-min:null,forceN:mean===null?null:mean*GF_TO_N,
       loadPercent:mean!==null&&hasMass?mean/massG*100:null,supportN:mean!==null&&hasMass?(massG+mean)*GF_TO_N:null,
       supportGf:mean!==null&&hasMass?massG+mean:null,massG:hasMass?massG:null,height,wornHeight,wornContact,estimate,wornEstimate,
       estimateChange:estimate!==null&&wornEstimate!==null?wornEstimate-estimate:null,

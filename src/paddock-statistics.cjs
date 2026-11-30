@@ -13,7 +13,7 @@
   function summaries(session){const safe=!requiresCorrection(session);return session.state==='active'?session.participants.map(p=>({participantId:p.id,carId:p.carId,included:safe&&p.kind==='physical'&&!!p.carId,statistics:statistics(session,p,safe)})):[];}
   function aggregate(records,carId){
     const rows=records.flatMap(r=>summaries(r.payload).filter(s=>s.carId===carId&&s.included).map(s=>s.statistics));
-    const result={sessions:rows.length,validLaps:0,recordEligibleLaps:0,bestLapMs:null,averageLapMs:null,measuredTimeMs:0,distanceM:0,distanceComplete:true,wins:0};
+    const result={sessions:rows.length,validLaps:0,recordEligibleLaps:0,bestLapMs:/** @type {number|null} */ (null),averageLapMs:/** @type {number|null} */ (null),measuredTimeMs:0,distanceM:0,distanceComplete:true,wins:0};
     for(const s of rows){for(const k of ['validLaps','recordEligibleLaps','measuredTimeMs','distanceM','wins'])result[k]+=s[k];if(s.bestLapMs!==null)result.bestLapMs=result.bestLapMs===null?s.bestLapMs:Math.min(result.bestLapMs,s.bestLapMs);result.distanceComplete&&=s.distanceComplete;}
     result.averageLapMs=result.validLaps?result.measuredTimeMs/result.validLaps:null;return result;
   }

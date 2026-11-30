@@ -80,9 +80,20 @@
     Routes.list(out.adviceRouteSkipped);Routes.list(out.adviceUnavailable);
     return out; // Incomplete measurement tables are retained; only their calculation is withheld.
   }
+  /** @typedef {{name:string,mass:number,x:number,y:number,z:number,dims:number[],point:boolean}} Component */
+  /** @typedef {{mass:number,x:number,y:number,z:number,yaw:number,roll:number,approximation:string,complete?:boolean}} MassProps */
+  /** @typedef {{angle:number,pull:number}} YawPoint */
+  /** @typedef {{title:string,why:string,action:string,trade:string,test:string,area:string}} Suggestion */
+  /** @typedef {{label:string,value:number|null|undefined,unit:string,digits?:number}} Metric */
+  /** @typedef {{key:string,title:string,field:string,status:string,error?:string,metrics?:Metric[],tyrePlan?:ReturnType<typeof W.calculate>['tyrePlan'],headers?:ReturnType<typeof W.calculate>['headers'],rows?:ReturnType<typeof W.calculate>['rows'],notes?:ReturnType<typeof W.calculate>['notes'],limits?:string}} Coverage */
+  /** @typedef {{error:string,issues:string[],evidence:[string,string,number,string][],suggestions:Suggestion[],missing:string[],properties:MassProps|null,support:{distance:number,angle:number}|null,yaw:{points:YawPoint[],value:number|null,angle:number|null,retention:number|null,eligible:boolean}|null,comparison:{label:string,a:number|null,b:number|null,unit:string}[],proposalNotes:string[],coverage:Coverage[],guidance:Record<string,{field:string,title:string,why:string}[]>,inputState?:{area:string,field:string,label:string,status:string,error:string}[],inputSummary?:string,usingSetup?:boolean}} Analysis */
+  /** @param {Record<string,string>} c @param {string} k @returns {number|null} */
   const n=(c,k)=>c[k]===''?null:Number(c[k]);
+  /** @param {string} raw @returns {Component[]|null} */
   function components(raw){if(!raw.trim())return null;const rows=raw.trim().split(/\r?\n/).filter(s=>s.trim());if(rows.length>40)throw Error('Use up to 40 components.');return rows.map((line,i)=>{const a=line.split('|').map(s=>s.trim());if(![5,8].includes(a.length)||!a[0]||a[0].length>100)throw Error(`Component row ${i+1}: use name | mass | x | y | z, optionally followed by length | width | height.`);const mass=numeric(a[1],0.000001,100000),x=numeric(a[2],-1000,1000),y=numeric(a[3],-1000,1000),z=numeric(a[4],0,1000),dims=a.length===8?a.slice(5).map(v=>numeric(v,0,1000)):[0,0,0];return {name:a[0],mass,x,y,z,dims,point:a.length===5};});}
-  function massProperties(rows){if(!rows?.length)return null;const mass=rows.reduce((s,r)=>s+r.mass,0);const cg=Object.fromEntries(['x','y','z'].map(k=>[k,rows.reduce((s,r)=>s+r.mass*r[k],0)/mass]));let yaw=0,roll=0;for(const r of rows){const [l,w,h]=r.dims;yaw+=r.mass*((r.x-cg.x)**2+(r.y-cg.y)**2+(l*l+w*w)/12);roll+=r.mass*((r.y-cg.y)**2+(r.z-cg.z)**2+(w*w+h*h)/12);}return {mass,...cg,yaw,roll,approximation:rows.some(r=>r.point)?'Includes point-mass approximations; component self-inertia omitted where dimensions are absent.':'Uniform-box component approximation; body shells are not solid uniform boxes.'};}
+  /** @param {Component[]|null|undefined} rows @returns {MassProps|null} */
+  function massProperties(rows){if(!rows?.length)return null;const mass=rows.reduce((s,r)=>s+r.mass,0);const cg=/* built from exactly x, y, z */ /** @type {{x:number,y:number,z:number}} */(Object.fromEntries(['x','y','z'].map(k=>[k,rows.reduce((s,r)=>s+r.mass*r[k],0)/mass])));let yaw=0,roll=0;for(const r of rows){const [l,w,h]=r.dims;yaw+=r.mass*((r.x-cg.x)**2+(r.y-cg.y)**2+(l*l+w*w)/12);roll+=r.mass*((r.y-cg.y)**2+(r.z-cg.z)**2+(w*w+h*h)/12);}return {mass,...cg,yaw,roll,approximation:rows.some(r=>r.point)?'Includes point-mass approximations; component self-inertia omitted where dimensions are absent.':'Uniform-box component approximation; body shells are not solid uniform boxes.'};}
+  /** @param {string} raw @returns {YawPoint[]} */
   function yawPoints(raw){if(!raw.trim())return [];const rows=raw.trim().split(/\r?\n/).filter(s=>s.trim());if(rows.length>50)throw Error('Use up to 50 angle measurements.');const points=rows.map((line,i)=>{const a=line.trim().split(/[,;\s]+/);if(a.length!==2)throw Error(`Angle row ${i+1}: use angle degrees, pull gf.`);return {angle:numeric(a[0],-90,90),pull:numeric(a[1],0,100000)};}).sort((a,b)=>a.angle-b.angle);if(points.some((p,i)=>i&&p.angle===points[i-1].angle))throw Error('Use one mean reading per angle.');return points;}
   function interpolate(points,angle){if(angle===null||!points.length||angle<points[0].angle||angle>points.at(-1).angle)return null;const exact=points.find(p=>p.angle===angle);if(exact)return exact.pull;const i=points.findIndex(p=>p.angle>angle),a=points[i-1],b=points[i];return a.pull+(b.pull-a.pull)*(angle-a.angle)/(b.angle-a.angle);}
   function support(chassis,height){if(!chassis.baseline||chassis.mode!=='tripod'||!chassis.span||!chassis.track||height===null)return null;
@@ -91,6 +102,7 @@
     return {distance,angle:Math.atan2(distance,height)*180/Math.PI}; // Geometric distance only, not dynamic rollover acceleration.
   }
   function analyze(input={}){
+    /** @type {Analysis} */
     const r={error:'',issues:[],evidence:[],suggestions:[],missing:[],properties:null,support:null,yaw:null,comparison:[],proposalNotes:[],coverage:[],guidance:{}};let c;
     c=defaults();for(const k of Object.keys(fields)){try{c[k]=clean({[k]:input[k]})[k];}catch(e){r.issues.push(e.message+' Clear it to skip this measurement.');}}
     const use=c.adviceUseSetup==='yes',base=use?input:{},telemetry=T.calculate(base),motor=telemetry.motor,chassis=H.calculate(base),mass=telemetry.massG;
@@ -108,7 +120,7 @@
       consistent:['Optimize repeatability and incidents','A best lap does not describe a whole race.','Compare representative pace, lap spread, recorded incidents and recovery loss. Keep driver, lane and preparation comparable.','A faster clean lap can be outweighed by incidents; slow laps do not identify the cause.','Use repeated A–B–A runs and record every incident separately.'],
       unknown:['Choose a goal, or explore what you know','No measurements are needed to start.','Choose a behaviour above, or open a calculation area to inspect your setup. Every question can be skipped.','More data permits more specific comparisons; it does not automatically establish a cause.','Change one thing at a time and keep a baseline.']
     }[c.adviceSymptom];add(...symptom,({slow:'drive',brake:'control',fade:'control',consistent:'race',hop:'tyres'})[c.adviceSymptom]||'handling');
-    const behaviour=r.suggestions.at(-1);
+    const behaviour=/** @type {Suggestion} */(r.suggestions.at(-1)); // add() just pushed the symptom suggestion
     if(c.adviceSymptom==='tip'&&c.adviceBody==='high')behaviour.why+=' You report high-mounted body weight; this supports investigating mass height but does not measure whole-car CG.';
     if(['slide','snap'].includes(c.adviceSymptom)&&c.advicePower==='coast')behaviour.action='Because you report coasting, first confirm that electrical braking is off. Compare lower entry speed, tyre preparation and mechanical freedom; an RPM upgrade does not address this observation.';
     if(c.adviceSymptom==='slide'&&c.advicePower==='power')behaviour.action='For sliding under power, compare gentler throttle delivery before changing parts. Check tyres and explore the wheel-torque trade-off of gearing within the same motor class.';
@@ -130,7 +142,7 @@
       if(['touching','interference'].includes(fit.state))r.suggestions.unshift({title:'Resolve gear clearance',why:fit.state==='touching'?'The gear reaches the tyre contact plane.':'The gear protrudes below the tyre contact plane.',action:'Verify fitted tyre and gear outside diameters, then choose compatible parts that clear the track.',trade:'Changing tyres or gears also changes gearing, ride height and possibly magnetic pull.',test:'Check clearance before testing at speed.',area:'tyres'});
     }
     let height=n(c,'adviceHeight');if(height!==null){r.evidence.push([c.adviceHeightBasis==='measured'?'Reported measured':c.adviceHeightBasis==='estimated'?'Estimated':'Unverified','Whole-car CG height',height,'mm']);if(c.adviceHeightBasis==='unknown')r.missing.push('Document how CG height was obtained; body roof height is not CG height.');}
-    try{const rows=components(c.adviceComponents);if(rows){r.properties=massProperties(rows);r.properties.complete=c.adviceInventory==='complete';r.evidence.push(['Component model',c.adviceInventory==='complete'?'Inventory mass':'Partial inventory mass',r.properties.mass,'g']);if(c.adviceInventory!=='complete')r.missing.push('Complete the component inventory before interpreting it as the whole car.');else if(mass!==null&&Math.abs(r.properties.mass-mass)>0.01){r.issues.push('Component total differs from entered running mass by more than 0.01 g. Reconcile missing or duplicated parts; this check is not measurement uncertainty.');r.properties.complete=false;}if(height===null&&r.properties.complete)height=r.properties.z;}}catch(e){r.issues.push(e.message);}
+    try{const rows=components(c.adviceComponents);if(rows){r.properties=/** @type {MassProps} */(massProperties(rows)); /* not null: components() never returns an empty list */r.properties.complete=c.adviceInventory==='complete';r.evidence.push(['Component model',c.adviceInventory==='complete'?'Inventory mass':'Partial inventory mass',r.properties.mass,'g']);if(c.adviceInventory!=='complete')r.missing.push('Complete the component inventory before interpreting it as the whole car.');else if(mass!==null&&Math.abs(r.properties.mass-mass)>0.01){r.issues.push('Component total differs from entered running mass by more than 0.01 g. Reconcile missing or duplicated parts; this check is not measurement uncertainty.');r.properties.complete=false;}if(height===null&&r.properties.complete)height=r.properties.z;}}catch(e){r.issues.push(e.message);}
     const massMismatch=mass!==null&&chassis.baseline&&Math.abs(chassis.baseline.mass-mass)>0.01;
     if(massMismatch)r.issues.push('Support readings and running mass differ by more than 0.01 g. Reconcile the configuration before combining CG height and support geometry.');
     if(use&&!chassis.error&&!massMismatch&&height!==null)r.support=support(chassis,height);
@@ -143,13 +155,15 @@
       const part=n(c,'advicePartMass'),old=n(c,'adviceOldZ'),next=n(c,'adviceNewZ');
       if(!use||mass===null||height===null||part===null||next===null||(c.adviceProposal==='lower'&&old===null))r.proposalNotes.push('Optional inputs for this comparison: include running mass, CG height (or complete inventory), ballast mass and height(s).');
       else if(c.adviceProposal==='add'&&!Fit.additionFits(part,mass))r.proposalNotes.push('This addition exceeds the current car mass. Explore moving existing ballast or a smaller addition.');
-      else if(c.adviceProposal==='lower'&&(part>mass||part*old>mass*height+1e-8||(part===mass&&Math.abs(old-height)>1e-8)))r.issues.push('Existing ballast is inconsistent with total mass or the baseline vertical mass moment. Check its mass and height.');
-      else {const added=c.adviceProposal==='add',newMass=mass+(added?part:0),newHeight=(mass*height+part*(added?next:next-old))/newMass;row('Running mass',mass,newMass,'g');row('Model CG height',height,newHeight,'mm');const bound=n(c,'adviceHeightBound');if(bound!==null){if(bound>height||(!added&&mass*(height-bound)<part*old))r.issues.push('CG height bound is inconsistent with the track plane or known ballast moment; bounds are withheld.');else{row('CG lower bound',height-bound,newHeight-mass/newMass*bound,'mm');row('CG upper bound',height+bound,newHeight+mass/newMass*bound,'mm');}}}
+      else if(c.adviceProposal==='lower'&&(part>mass||part*/** @type {number} */(old)>mass*height+1e-8||(part===mass&&Math.abs(/** @type {number} */(old)-height)>1e-8)))r.issues.push('Existing ballast is inconsistent with total mass or the baseline vertical mass moment. Check its mass and height.');
+      // 'lower' only gets here when old!==null (checked above), and old is read only when !added.
+      else {const added=c.adviceProposal==='add',newMass=mass+(added?part:0),newHeight=(mass*height+part*(added?next:next-/** @type {number} */(old)))/newMass;row('Running mass',mass,newMass,'g');row('Model CG height',height,newHeight,'mm');const bound=n(c,'adviceHeightBound');if(bound!==null){if(bound>height||(!added&&mass*(height-bound)<part*/** @type {number} */(old)))r.issues.push('CG height bound is inconsistent with the track plane or known ballast moment; bounds are withheld.');else{row('CG lower bound',height-bound,newHeight-mass/newMass*bound,'mm');row('CG upper bound',height+bound,newHeight+mass/newMass*bound,'mm');}}}
       r.proposalNotes.push('Vertical move assumes the same horizontal position. Added ballast changes horizontal CG and support loads too: use the chassis ballast planner for its placement. CG bounds hold every other input exact; they are not confidence intervals. No tipping speed or lap gain is predicted.');
     }else if(c.adviceProposal==='gear'){
       const gear=n(c,'adviceGear');if(base.gearStages?.trim())r.proposalNotes.push('Compound stages are present. Use Compound gears & geometry to edit the actual stages; a single-gear comparison is withheld.');
       else if(!use||motor.ratio===null||gear===null)r.proposalNotes.push('Include the existing pinion/driven gear and an optional proposed driven gear to compare ratios. Tyre diameter and RPM enable rollout and speed.');
-      else{const b=P.calculate({...base,gear:String(gear)});row('Gear ratio',motor.ratio,b.ratio,':1');row('Rollout',motor.rollout,b.rollout,'mm / rev');row('No-load speed',motor.speedKmh,b.speedKmh,'km/h');row('Ideal wheel torque multiplier',1,b.ratio/motor.ratio,'× baseline');}
+      // Same pinion as the baseline (motor.ratio!==null) and gear is a whole number 1–999999, so b.ratio is not null.
+      else{const b=P.calculate({...base,gear:String(gear)});row('Gear ratio',motor.ratio,b.ratio,':1');row('Rollout',motor.rollout,b.rollout,'mm / rev');row('No-load speed',motor.speedKmh,b.speedKmh,'km/h');row('Ideal wheel torque multiplier',1,/** @type {number} */(b.ratio)/motor.ratio,'× baseline');}
       r.proposalNotes.push('Same motor torque and efficiency for the torque multiplier, not necessarily the same torque at the same road speed. Check actual gear fit and clearance. More wheel torque can worsen exit sliding; no lap gain is inferred.');
     }else if(c.adviceProposal==='motor'){
       const candidate=n(c,'adviceCandidatePull'),m=M.calculate(base,mass);
@@ -161,7 +175,7 @@
     }
     if(height!==null&&c.adviceHeightBasis==='unknown'&&c.adviceHeight!=='')r.proposalNotes.push('CG height is unverified: numerical comparisons are conditional on that entered value.');
     if(c.adviceRules.trim())r.proposalNotes.push('Your recorded limits: '+c.adviceRules+'. These notes are not automatically interpreted as a compliance check; use Class limits for explicit numeric limits.');
-    r.coverage=Object.entries(W.tools).map(([key,t])=>{const result=use?W.calculate(base,key):null,metrics=(result?.metrics||[]).filter(m=>Number.isFinite(m.value));return {key,title:t.title,field:t.keys[0],status:!use?'Not included':result.error?'Check inputs':metrics.length||result.rows?.length?'Results available — review assumptions':'Optional measurements missing',error:result?.error||'',metrics,tyrePlan:result?.tyrePlan,headers:result?.headers||[],rows:result?.rows||[],notes:result?.notes||[],limits:t.limits};});
+    r.coverage=Object.entries(W.tools).map(([key,t])=>{const result=use?W.calculate(base,key):null,metrics=(result?.metrics||[]).filter(m=>Number.isFinite(m.value));return {key,title:t.title,field:t.keys[0],status:!result?'Not included':result.error?'Check inputs':metrics.length||result.rows?.length?'Results available — review assumptions':'Optional measurements missing',error:result?.error||'',metrics,tyrePlan:result?.tyrePlan,headers:result?.headers||[],rows:result?.rows||[],notes:result?.notes||[],limits:t.limits};});
     const metric=(label,value,unit='')=>({label,value,unit,digits:2});
     const core=(key,title,field,metrics,limits)=>({key,title,field,metrics:metrics.filter(m=>Number.isFinite(m.value)),limits,status:!use?'Not included':metrics.some(m=>Number.isFinite(m.value))?'Results available — review assumptions':'Optional measurements missing'});
     r.coverage.unshift(
@@ -170,11 +184,12 @@
       core('stockTyres','Your fitted tyre & gear clearance','rearDiameter',[metric('Fitted rear tyre diameter',motor.rearDiameter,'mm'),metric('Static gear clearance',telemetry.clearance,'mm')],'Gear clearance = (fitted tyre diameter − driven gear outside diameter) / 2. Check actual clearances over rails and joints; other components may sit lower.'),
       {key:'chassis',title:'Support geometry & ballast',field:'chassisGuideSpan',status:!use?'Not included':chassis.error?'Check inputs':chassis.baseline?'Support readings available':chassis.geometry?'Geometry only':'Optional measurements missing'},
       {key:'magnetic',title:'Magnetic pull & height sensitivity',field:'magneticReadings',status:use&&base.magneticReadings?'Readings entered — verify method':'Optional measurements missing'});
-    const tyre=r.coverage.find(t=>t.key==='tyres'),shortfall=tyre.metrics.find(m=>m.label==='Tyre diameter below minimum')?.value;
-    if(!tyre.error&&shortfall>0)r.suggestions.unshift({title:'The tyre has reached its usable minimum',why:'The fitted tyre is below your usable diameter requirement.',action:'Use a correctly sized tyre within body clearance and class rules; recalculate rollout after fitting.',trade:'Changing tyre size changes gearing and rear axle height.',test:'Measure the fitted outside diameter and actual gear clearance.',area:'tyres'});
+    // W.tools has a 'tyres' tool and every W.tools entry above carries a metrics array.
+    const tyre=/** @type {Coverage&{metrics:Metric[]}} */(r.coverage.find(t=>t.key==='tyres')),shortfall=tyre.metrics.find(m=>m.label==='Tyre diameter below minimum')?.value;
+    if(!tyre.error&&shortfall!=null&&shortfall>0)r.suggestions.unshift({title:'The tyre has reached its usable minimum',why:'The fitted tyre is below your usable diameter requirement.',action:'Use a correctly sized tyre within body clearance and class rules; recalculate rollout after fitting.',trade:'Changing tyre size changes gearing and rear axle height.',test:'Measure the fitted outside diameter and actual gear clearance.',area:'tyres'});
     const need=(a,field,title,why)=>{(r.guidance[a]??=[]).push({field,title,why});};
     for(const a of ['handling','drive','tyres','control','race','checks'])r.guidance[a]=[];
-    if(shortfall>0)need('tyres','tyreMinimum','Review the usable tyre minimum','The fitted tyre has no wear allowance left against this limit.');
+    if(shortfall!=null&&shortfall>0)need('tyres','tyreMinimum','Review the usable tyre minimum','The fitted tyre has no wear allowance left against this limit.');
     if(c.advicePower==='unknown'&&['slide','snap','guide','brake'].includes(c.adviceSymptom))need('handling','advicePower','Tell us what the throttle is doing','A simple observation separates power-related checks from coasting or braking checks; no measurement needed.');
     if(c.adviceDirection==='unknown')need('handling','adviceDirection','One corner, one direction, or everywhere?','This selects local track checks or left/right tyre and balance checks.');
     if(c.adviceBody==='unknown'&&c.adviceSymptom==='tip')need('handling','adviceBody','Describe where the body carries its weight','“Mostly high” adds a reason to investigate mass height; no specialist measurement needed.');
@@ -189,13 +204,14 @@
     if(Fit.diameter(P.positive(base.tyreLeft,1000))===null||Fit.diameter(P.positive(base.tyreRight,1000))===null)need('tyres',Fit.diameter(P.positive(base.tyreLeft,1000))===null?'tyreLeft':'tyreRight','Left & right fitted tyre diameters','Checks mismatch and circumference difference; tyre brand notes cannot supply this.');
     // Read actual records, never examples. Validate each series independently so
     // an unfinished input in one tool does not hide usable evidence in another.
-    r.inputState=[];
+    /** @type {NonNullable<Analysis['inputState']>} */
+    const inputState=r.inputState=[];
     const records=(area,key,label,min=1)=>{
       let rows=[],error='';try{rows=W.data(W.clean(base,[key]),key);}catch(e){error=e.message;}
       const entered=!!base[key]?.trim();
-      r.inputState.push({area,field:key,label,status:!use?'Workbench data excluded':error?'Entered — needs correction':!entered?'Not entered':rows.length<min?`${rows.length} recorded; ${min} needed for this calculation`:`${rows.length} recorded`,error});
+      const state={area,field:key,label,status:!use?'Workbench data excluded':error?'Entered — needs correction':!entered?'Not entered':rows.length<min?`${rows.length} recorded; ${min} needed for this calculation`:`${rows.length} recorded`,error};inputState.push(state);
       if(use&&error)need(area,key,'Review '+label.toLowerCase(),error);
-      return {rows,error,entered};
+      return {rows,error,entered,state};
     };
     records('tyres','tyreSamples','Measurements around one tyre',2);
     records('drive','motorBenchRows','Motor bench tests');
@@ -204,12 +220,12 @@
     records('handling','balanceChanges','Planned mass changes');
     const history=records('tyres','tyreHistory','Wear history',2);
     if(!history.error&&history.rows.some(row=>Fit.diameter(row[1])===null)){
-      r.inputState.find(s=>s.field==='tyreHistory').status='Entered — diameter outside supported range';
+      history.state.status='Entered — diameter outside supported range';
       need('tyres','tyreHistory','Review wear-history diameters','Use fitted outside diameters in mm for this 1:32 setup. These rows cannot supply a wear rate.');
     }else if(!history.error&&history.rows.length<2)need('tyres','tyreHistory',history.entered?'Add a second wear-history measurement':'Optional: tyre measurements over recorded laps',history.entered?'Your first measurement is recorded. Add a later cumulative lap count and diameter from the same tyre set to calculate wear rate.':'Current tyre size and left/right readings are separate from wear history. Record at least two diameters at different cumulative lap counts to calculate wear rate. The examples below the field are not data.');
     else if(!history.error&&tyre.metrics.some(m=>m.label==='Observed wear')){
-      const wear=tyre.metrics.find(m=>m.label==='Observed wear').value;
-      if(wear===0)r.inputState.find(s=>s.field==='tyreHistory').status+=' — no diameter decrease measured; a finite wear-life estimate is unavailable';
+      const wear=/** @type {Metric} */(tyre.metrics.find(m=>m.label==='Observed wear')).value; // .some() above found it
+      if(wear===0)history.state.status+=' — no diameter decrease measured; a finite wear-life estimate is unavailable';
       if(tyre.tyrePlan?.invalidGap||tyre.tyrePlan?.invalidTarget)need('tyres','tyreRequiredGap','Review your optional gear-gap requirement','The existing target cannot be used for this tyre plan. Correct or clear the target; current gear clearance is calculated separately.');
       else if(!tyre.tyrePlan?.missingGear&&(tyre.tyrePlan?.limit==null||tyre.tyrePlan?.invalidMinimum))need('tyres','tyreMinimum','Optional: usable minimum tyre diameter','Your wear history is already included. Add a usable minimum to calculate remaining diameter; remaining laps also require a positive measured wear rate.');
     }

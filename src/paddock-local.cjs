@@ -179,7 +179,7 @@ class LocalHistoryClient{
    const e=Error(typeof result?.error==='string'?result.error.slice(0,500):'Paddock request failed ('+response.status+').');e.httpStatus=response.status;e.apiCode=result?.code;
    // Paddock rotates the credential on every restart: rediscover instead of failing.
    if(response.status===401||e.apiCode==='INSTANCE_CHANGED')e.rediscover=true;
-   if(['SNAPSHOT_CHANGED','RESULT_CHANGED','SESSION_WITHDRAWN'].includes(e.apiCode))e.retry=true;
+   if(e.apiCode&&['SNAPSHOT_CHANGED','RESULT_CHANGED','SESSION_WITHDRAWN'].includes(e.apiCode))e.retry=true;
    if(e.apiCode==='LOCAL_UNAVAILABLE'||e.apiCode==='HOST_CLOSING')e.message='Paddock is busy (replacing its collection or closing). Try again in a moment.';
    throw e;
   }

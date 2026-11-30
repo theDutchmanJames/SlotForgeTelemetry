@@ -38,6 +38,6 @@ function registerUpdates(profile,{current,homepage,fetch,downloads,edition,autom
    throw Error('Unknown update action.');
   }catch(e){return {error:String(e.message).slice(0,500),code:e.code};}
  });
- return {updates,dispose(){clearTimeout(timer);updates.stop();ipcMain.removeHandler('update:action');}};
+ return {updates,dispose(){if(timer)clearTimeout(timer);updates.stop();ipcMain.removeHandler('update:action');}};
 }
 module.exports={registerUpdates};

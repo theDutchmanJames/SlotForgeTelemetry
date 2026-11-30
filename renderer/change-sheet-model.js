@@ -16,11 +16,12 @@
  // Results of one pair, plus pull per kg: how hard the car accelerates its own weight.
  function rows(base,other){
   const list=CM.compare(base,other,'neutral');
-  const f=list.find(r=>r.key==='forceN'),m=list.find(r=>r.key==='massG');
+  // compare() always returns a row for every entry of its fixed metrics table, forceN and massG included.
+  const f=/** @type {typeof list[number]} */(list.find(r=>r.key==='forceN')),m=/** @type {typeof list[number]} */(list.find(r=>r.key==='massG'));
   const pa=f?.a!==null&&m?.a>0?f.a/m.a*1000:null,pb=f?.b!==null&&m?.b>0?f.b/m.b*1000:null,supported=pa!==null&&pb!==null,basis=!!f?.sameBasis;
   const delta=supported&&basis?pb-pa:null;
   list.splice(list.indexOf(f)+1,0,{key:'pullPerKg',label:'Pull per kg',unit:'N/kg',deltaUnit:'N/kg',digits:1,a:pa,b:pb,delta,percent:delta!==null&&pa?delta/pa*100:null,sameBasis:!supported||basis,tone:'neutral'});
-  return list.map(r=>{const dir=BETTER[r.key]||0,moved=r.delta!==null&&Math.abs(r.delta)>1e-9;return {...r,moved,tone:moved&&dir?(r.delta*dir>0?'good':'bad'):'neutral'};});
+  return list.map(r=>{const dir=BETTER[r.key]||0,d=r.delta,moved=d!==null&&Math.abs(d)>1e-9;return {...r,moved,tone:moved&&dir?(d*dir>0?'good':'bad'):'neutral'};});
  }
  // The whole sheet: base, then each other setup.
  function sheet(base,others){
