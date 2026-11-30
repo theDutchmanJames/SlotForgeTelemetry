@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.1 — 30 November 2026 · TypeScript, fixes and a safer start from source
 
 ### Fixes: things done while Telemetry is still busy
 
