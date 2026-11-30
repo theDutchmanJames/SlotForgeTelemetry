@@ -3,9 +3,9 @@
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'trackday-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
- require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false});
- const paddock=require('../src/paddock-ipc.cjs').registerPaddock(profile);
- const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../src/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
+ const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);
+ const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
  win.webContents.on('console-message',e=>{if(e.level==='error'){errors.push(e.message);console.error(e.message);}});
  const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,160)),click=async s=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
  const type=(sel,value)=>run(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);

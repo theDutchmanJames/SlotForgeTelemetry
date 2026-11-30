@@ -4,10 +4,10 @@ const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'paddock-local-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
 const {createHost,read}=require('./support/shared-history-host.cjs'),{publishDescriptor}=require('./support/local-descriptor.cjs');
 app.whenReady().then(async()=>{
- require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false});
+ require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
  const host=await createHost(),folder=path.join(profile,'discovery');publishDescriptor(folder,host.descriptor());
- const paddock=require('../src/paddock-ipc.cjs').registerPaddock(profile,{localFolder:folder});
- const win=new BrowserWindow({show:false,width:1280,height:1100,webPreferences:{preload:path.join(__dirname,'../src/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile,{localFolder:folder});
+ const win=new BrowserWindow({show:false,width:1280,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
  win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
  const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,80)),route=async h=>{await run(`location.hash=${JSON.stringify(h)};void 0`);await pause();};
  const wait=async s=>{for(let i=0;i<150;i++){if(await run(s))return;await pause();}throw Error('Timed out: '+s+' · message: '+await run("document.querySelector('#paddock-local-message')?.textContent"));};

@@ -1,7 +1,9 @@
-'use strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
 // Plain files for the setup library, the active setup and the workbench draft, in Telemetry's profile.
 // The renderer keeps all library rules; this only stores text, atomically, so it can be backed up and copied.
-const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+
 const FILES={library:'setups-library-v1.json',active:'setups-active-v1.txt',workspace:'workbench-draft-v1.json',runnotes:'run-notes-v1.json'};
 const MAX_BYTES=4*1024*1024;
 // Windows: antivirus or the search indexer can hold a file for a moment (EPERM, EBUSY, EACCES). Try the rename again
@@ -23,15 +25,19 @@ function atomicWrite(file,text){
 // untouched. Remove those leftovers at start, in the profile and its direct folders (backups, car photos).
 const TEMP=/\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/;
 function sweepTemps(dir){
- let removed=0;const visit=(folder,depth)=>{let list=[];try{list=fs.readdirSync(folder,{withFileTypes:true});}catch{return;}
+ let removed=0;const visit=(folder,depth)=>{let list:fs.Dirent[]=[];try{list=fs.readdirSync(folder,{withFileTypes:true});}catch{return;}
   for(const e of list){const p=path.join(folder,e.name);if(e.isDirectory()){if(depth<1)visit(p,depth+1);}else if(e.isFile()&&TEMP.test(e.name))try{fs.unlinkSync(p);removed++;}catch{/* Held by something else: next start. */}}};
  visit(dir,0);return removed;
 }
 class DataFiles{
+ declare profile:string;
  constructor(profile){this.profile=profile;}
  file(key){if(!Object.hasOwn(FILES,key))throw Error('Unknown data file.');return path.join(this.profile,FILES[key]);}
  get(key){const file=this.file(key);try{if(fs.statSync(file).size>MAX_BYTES)throw Error('Data file too large.');return fs.readFileSync(file,'utf8');}catch(e){if(e.code==='ENOENT')return null;throw e;}}
  set(key,text){if(typeof text!=='string'||Buffer.byteLength(text)>MAX_BYTES)throw Error('Could not save: the data exceeds 4 MiB.');try{atomicWrite(this.file(key),text);}catch(e){throw Error('Could not save to this computer. Nothing was changed. '+e.message);}return true;}
  remove(key){fs.rmSync(this.file(key),{force:true});return true;}
 }
-module.exports={DataFiles,FILES,atomicWrite,writeTemp,renameRetry,sweepTemps,retry,MAX_BYTES};
+// A restore writes its files through io.writeTemp, so a test can make one write fail (an ES module's exports cannot be
+// replaced from outside).
+const io={writeTemp};
+export { DataFiles, FILES, atomicWrite, writeTemp, renameRetry, sweepTemps, retry, io, MAX_BYTES };

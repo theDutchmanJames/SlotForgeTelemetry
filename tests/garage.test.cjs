@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {GarageStore}=require('../src/garage-store.cjs'),{LocalHistoryClient}=require('../src/paddock-local.cjs'),{createHost}=require('./support/shared-history-host.cjs');
+const {GarageStore}=require('../src/garage-store.ts'),{LocalHistoryClient}=require('../src/paddock-local.ts'),{createHost}=require('./support/shared-history-host.cjs');
 const temp=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-garage-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
 test('local cars and tracks: create, edit, unique names, lanes, persistence',t=>{
  const dir=temp(t),file=path.join(dir,'garage.json'),g=new GarageStore(file);

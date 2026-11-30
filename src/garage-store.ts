@@ -1,7 +1,9 @@
-'use strict';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { atomicWrite } from './data-files.ts';
 // Telemetry's own garage: cars that are not in Paddock, and tracks with their lanes.
 // Paddock remains the owner of its cars; those are cached separately by paddock-local.cjs.
-const fs=require('node:fs'),crypto=require('node:crypto'),{atomicWrite}=require('./data-files.cjs');
+
 const ID=/^[A-Za-z0-9_-]{1,100}$/,MAX_CARS=500,MAX_TRACKS=200,MAX_BYTES=4*1024*1024;
 function check(ok,message){if(!ok)throw Error(message);}
 function text(v,name,max,required=true){check(typeof v==='string'&&v.length<=max,`${name} must be text of at most ${max} characters.`);const s=v.trim();check(!required||s,`Enter a ${name.toLowerCase()}.`);return s;}
@@ -26,7 +28,12 @@ function validate(data){
  }
  return data;
 }
+// The stored garage file (garage-v1.json), as validate() leaves it.
+interface GarageCar {id:string;createdAt:string;updatedAt:string;name:string;maker:string;raceClass:string;notes:string}
+interface GarageTrack {id:string;createdAt:string;updatedAt:string;name:string;lanes:{lane:number;lengthM:number|null}[];notes:string}
+interface GarageData {version:1;cars:GarageCar[];tracks:GarageTrack[]}
 class GarageStore{
+ declare file:string;declare data:GarageData;declare error:string;
  constructor(file){this.file=file;this.data={version:1,cars:[],tracks:[]};this.error='';
   try{if(fs.existsSync(file)){check(fs.statSync(file).size<=MAX_BYTES,'Garage file too large.');this.data=validate(JSON.parse(fs.readFileSync(file,'utf8')));}}
   catch{this.error='The garage file could not be read. It is kept untouched; export it before choosing Reset garage.';}
@@ -51,4 +58,4 @@ class GarageStore{
   this.data=next;
  }
 }
-module.exports={GarageStore,validate,car,track};
+export { GarageStore, validate, car, track };

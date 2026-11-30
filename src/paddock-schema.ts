@@ -48,7 +48,7 @@ collection.properties.catalogueRevision=integer();
 collection.properties.nextOffset=nullable(integer());
 const schema={$schema:'https://json-schema.org/draft/2020-12/schema',$id:'https://slotforge.invalid/contracts/timing-v1.schema.json',title:'SlotForge Paddock Timing integration v1',anyOf:[ref('active'),ref('withdrawal')],$defs:{active,withdrawal,configuration,summary,receipt,profile,error,status,collection,catalogueCar}};
 /** @param {any} value @param {any} [definition] A part of the schema (the whole schema when left out). @param {string} [path] */
-function validate(value,definition=schema,path='$'){
+function validate(value: any,definition: any=schema,path: string='$'){
   const fail=message=>{const e=Error((path+': '+message).slice(0,1800));e.apiCode='INVALID_PAYLOAD';e.httpStatus=400;throw e;};
   if(definition.$ref)return validate(value,schema.$defs[definition.$ref.split('/').pop()],path);
   if(definition.anyOf){for(const option of definition.anyOf)try{validate(value,option,path);return;}catch{}return fail('does not match a supported shape');}
@@ -74,4 +74,4 @@ function validate(value,definition=schema,path='$'){
   }
   if((t==='number'||t==='integer')&&(value<(definition.minimum??-Infinity)||value>(definition.maximum??Infinity)))fail('number outside supported range');
 }
-module.exports={schema,validate,fields};
+export { schema, validate, fields };

@@ -2,11 +2,11 @@
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'storage-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
- const paddock=require('../src/paddock-ipc.cjs').registerPaddock(profile);let relaunched=0,answer=1,hold=null;
+ const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);let relaunched=0,answer=1,hold=null;
  // The restore question can be held open, to type while it is shown, and answered with Restore (1) or Cancel (0).
- const storage=require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false,relaunch:()=>{relaunched++;},confirm:async()=>{if(hold)await hold.promise;return answer;}});
+ const storage=require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false,relaunch:()=>{relaunched++;},confirm:async()=>{if(hold)await hold.promise;return answer;}});
  const holdRestore=()=>{let release;hold={promise:new Promise(r=>release=r)};return ()=>{hold=null;release();};};
- const make=preload=>new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{...(preload?{preload:path.join(__dirname,'../src/preload.cjs')}:{}),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}});
+ const make=preload=>new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{...(preload?{preload:path.join(__dirname,'../build/preload.cjs')}:{}),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}});
  const errors=[];let win;
  const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,160)),click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
  const wait=async(s,why=s)=>{for(let i=0;i<100;i++){if(await run(s))return;await pause();}throw Error('Timed out: '+why);};

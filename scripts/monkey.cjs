@@ -56,16 +56,16 @@ const ACT=`(()=>{
 const QUIET="window.alert=()=>{};window.confirm=()=>Math.random()<.5;window.prompt=()=>null;0;";
 app.whenReady().then(async()=>{
  if(FROM){process.stderr.write('[monkey] copying '+FROM+'\n');copyProfile(FROM);}else require('./heavy-profile.cjs').seed(profile);
- const {recover}=require('../src/backups.cjs');recover(profile);
+ const {recover}=require('../src/backups.ts');recover(profile);
  const local=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-monkey-paddock-'));// No Paddock on this computer is ever found.
- require('../src/paddock-discovery.cjs').scan=async()=>[];// Never looks for Paddock on the network either.
- const paddock=require('../src/paddock-ipc.cjs').registerPaddock(profile,{localFolder:local});
+ // Never looks for Paddock on the network either.
+ const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile,{localFolder:local,scan:async()=>[]});
  let restarts=0;const relaunch=()=>{restarts++;note('(Telemetry restarts)');win.loadFile(path.join(__dirname,'../renderer/index.html'));};
- require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false,relaunch});
- const updates=require('../src/update-ipc.cjs').registerUpdates(profile,{current:'0.0.0',homepage:'https://github.com/example/example',fetch:async()=>{throw Error('offline (random-click run)');},automatic:false});
- win=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{preload:path.join(__dirname,'../src/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}});
+ require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false,relaunch});
+ const updates=require('../src/update-ipc.ts').registerUpdates(profile,{current:'0.0.0',homepage:'https://github.com/example/example',fetch:async()=>{throw Error('offline (random-click run)');},automatic:false});
+ win=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}});
  // The app's own link rules (main.cjs); a window for anything but an https link, or leaving the page, is a problem.
- require('../src/links.cjs').guardLinks(win.webContents);
+ require('../src/links.ts').guardLinks(win.webContents);
  win.webContents.on('did-create-window',w=>void problem('window','a window opened: '+w.webContents.getURL()));
  shell.openExternal=async u=>{if(!/^https:\/\//.test(u))void problem('link','asked to open '+u);else note('(opens '+u+' in the browser)');};
  win.webContents.on('will-navigate',(e,url)=>void problem('navigation','tried to leave the app for '+url));

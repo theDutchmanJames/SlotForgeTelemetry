@@ -22,10 +22,10 @@ const ms=v=>Math.round(v*10)/10;
 app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  process.stderr.write('[perf] seeding\n');let t=performance.now();if(!EMPTY)seed();report.main.seedMs=ms(performance.now()-t);
- t=performance.now();const paddock=require('../src/paddock-ipc.cjs').registerPaddock(profile);report.main.registerPaddockMs=ms(performance.now()-t);
- t=performance.now();const storage=require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false});report.main.registerStorageMs=ms(performance.now()-t);
- t=performance.now();const updates=require('../src/update-ipc.cjs').registerUpdates(profile,{current:'0.0.0',homepage:'https://github.com/example/example',fetch:async()=>{throw Error('offline');},automatic:false});report.main.registerUpdatesMs=ms(performance.now()-t);
- const win=new BrowserWindow({show:false,width:1424,height:1035,webPreferences:{preload:path.join(__dirname,'../src/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ t=performance.now();const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);report.main.registerPaddockMs=ms(performance.now()-t);
+ t=performance.now();const storage=require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});report.main.registerStorageMs=ms(performance.now()-t);
+ t=performance.now();const updates=require('../src/update-ipc.ts').registerUpdates(profile,{current:'0.0.0',homepage:'https://github.com/example/example',fetch:async()=>{throw Error('offline');},automatic:false});report.main.registerUpdatesMs=ms(performance.now()-t);
+ const win=new BrowserWindow({show:false,width:1424,height:1035,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
  win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
  const step=s=>process.stderr.write(`[perf ${(performance.now()/1000).toFixed(1)} s] ${s}\n`);
  const run=(s,limit=30000)=>Promise.race([win.webContents.executeJavaScript(s,true),new Promise((_,no)=>setTimeout(()=>no(Error('Timed out after '+limit+' ms: '+s.slice(0,120))),limit))]),pause=(n=150)=>new Promise(r=>setTimeout(r,n));

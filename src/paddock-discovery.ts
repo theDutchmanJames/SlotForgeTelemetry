@@ -1,6 +1,7 @@
-const dgram=require('node:dgram');
-const crypto=require('node:crypto');
-const os=require('node:os');
+import dgram from 'node:dgram';
+import crypto from 'node:crypto';
+import os from 'node:os';
+
 const GROUP='239.255.47.77',PORT=47778;
 const interfaces=()=>[...new Set(Object.values(os.networkInterfaces()).flatMap(list=>list||[]).filter(i=>i.family==='IPv4').map(i=>i.address))];
 function privateIP(ip){const a=ip.split('.').map(Number);return a.length===4&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=255)&&(a[0]===10||a[0]===127||a[0]===192&&a[1]===168||a[0]===172&&a[1]>=16&&a[1]<=31);}
@@ -26,7 +27,7 @@ async function advertise(info){
   }catch(e){try{socket.close();}catch{}throw e;}
 }
 /** @param {{duration?: number, signal?: AbortSignal}} [options] */
-async function scan({duration=1800,signal}={}){
+async function scan({duration=1800,signal}: { duration?: number; signal?: AbortSignal; }={}){
   const socket=dgram.createSocket('udp4'),nonce=crypto.randomBytes(16).toString('hex'),found=new Map();/** @type {NodeJS.Timeout|undefined} */ let timer;/** @type {(() => void)|undefined} */ let abort;
   try{return await new Promise((resolve,reject)=>{
     const finish=()=>resolve([...found.values()].sort((a,b)=>a.name.localeCompare(b.name)));
@@ -40,4 +41,4 @@ async function scan({duration=1800,signal}={}){
     });
   });}finally{clearTimeout(timer);if(abort)signal?.removeEventListener('abort',abort);try{socket.close();}catch{}}
 }
-module.exports={advertise,scan,advertisement,privateIP};
+export { advertise, scan, advertisement, privateIP };

@@ -1,7 +1,7 @@
 // Optional: Telemetry against REAL Paddock code on this computer. Reads Paddock's source only and
 // uses synthetic temporary collections. Set SLOTFORGE_PADDOCK_SOURCE to a Paddock checkout.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {LocalHistoryClient}=require('../src/paddock-local.cjs'),model=require('../renderer/race-model.ts');
+const {LocalHistoryClient}=require('../src/paddock-local.ts'),model=require('../renderer/race-model.ts');
 const source=process.env.SLOTFORGE_PADDOCK_SOURCE;
 test('real Paddock local service: both formats, corrections, withdrawals and a restart',{skip:!source,timeout:60000},async t=>{
  const P=f=>require(path.join(source,f));

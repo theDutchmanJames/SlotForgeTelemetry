@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {DataFiles}=require('../src/data-files.cjs'),{Backups,KEEP}=require('../src/backups.cjs');
+const {DataFiles}=require('../src/data-files.ts'),{Backups,KEEP}=require('../src/backups.ts');
 const Library=require('../renderer/library-model.ts'),Calculator=require('../renderer/calculator-model.ts');
 function profile(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-backup-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}
 // A clock that moves forward one minute per backup, so file names and times stay distinct.
@@ -58,24 +58,23 @@ test('a backup made while one file was unreadable can still be restored',t=>{
 test('a restore writes every file first: a failure while writing changes nothing',t=>{
  const dir=profile(t);seed(dir);const b=new Backups(dir,{now:clock()}),checked=b.readFile(b.write(b.dir,'manual','manual').file);
  fs.writeFileSync(path.join(dir,'setups-active-v1.txt'),'changed-later');
- const df=require('../src/data-files.cjs'),original=df.writeTemp;let n=0;
- // The second file cannot be written (a full disk, say).
- require.cache[require.resolve('../src/data-files.cjs')].exports.writeTemp=(...a)=>{if(++n===2)throw Error('disk full');return original(...a);};
- const fresh=(()=>{delete require.cache[require.resolve('../src/backups.cjs')];return require('../src/backups.cjs');})();
- const b2=new fresh.Backups(dir,{now:clock()});
- try{assert.throws(()=>b2.restore(checked),/Nothing was restored: disk full/);}finally{df.writeTemp=original;delete require.cache[require.resolve('../src/backups.cjs')];}
+ const {io}=require('../src/data-files.ts'),original=io.writeTemp;let n=0;
+ // The second file cannot be written (a full disk, say). A restore writes through io.writeTemp.
+ io.writeTemp=(...a)=>{if(++n===2)throw Error('disk full');return original(...a);};
+ const b2=new Backups(dir,{now:clock()});
+ try{assert.throws(()=>b2.restore(checked),/Nothing was restored: disk full/);}finally{io.writeTemp=original;}
  assert.equal(fs.readFileSync(path.join(dir,'setups-active-v1.txt'),'utf8'),'changed-later','nothing was swapped in');
  assert.deepEqual(fs.readdirSync(dir).filter(f=>f.endsWith('.tmp')),[],'no temporary files are left behind');
 });
 test('a save retries when Windows briefly holds the file, then gives up',t=>{
- const dir=profile(t),{atomicWrite}=require('../src/data-files.cjs'),file=path.join(dir,'x.json'),rename=fs.renameSync;let fails=2;
+ const dir=profile(t),{atomicWrite}=require('../src/data-files.ts'),file=path.join(dir,'x.json'),rename=fs.renameSync;let fails=2;
  fs.renameSync=(a,b)=>{if(fails-->0){const e=Error('busy');e.code='EBUSY';throw e;}return rename(a,b);};
  try{atomicWrite(file,'one');assert.equal(fs.readFileSync(file,'utf8'),'one');fails=99;assert.throws(()=>atomicWrite(file,'two'),/busy/);assert.equal(fs.readFileSync(file,'utf8'),'one');}
  finally{fs.renameSync=rename;}
  assert.deepEqual(fs.readdirSync(dir).filter(f=>f.endsWith('.tmp')),[]);
 });
 test('a restore stopped part-way by a locked file is finished at the next start, never left as a mix',t=>{
- const {recover,finishRestore,JOURNAL}=require('../src/backups.cjs'),{retry}=require('../src/data-files.cjs');
+ const {recover,finishRestore,JOURNAL}=require('../src/backups.ts'),{retry}=require('../src/data-files.ts');
  const dir=profile(t),files=seed(dir),b=new Backups(dir,{now:clock()});const backup=b.readFile(b.write(b.dir,'manual','manual').file);
  files.set('active','');files.set('runnotes','{"version":1,"runs":{"r":{"note":"after the backup"}}}');
  const real=fs.renameSync;let renames=0;retry.ms=0;
@@ -88,7 +87,7 @@ test('a restore stopped part-way by a locked file is finished at the next start,
  assert.deepEqual(fs.readdirSync(dir).filter(n=>n.endsWith('.tmp')),[]);assert.equal(finishRestore(dir),false,'running it again does nothing');
 });
 test('start-up clears leftovers of cut-off saves, ignores a damaged journal and leaves other files alone',t=>{
- const {recover,JOURNAL}=require('../src/backups.cjs'),dir=profile(t);seed(dir);fs.mkdirSync(path.join(dir,'backups'));
+ const {recover,JOURNAL}=require('../src/backups.ts'),dir=profile(t);seed(dir);fs.mkdirSync(path.join(dir,'backups'));
  const left=[path.join(dir,'garage-v1.json.0f8fad5b-d9cb-469f-a165-70867728950e.tmp'),path.join(dir,'backups','auto-x.json.7c9e6679-7425-40de-944b-e07fc1f90ae7.tmp')];
  for(const f of left)fs.writeFileSync(f,'{"half":');fs.writeFileSync(path.join(dir,'notes.tmp'),'mine');fs.writeFileSync(path.join(dir,JOURNAL),'{"version":1,"files":{"../outside.json":"x.tmp","garage-v1.json":"../../evil.tmp"}}');
  recover(dir);for(const f of left)assert.equal(fs.existsSync(f),false);assert.equal(fs.readFileSync(path.join(dir,'notes.tmp'),'utf8'),'mine','only Telemetry\'s own temporary files');
@@ -96,7 +95,7 @@ test('start-up clears leftovers of cut-off saves, ignores a damaged journal and 
  fs.writeFileSync(path.join(dir,JOURNAL),'{"vers');recover(dir);assert.equal(fs.existsSync(path.join(dir,JOURNAL)),false,'a half-written journal (killed before the swap began) is dropped');
 });
 test('a briefly locked file is retried; a file that stays locked fails the save and changes nothing',t=>{
- const {retry,atomicWrite}=require('../src/data-files.cjs'),dir=profile(t),f=new DataFiles(dir);f.set('active','one');
+ const {retry,atomicWrite}=require('../src/data-files.ts'),dir=profile(t),f=new DataFiles(dir);f.set('active','one');
  const real=fs.renameSync;let fail=0;retry.ms=0;fs.renameSync=(...a)=>{if(fail>0){fail--;throw Object.assign(Error('EPERM (test)'),{code:'EPERM'});}return real(...a);};
  try{fail=3;f.set('active','two');assert.equal(f.get('active'),'two');
   fail=99;assert.throws(()=>f.set('active','three'),/Nothing was changed/);assert.equal(f.get('active'),'two');

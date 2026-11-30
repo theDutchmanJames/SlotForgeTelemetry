@@ -1,7 +1,7 @@
 // README pictures: drives the real app in a throwaway profile filled with example data only.
 // Run with `npm run screenshots`; pictures go to docs/screenshots (or the folder given as the first argument).
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {hash,checkCache}=require('../src/paddock-client.cjs'),{summaries}=require('../src/paddock-statistics.cjs');
+const {hash,checkCache}=require('../src/paddock-client.ts'),{summaries}=require('../src/paddock-statistics.ts');
 const target=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('-')&&!a.endsWith('.cjs')&&a!=='.')||path.join(__dirname,'../docs/screenshots'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-screenshots-'));app.setPath('userData',profile);app.disableHardwareAcceleration();
 const WIDTH=1424,HEIGHT=1035;
@@ -25,8 +25,8 @@ const results={version:1,hosts:[{id:'paddock-demo',name:'Home collection',revisi
 checkCache(results);fs.writeFileSync(path.join(profile,'paddock-results-v1.json'),JSON.stringify(results));
 
 app.whenReady().then(async()=>{
- const storage=require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false}),paddock=require('../src/paddock-ipc.cjs').registerPaddock(profile);
- const win=new BrowserWindow({show:false,width:WIDTH,height:HEIGHT,useContentSize:true,webPreferences:{preload:path.join(__dirname,'../src/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const storage=require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false}),paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);
+ const win=new BrowserWindow({show:false,width:WIDTH,height:HEIGHT,useContentSize:true,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
  win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
  const run=s=>win.webContents.executeJavaScript(s,true),pause=(ms=200)=>new Promise(r=>setTimeout(r,ms));
  const click=async s=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};

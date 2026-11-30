@@ -6,7 +6,7 @@ const SIZES={setups:200,races:300,manual:300,laps:40,cars:40,tracks:10};
 function rand(seed){let s=seed;return ()=>((s=(s*16807)%2147483647)/2147483647);}
 function seed(profile,SIZES=module.exports.SIZES){
  const C=require('../renderer/calculator-model.ts'),L=require('../renderer/library-model.ts'),M=require('../renderer/manual-laps-model.ts');
- const {hash,checkCache}=require('../src/paddock-client.cjs'),{summaries}=require('../src/paddock-statistics.cjs');
+ const {hash,checkCache}=require('../src/paddock-client.ts'),{summaries}=require('../src/paddock-statistics.ts');
  const day=i=>new Date(Date.UTC(2025,0,1)+i*86400000);
  // Setup library.
  const entries=Array.from({length:SIZES.setups},(_,i)=>({id:'setup-'+i,setup:{...C.EXAMPLE,name:'Club GT test '+i,pinion:String(8+i%5),gear:String(26+i%6)},notes:'Track notes '.repeat(25),createdAt:day(i).toISOString(),updatedAt:day(i).toISOString()}));

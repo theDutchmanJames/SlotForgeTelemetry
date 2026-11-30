@@ -1,5 +1,4 @@
-(function(root){
-  function requiresCorrection(session){
+function requiresCorrection(session){
     return session.state==='active'&&session.participants.some(p=>{
       let previousEnd=-1;
       return [...p.laps].sort((a,b)=>a.endedAtMs-b.endedAtMs).some(l=>{const overlap=l.endedAtMs-l.durationMs<previousEnd;previousEnd=l.endedAtMs;return overlap;});
@@ -13,9 +12,9 @@
   function summaries(session){const safe=!requiresCorrection(session);return session.state==='active'?session.participants.map(p=>({participantId:p.id,carId:p.carId,included:safe&&p.kind==='physical'&&!!p.carId,statistics:statistics(session,p,safe)})):[];}
   function aggregate(records,carId){
     const rows=records.flatMap(r=>summaries(r.payload).filter(s=>s.carId===carId&&s.included).map(s=>s.statistics));
-    const result={sessions:rows.length,validLaps:0,recordEligibleLaps:0,bestLapMs:/** @type {number|null} */ (null),averageLapMs:/** @type {number|null} */ (null),measuredTimeMs:0,distanceM:0,distanceComplete:true,wins:0};
+    const result={sessions:rows.length,validLaps:0,recordEligibleLaps:0,bestLapMs:(null as number|null),averageLapMs:(null as number|null),measuredTimeMs:0,distanceM:0,distanceComplete:true,wins:0};
     for(const s of rows){for(const k of ['validLaps','recordEligibleLaps','measuredTimeMs','distanceM','wins'])result[k]+=s[k];if(s.bestLapMs!==null)result.bestLapMs=result.bestLapMs===null?s.bestLapMs:Math.min(result.bestLapMs,s.bestLapMs);result.distanceComplete&&=s.distanceComplete;}
     result.averageLapMs=result.validLaps?result.measuredTimeMs/result.validLaps:null;return result;
   }
-  const api={statistics,summaries,aggregate,requiresCorrection};if(typeof module==='object'&&module.exports)module.exports=api;else root.TimingResultsModel=api;
-})(globalThis);
+  export { statistics, summaries, aggregate, requiresCorrection };
+

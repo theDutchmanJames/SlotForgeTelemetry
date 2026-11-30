@@ -2,7 +2,7 @@
 // with real content hashes. Used by model and desktop tests; tests/paddock-local-interop.test.cjs
 // covers the real Paddock implementation.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
-const {hash}=require('../../src/paddock-local.cjs');
+const {hash}=require('../../src/paddock-local.ts');
 const fixtures=path.join(__dirname,'../../integration/paddock-shared-history-v1/fixtures'),read=n=>JSON.parse(fs.readFileSync(path.join(fixtures,n+'.json')));
 const DB='paddock-demo';
 function sessionsFromFixtures(){

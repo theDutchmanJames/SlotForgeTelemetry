@@ -1,6 +1,6 @@
 // Synthetic offline evidence only; never opens the user's application profile.
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {hash,checkCache}=require('../src/paddock-client.cjs'),{summaries}=require('../src/paddock-statistics.cjs');
+const {hash,checkCache}=require('../src/paddock-client.ts'),{summaries}=require('../src/paddock-statistics.ts');
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'stint-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
 function evidence(label,count,offset){
  const d=structuredClone(require('../integration/paddock-telemetry-v1/fixtures/original-detail.json')),p=d.payload,entry=p.participants[0];
@@ -13,8 +13,8 @@ function evidence(label,count,offset){
 }
 const data={version:1,hosts:[{id:'paddock-demo',name:'Synthetic collection',revision:10,syncedAt:new Date().toISOString(),results:[evidence('A',30,0),evidence('B',12,-200)]}]};checkCache(data);fs.writeFileSync(path.join(profile,'paddock-results-v1.json'),JSON.stringify(data));
 app.whenReady().then(async()=>{
- require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false});
- const client=require('../src/paddock-ipc.cjs').registerPaddock(profile),win=new BrowserWindow({show:false,width:1280,height:1100,webPreferences:{preload:path.join(__dirname,'../src/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
+ const client=require('../src/paddock-ipc.ts').registerPaddock(profile),win=new BrowserWindow({show:false,width:1280,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
  win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});
  const run=s=>win.webContents.executeJavaScript(s,true),pause=()=>new Promise(r=>setTimeout(r,100)),click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
  const route=async hash=>{await run(`location.hash=${JSON.stringify(hash)};void 0`);await pause();};

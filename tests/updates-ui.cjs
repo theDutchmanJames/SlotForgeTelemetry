@@ -5,7 +5,7 @@ const electron=require('electron'),{app,BrowserWindow}=electron,fs=require('node
 const output=path.join(__dirname,'../test-results'),profile=path.join(output,'updates-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
 const opened=[],shown=[];electron.shell.openExternal=async url=>{opened.push(url);};electron.shell.showItemInFolder=file=>{shown.push(file);};
 app.whenReady().then(async()=>{
- require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false});const paddock=require('../src/paddock-ipc.cjs').registerPaddock(profile);
+ require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);
  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-downloads-')),bytes=Buffer.from('a pretend installer');
  let tag='v0.15.0',requests=0,attached=true;
  const name=()=>`SlotForgeTelemetry-${tag.slice(1)}-Setup-x64.exe`;
@@ -20,8 +20,8 @@ app.whenReady().then(async()=>{
    body:"Intro.\n\n## What's new\n\n- **New look:** calmer pages and a slim top bar.\n- **Gear chart:** always shows your gearing.\n\n## Verification\n\n- 249 unit tests",
    assets:attached?[{name:name(),size:bytes.length,browser_download_url:'https://evil.example/x.exe',digest:'sha256:'+crypto.createHash('sha256').update(bytes).digest('hex')}]:[]})};
  };
- const {updates:u,dispose}=require('../src/update-ipc.cjs').registerUpdates(profile,{current:'0.14.0',homepage:require('../package.json').homepage,fetch,downloads:folder,edition:{platform:'win32',arch:'x64'},automatic:true,startDelay:24*3600*1000});
- const win=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{preload:path.join(__dirname,'../src/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ const {updates:u,dispose}=require('../src/update-ipc.ts').registerUpdates(profile,{current:'0.14.0',homepage:require('../package.json').homepage,fetch,downloads:folder,edition:{platform:'win32',arch:'x64'},automatic:true,startDelay:24*3600*1000});
+ const win=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
  win.webContents.on('console-message',e=>{if(e.level==='error'){errors.push(e.message);console.error(e.message);}});
  const run=s=>win.webContents.executeJavaScript(s,true),pause=(ms=160)=>new Promise(r=>setTimeout(r,ms)),click=s=>run(`document.querySelector(${JSON.stringify(s)}).click()`);
  const text=s=>run(`document.querySelector(${JSON.stringify(s)})?.textContent||''`);

@@ -3,8 +3,8 @@
 // reported saved before the kill.
 const fs=require('node:fs'),path=require('node:path');
 const [mode,profile]=process.argv.slice(2);
-const {DataFiles}=require('../../src/data-files.cjs'),{Backups}=require('../../src/backups.cjs');
-const {ManualLapsStore}=require('../../src/manual-laps-store.cjs'),{GarageStore}=require('../../src/garage-store.cjs');
+const {DataFiles}=require('../../src/data-files.ts'),{Backups}=require('../../src/backups.ts');
+const {ManualLapsStore}=require('../../src/manual-laps-store.ts'),{GarageStore}=require('../../src/garage-store.ts');
 const L=require('../../renderer/library-model.ts'),C=require('../../renderer/calculator-model.ts'),N=require('../../renderer/run-notes-model.ts');
 const ack=n=>fs.writeSync(1,'ok '+n+'\n');
 const lap=(i,n)=>({number:n+1,durationMs:9000+(i*37+n*11)%2000,valid:true,pit:false});

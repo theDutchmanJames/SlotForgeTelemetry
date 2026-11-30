@@ -1,4 +1,3 @@
-'use strict';
 // Maps verified shared-history sessions into the timing-v1-shaped payload the analysis screens use.
 // Nothing is invented: unknown history-v1 values stay unknown and such laps never count towards pace or records.
 const ID=/^[A-Za-z0-9_-]{1,100}$/;
@@ -65,4 +64,4 @@ function result(e,databaseId){
  if(e.format==='timing-v1')return {payload:e.body,receipt:{contentHash:e.accepted.contentHash,warnings:[],summaries:[]},format:'timing-v1'};
  return {payload:project(e,databaseId),receipt:{contentHash:e.accepted.contentHash,warnings:[],summaries:[]},format:'history-v1'};
 }
-module.exports={checkBundle,project,result};
+export { checkBundle, project, result };

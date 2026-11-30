@@ -5,9 +5,9 @@
 // SLOTFORGE_FUZZ_STEPS (default 250) and SLOTFORGE_FUZZ_SEEDS (default 3) make it longer (`npm run test:long`);
 // SLOTFORGE_FUZZ_SEED repeats one run.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {ManualLapsStore,validate:validateManual}=require('../src/manual-laps-store.cjs');
-const {GarageStore,validate:validateGarage}=require('../src/garage-store.cjs');
-const {DataFiles,retry}=require('../src/data-files.cjs');retry.ms=0;
+const {ManualLapsStore,validate:validateManual}=require('../src/manual-laps-store.ts');
+const {GarageStore,validate:validateGarage}=require('../src/garage-store.ts');
+const {DataFiles,retry}=require('../src/data-files.ts');retry.ms=0;
 const L=require('../renderer/library-model.ts'),C=require('../renderer/calculator-model.ts'),N=require('../renderer/run-notes-model.ts');
 const STEPS=Number(process.env.SLOTFORGE_FUZZ_STEPS)||250;
 const SEEDS=process.env.SLOTFORGE_FUZZ_SEED?[Number(process.env.SLOTFORGE_FUZZ_SEED)]:Array.from({length:Number(process.env.SLOTFORGE_FUZZ_SEEDS)||3},(_,i)=>1000+i*7919);

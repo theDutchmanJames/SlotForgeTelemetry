@@ -1,5 +1,7 @@
 // Adapted from Paddock 96e215d; see SOURCE-NOTICES.txt. No writes or signature verification.
-const contract=require('./paddock-schema.cjs'),results=require('./paddock-statistics.cjs');
+import * as contract from './paddock-schema.ts';
+import * as results from './paddock-statistics.ts';
+
 const MAX_BYTES=8*1024*1024,MAX_LAPS=50000;
 function fault(code,message,status=400){const e=Error(message);e.apiCode=code;e.httpStatus=status;return e;}
 function check(ok,message){if(!ok)throw fault('INVALID_PAYLOAD',message);}
@@ -44,4 +46,4 @@ function validatePayload(payload,{stored=false}={}){
   if(!(stored&&results.requiresCorrection(payload)))for(const p of participants.values())if(p.summary){const expected=results.statistics(payload,p,true);for(const key of Object.keys(expected))if(typeof expected[key]==='number'&&typeof p.summary[key]==='number'?Math.abs(expected[key]-p.summary[key])>0.000001:expected[key]!==p.summary[key])throw fault('SUMMARY_MISMATCH','Participant '+p.id+' summary disagrees with measured laps: '+key);}
 }
 
-module.exports={validatePayload};
+export { validatePayload };

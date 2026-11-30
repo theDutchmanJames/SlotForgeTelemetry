@@ -1,7 +1,14 @@
-const fs=require('node:fs'),crypto=require('node:crypto'),{atomicWrite}=require('./data-files.cjs'),model=require('../renderer/manual-laps-model.ts');
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { atomicWrite } from './data-files.ts';
+import * as model from '../renderer/manual-laps-model.ts';
+
 const MAX_BYTES=50*1024*1024,MAX_SESSIONS=1000,id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x),hash=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function readBackup(input){if(typeof input!=='string'||Buffer.byteLength(input)>MAX_BYTES)throw Error('Choose a manual lap backup smaller than 50 MiB.');return validate(JSON.parse(input));}
-function validate(data){
+// The stored manual lap library (manual-laps-v1.json), as validate() returns it.
+interface ManualSession {id:string;carId:string;trackId:string;revision:number;createdAt:string;updatedAt:string;contentHash:string;values:ReturnType<typeof model.normalize>}
+interface ManualLibrary {format:'slotforge-manual-laps';version:1;id:string;sessions:ManualSession[]}
+function validate(data):ManualLibrary{
  if(data?.format!=='slotforge-manual-laps'||data.version!==1||!id(data.id)||!Array.isArray(data.sessions)||data.sessions.length>MAX_SESSIONS)throw Error('Invalid manual lap library.');
  const names=s=>s.normalize('NFKC').trim().toLowerCase(),identities={car:new Map(),track:new Map()};const seen=new Set();const sessions=data.sessions.map(r=>{
   if(!r||!id(r.id)||seen.has(r.id)||!id(r.carId)||!id(r.trackId)||!Number.isSafeInteger(r.revision)||r.revision<1||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt)))throw Error('Invalid or duplicate manual session.');seen.add(r.id);
@@ -9,6 +16,7 @@ function validate(data){
  });return {format:'slotforge-manual-laps',version:1,id:data.id,sessions};
 }
 class ManualLapsStore{
+ declare file:string;declare error:string;declare data:ManualLibrary;
  constructor(file){this.file=file;this.error='';this.data={format:'slotforge-manual-laps',version:1,id:crypto.randomUUID(),sessions:[]};try{if(fs.existsSync(file)){if(fs.statSync(file).size>MAX_BYTES)throw Error('Too large');this.data=validate(JSON.parse(fs.readFileSync(file,'utf8')));}}catch{this.error='The manual lap library is unreadable and has been preserved. Export it for recovery; no manual sessions will be overwritten.';}}
  view(){return {data:this.data,error:this.error};}
  persist(next){if(this.error)throw Error(this.error);next=validate(next);const json=JSON.stringify(next);if(Buffer.byteLength(json)>MAX_BYTES)throw Error('Manual library exceeds 50 MiB.');if(next.sessions.length>MAX_SESSIONS)throw Error('Manual library limit is 1,000 sessions.');try{atomicWrite(this.file,json);}catch(e){throw Error('Could not save manual laps. Existing data is unchanged. '+e.message);}this.data=next;return this.view();}
@@ -35,4 +43,4 @@ class ManualLapsStore{
   try{return {...this.persist(next),backup};}catch(error){this.error=previousError;throw error;}
  }
 }
-module.exports={ManualLapsStore,validate,readBackup};
+export { ManualLapsStore, validate, readBackup };

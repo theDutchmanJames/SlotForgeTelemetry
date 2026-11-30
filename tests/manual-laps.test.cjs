@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
-const model=require('../renderer/manual-laps-model.ts'),race=require('../renderer/race-model.ts'),insights=require('../renderer/race-insights.ts'),{ManualLapsStore,validate}=require('../src/manual-laps-store.cjs');
+const model=require('../renderer/manual-laps-model.ts'),race=require('../renderer/race-model.ts'),insights=require('../renderer/race-insights.ts'),{ManualLapsStore,validate}=require('../src/manual-laps-store.ts');
 const values=(extra={})=>({name:'Evening practice',car:'Porsche',track:'Club layout',driver:'James',source:'Notebook',notes:'',startedAt:'2026-11-01T12:00:00.000Z',type:'practice',lane:1,lengthM:20,sequenceConfirmed:false,technical:{},laps:model.parse('10.235\n10,200\n9.900\n9.850\n10.000\n9.700\n9.650\n9.600\n9.550\n9.500'),...extra});
 function store(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'slotforge-manual-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return new ManualLapsStore(path.join(dir,'manual.json'));}
 test('manual parser handles explicit seconds, clocks, decimal commas, headers and millisecond columns',()=>{

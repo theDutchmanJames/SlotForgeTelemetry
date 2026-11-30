@@ -16,6 +16,8 @@ const node = {
   format: 'cjs',
   target: 'node22',
   external: ['electron'],
+  // The modules find the page with import.meta.dirname (src/ when Node runs them, build/ in the bundle).
+  define: { 'import.meta.dirname': '__dirname' },
   logLevel: 'warning',
   legalComments: 'none',
 };
@@ -29,8 +31,8 @@ const page = {
   legalComments: 'none',
 };
 const targets = [
-  { ...node, entryPoints: ['src/main.cjs'], outfile: 'build/main.cjs' },
-  { ...node, entryPoints: ['src/preload.cjs'], outfile: 'build/preload.cjs' },
+  { ...node, entryPoints: ['src/main.ts'], outfile: 'build/main.cjs' },
+  { ...node, entryPoints: ['src/preload.ts'], outfile: 'build/preload.cjs' },
   // The page: the only script renderer/index.html loads.
   { ...page, entryPoints: ['renderer/main.ts'], outfile: 'renderer/app.bundle.js' },
 ];

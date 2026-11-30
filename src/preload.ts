@@ -1,4 +1,5 @@
-const {contextBridge,ipcRenderer}=require('electron');
+import { contextBridge, ipcRenderer } from 'electron';
+
 contextBridge.exposeInMainWorld('paddock',Object.fromEntries(['read','discover','connect','disconnect','forget','sync','watch','rebuild','export','localLibraries','localConnect','localSync','localDisconnect','localForget','localRebuild'].map(name=>[name,(input)=>ipcRenderer.invoke('paddock:'+name,input)])));
 
 // Setup library and draft files: synchronous, so the library's save rules stay exactly as they were.

@@ -3,8 +3,8 @@
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results'),profile=fs.mkdtempSync(path.join(output,'calc-map-'));app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
- require('../src/storage-ipc.cjs').registerStorage(profile,{schedule:false});
- const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../src/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
+ require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
+ const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors=[];
  win.webContents.on('console-message',e=>{if(e.level==='error'&&!/No handler registered/.test(e.message)){errors.push(e.message);console.error(e.message);}});
  const run=s=>win.webContents.executeJavaScript(s,true),pause=(ms=200)=>new Promise(r=>setTimeout(r,ms)),click=async s=>{await run(`document.querySelector(${JSON.stringify(s)}).click()`);await pause();};
  const text=s=>run(`document.querySelector(${JSON.stringify(s)}).textContent`),shot=async n=>{await pause(250);fs.writeFileSync(path.join(output,'calc-map-'+n+'.png'),(await win.webContents.capturePage()).toPNG());};
