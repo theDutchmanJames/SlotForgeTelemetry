@@ -1,7 +1,10 @@
 import { ipcMain, shell, BrowserWindow } from 'electron';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { UpdateCheck } from './update-check.cjs';
+import updateCheck from './update-check.cts';
+import type { UpdateCheckModule } from './update-check.cts';
+// update-check.cts is CommonJS (the same file as in Circuit): its module.exports is the default import.
+const { UpdateCheck } = updateCheck as unknown as UpdateCheckModule;
 // "A new version is available": the main-process side of the shared SlotForge update check (see
 // docs/update-check-handoff.md in SlotForge Circuit). Telemetry asks GitHub once, about 5 seconds after
 // it starts; when there is a newer version the page opens a window with What's new, Skip and Download.

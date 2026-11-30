@@ -18,5 +18,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["types/models.d.ts", "types/app-errors.d.ts", "src/update-check.d.cts", "tests/**/*.cts", "scripts/*.cts"]
+  "include": ["types/models.d.ts", "types/app-errors.d.ts", "tests/**/*.cts", "scripts/*.cts"]
 }

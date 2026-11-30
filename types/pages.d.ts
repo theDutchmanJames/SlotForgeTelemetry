@@ -27,7 +27,5 @@ interface Element {
   closest<E extends Element = HTMLElement>(selectors: string): E | null;
 }
 
-/** renderer/update-ui.js (shared with Circuit, not type-checked here): the update window and Settings → Updates. */
-declare var UpdateUI: {
-  start(options?: { settings?: HTMLElement; before?: Node | null; say?: (message: string) => void; appName?: string; keeps?: string }): void;
-};
+/** The preload's update bridge, which renderer/update-ui.ts (the same file as in Circuit) reads as a global. */
+declare var slotforgeDesktop: Window['slotforgeDesktop'];

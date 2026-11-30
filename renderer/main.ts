@@ -30,6 +30,7 @@ import * as TrackdayModel from './trackday-model.ts';
 import * as UnitSystem from './units.ts';
 import * as WorkshopModel from './workshop-model.ts';
 import * as Theme from './theme.ts';
+import * as UpdateUI from './update-ui.ts';
 import * as pagePaddockIcons from './paddock-icons.ts';
 import * as pageDesign from './design.ts';
 import * as pageDataStore from './data-store.ts';
@@ -59,7 +60,6 @@ import * as pageSetupsView from './setups-view.ts';
 import * as pageTrackdayView from './trackday-view.ts';
 import * as pageGarageView from './garage-view.ts';
 import * as pageBackupsView from './backups-view.ts';
-import './update-ui.js'; // shared with Circuit: puts UpdateUI on the page's globals
 import * as pageUpdateView from './update-view.ts';
 import * as pageSettingsSheet from './settings-sheet.ts';
 import * as pageLibraryShell from './library-shell.ts';
@@ -75,6 +75,6 @@ for (const part of parts) for (const name of Object.keys(part)) {
   if (Object.hasOwn(globalThis, name)) throw Error('Page global already exists: ' + name);
   Object.defineProperty(globalThis, name, { get: () => part[name], set: setters[name], configurable: true, enumerable: true });
 }
-Object.assign(globalThis, { BallastMapModel, BinderModel, CalcMapModel, ChangeSheetModel, ChassisModel, ChassisTestModel, CalculatorModel, CompareModel, DriverFeedbackModel, FeedbackChecks, FeedbackEngine, FeedbackRoutes, FitModel, HandlingEvidence, HandlingKnowledge, LibraryModel, MagneticModel, ManualLapsModel, PaceWallModel, PerformanceModel, PredictionModel, RaceInsights, RaceModel, RunNotesModel, SetupSheet, TelemetryModel, TrackdayModel, UnitSystem, WorkshopModel, Theme });
+Object.assign(globalThis, { UpdateUI, BallastMapModel, BinderModel, CalcMapModel, ChangeSheetModel, ChassisModel, ChassisTestModel, CalculatorModel, CompareModel, DriverFeedbackModel, FeedbackChecks, FeedbackEngine, FeedbackRoutes, FitModel, HandlingEvidence, HandlingKnowledge, LibraryModel, MagneticModel, ManualLapsModel, PaceWallModel, PerformanceModel, PredictionModel, RaceInsights, RaceModel, RunNotesModel, SetupSheet, TelemetryModel, TrackdayModel, UnitSystem, WorkshopModel, Theme });
 
 pageApp.startApp();

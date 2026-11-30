@@ -9,7 +9,7 @@ test('every desktop platform builds a portable app and an installer',()=>{
   assert.equal(pkg.scripts.dist,'electron-builder --win','dist must use the configured Windows targets, not override them');
 });
 test('release file names are the ones the update check looks for (shared by every SlotForge app)',()=>{
-  // See src/update-check.cjs fileFor(): <Prefix>-X.Y.Z-Setup-x64.exe, -Portable-x64.exe, -mac-universal.dmg, -linux-….
+  // See src/update-check.cts fileFor(): <Prefix>-X.Y.Z-Setup-x64.exe, -Portable-x64.exe, -mac-universal.dmg, -linux-….
   assert.equal(build.nsis.artifactName,'SlotForgeTelemetry-${version}-Setup-${arch}.${ext}');
   assert.equal(build.portable.artifactName,'SlotForgeTelemetry-${version}-Portable-${arch}.${ext}');
   assert.equal(build.mac.artifactName,'SlotForgeTelemetry-${version}-mac-${arch}.${ext}');

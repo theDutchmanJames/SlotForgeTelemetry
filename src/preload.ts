@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('dataFiles',{get:(key: string)=>ipcRenderer.send
 contextBridge.exposeInMainWorld('backups',Object.fromEntries(['status','now','export','restoreSaved','restoreFile','chooseFolder','clearFolder','openFolder'].map(name=>[name,(input: unknown)=>ipcRenderer.invoke('backups:'+name,input)])));
 
 // Update check (Settings → Updates and the update window); resolves to { ok, value } or { error }.
-// Named like every SlotForge app, so renderer/update-ui.js is the same file as in Circuit.
+// Named like every SlotForge app, so renderer/update-ui.ts is the same file as in Circuit.
 contextBridge.exposeInMainWorld('slotforgeDesktop',{
   updateCheck:(action: string,payload?: unknown)=>ipcRenderer.invoke('update:action',String(action),payload),
   onUpdateChange:(callback: ()=>void)=>ipcRenderer.on('update:changed',()=>callback())});

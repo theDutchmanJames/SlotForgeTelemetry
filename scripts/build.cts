@@ -6,10 +6,22 @@
 // Type checking is separate (npm run typecheck); esbuild only removes the types.
 const esbuild: typeof import('esbuild') = require('esbuild');
 const path: typeof import('node:path') = require('node:path');
+const fs: typeof import('node:fs') = require('node:fs');
 const root = path.join(__dirname, '..');
 const watch = process.argv.includes('--watch');
 
+// A .cts file is CommonJS (src/update-check.cts, the same file as in Circuit). Bundled as it is, esbuild would
+// take its type-only `export type` lines for ES module syntax; so the types come off first, which leaves plain
+// CommonJS (module.exports), the same code Node runs.
+const commonJsTypeScript: import('esbuild').Plugin = {
+  name: 'cts-as-commonjs',
+  setup(build) {
+    build.onLoad({ filter: /\.cts$/ }, args => ({ contents: esbuild.transformSync(fs.readFileSync(args.path, 'utf8'), { loader: 'ts' }).code, loader: 'js' }));
+  },
+};
+
 const node: import('esbuild').BuildOptions = {
+  plugins: [commonJsTypeScript],
   absWorkingDir: root,
   bundle: true,
   platform: 'node',

@@ -4,16 +4,15 @@ const assert: typeof import('node:assert/strict') = require('node:assert/strict'
 const fs: typeof import('node:fs') = require('node:fs');
 const os: typeof import('node:os') = require('node:os');
 const path: typeof import('node:path') = require('node:path');
-/* src/update-check.d.cts describes only what Telemetry's main process uses; the tests also reach the helpers
-   below, check startupCheck's null, and answer with fake responses instead of real ones. */
-type Real=typeof import('../src/update-check.cjs');
+/* The tests answer with fake responses instead of real ones, so the helpers are described with those. */
+type Real=import('../src/update-check.cts').UpdateCheckModule;
 type Options=ConstructorParameters<Real['UpdateCheck']>[0];
 type Edition=NonNullable<Options['edition']>;
 /** The parts of a fetch Response the update check reads. */
 type Answer={ok:boolean;status:number;text?:()=>Promise<string>;body?:{getReader():{read():Promise<unknown>}}};
 type Init={headers:Record<string,string>;signal:AbortSignal};
 type Reply=(url: string,init: Init)=>Answer|Promise<Answer>;
-type Check=Omit<InstanceType<Real['UpdateCheck']>,'startupCheck'>&{startupCheck():Promise<import('../src/update-check.cjs').UpdateStatus|null>};
+type Check=Omit<InstanceType<Real['UpdateCheck']>,'startupCheck'>&{startupCheck():Promise<import('../src/update-check.cts').UpdateStatus|null>};
 type Asset={name:string;size:number;sha256?:string};
 type Release={version:string;tag:string;publishedAt:number|null;notes:{title?:string;text:string}[];assets:Asset[]};
 type Helpers={
@@ -23,7 +22,7 @@ type Helpers={
   whatsNew(body: string): {title?:string;text:string}[]; release(json: unknown,prefix?: string): Release;
   fileFor(latest: {version:string;assets:Asset[]}|null,edition?: Edition,prefix?: string): Asset|null; kindOf(edition?: Edition): string|null;
 };
-const U: Helpers = require('../src/update-check.cjs');
+const U: Helpers = require('../src/update-check.cts');
 
 const HOME = 'https://github.com/theDutchmanJames/SlotForgeCircuit';
 const REPO = 'theDutchmanJames/SlotForgeCircuit';

@@ -1,4 +1,4 @@
-/* The SlotForge Restyle basics that the shared update window (update-window.css, update-ui.js) sits on and that
+/* The SlotForge Restyle basics that the shared update window (update-window.css, update-ui.ts) sits on and that
    Telemetry did not have yet, taken from SlotForge Circuit's style.css (Workshop Window, Pit Buttons, Settings Sheet)
    and mapped to Telemetry's own colours. Loaded before update-window.css. */
 :root{--ui-focus:#4c9aff;--ui-success:var(--green);--ui-good:var(--green);--ui-warning:var(--amber);--font-numbers:var(--sf-mono)}

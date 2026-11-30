@@ -23,13 +23,11 @@
     // .ts files import each other with their real extension, which Node (type stripping) and esbuild both load.
     "allowImportingTsExtensions": true
   },
-  // Same file as in Circuit and Timing, kept identical: src/update-check.d.cts describes it.
-  "exclude": ["src/update-check.cjs"],
   "include": [
     "types/models.d.ts",
     "types/app-errors.d.ts",
     "src/**/*.ts",
-    "src/update-check.d.cts",
+    "src/update-check.cts",
     // The models: plain calculations (ES modules), loaded by the page bundle and by Node.
     "renderer/ballast-map-model.ts",
     "renderer/binder-model.ts",
