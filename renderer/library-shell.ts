@@ -5,12 +5,12 @@ import { esc } from './app.ts';
 import { sfIcon } from './paddock-icons.ts';
 export const LibraryUI=(()=>{
   const q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement);
-  const ITEMS={'#library':['setup','Your setups'],'#library/garage':['car','Cars and tracks']};
-  const statuses={};
-  function status(key,text){statuses[key]=text;const s=document.querySelector(`.library-rail [data-rail-status="${key}"]`);if(s&&s.textContent!==text)s.textContent=text;}
-  const keyOf=hash=>hash==='#library'?'setups':hash.split('/')[1];
+  const ITEMS: Record<string,string[]>={'#library':['setup','Your setups'],'#library/garage':['car','Cars and tracks']};
+  const statuses: Record<string,string>={};
+  function status(key: string,text: string){statuses[key]=text;const s=document.querySelector(`.library-rail [data-rail-status="${key}"]`);if(s&&s.textContent!==text)s.textContent=text;}
+  const keyOf=(hash: string)=>hash==='#library'?'setups':hash.split('/')[1];
   // A field's visible caption moves out of sight: the Control Strip shows the placeholder, screen readers keep the name.
-  function quietLabel(label){for(const n of [...label.childNodes])if(n.nodeType===3&&n.textContent.trim()){const s=document.createElement('span');s.className='sr-only';s.textContent=n.textContent;n.replaceWith(s);}}
+  function quietLabel(label: HTMLElement){for(const n of [...label.childNodes])if(n.nodeType===3&&(n.textContent as string/* a text node always has text */).trim()){const s=document.createElement('span');s.className='sr-only';s.textContent=n.textContent;n.replaceWith(s);}}
   function build(){
     const page=q('[data-page=library]'),head=page?.querySelector(':scope>.page-head'),nav=page?.querySelector('.race-library-nav');
     if(!page||!head||!nav||page.querySelector('.library-shell'))return;

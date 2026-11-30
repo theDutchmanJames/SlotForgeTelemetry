@@ -4,14 +4,15 @@ import os from 'node:os';
 
 const GROUP='239.255.47.77',PORT=47778;
 const interfaces=()=>[...new Set(Object.values(os.networkInterfaces()).flatMap(list=>list||[]).filter(i=>i.family==='IPv4').map(i=>i.address))];
-function privateIP(ip){const a=ip.split('.').map(Number);return a.length===4&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=255)&&(a[0]===10||a[0]===127||a[0]===192&&a[1]===168||a[0]===172&&a[1]>=16&&a[1]<=31);}
-function decode(bytes){if(bytes.length>2048)return null;try{return JSON.parse(bytes.toString());}catch{return null;}}
-function advertisement(bytes,peer,nonce){
+function privateIP(ip: string){const a=ip.split('.').map(Number);return a.length===4&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=255)&&(a[0]===10||a[0]===127||a[0]===192&&a[1]===168||a[0]===172&&a[1]>=16&&a[1]<=31);}
+function decode(bytes: Buffer){if(bytes.length>2048)return null;try{return JSON.parse(bytes.toString());}catch{return null;}}
+function advertisement(bytes: Buffer,peer: dgram.RemoteInfo,nonce: string){
   const p=decode(bytes);
   if(!p||p.type!=='slotforge-host'||p.version!==1||p.nonce!==nonce||!privateIP(peer.address)||typeof p.id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(p.id)||typeof p.name!=='string'||!p.name.trim()||p.name.length>200||!Number.isInteger(p.port)||p.port<1||p.port>65535)return null;
   return {id:p.id,name:p.name,address:peer.address+':'+p.port};
 }
-async function advertise(info){
+// info: what to announce right now, or null to stay silent.
+async function advertise(info: ()=>({id: string; name: string; port: number}|null)){
   const socket=dgram.createSocket({type:'udp4',reuseAddr:true});
   try{await new Promise((resolve,reject)=>{socket.once('error',reject);socket.bind(PORT,'0.0.0.0',()=>resolve(undefined));});
     let joined=0;for(const ip of interfaces())try{socket.addMembership(GROUP,ip);joined++;}catch{/* Some adapters do not support multicast. */}
@@ -27,7 +28,7 @@ async function advertise(info){
   }catch(e){try{socket.close();}catch{}throw e;}
 }
 async function scan({duration=1800,signal}: { duration?: number; signal?: AbortSignal; }={}){
-  const socket=dgram.createSocket('udp4'),nonce=crypto.randomBytes(16).toString('hex'),found=new Map();let timer;let abort;
+  const socket=dgram.createSocket('udp4'),nonce=crypto.randomBytes(16).toString('hex'),found=new Map();let timer: ReturnType<typeof setTimeout>|undefined;let abort: (()=>void)|undefined;
   try{return await new Promise((resolve,reject)=>{
     const finish=()=>resolve([...found.values()].sort((a,b)=>a.name.localeCompare(b.name)));
     abort=finish;if(signal?.aborted)return finish();signal?.addEventListener('abort',abort,{once:true});

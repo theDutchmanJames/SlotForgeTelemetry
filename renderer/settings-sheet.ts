@@ -8,17 +8,17 @@ import { sfIcon } from './paddock-icons.ts';
 import { Units } from './units-ui.ts';
 export const SettingsUI=(()=>{
   const GROUPS=[['Workbench',['appearance','units','calculations']],['Data and connections',['paddock','backups','updates']]];
-  const INFO={
+  const INFO: Record<string,[icon: string,line: string]>={
     appearance:['palette','How Telemetry looks'],units:['calipers','How values are shown and entered'],calculations:['list','What each number means'],
     paddock:['transfer','Import races and cars'],backups:['history','Copies of all your data'],updates:['download','New versions']
   };
-  const statuses={};
-  const keyOf=link=>link.hash.split('/')[1]||'appearance';
+  const statuses: Record<string,string>={};
+  const keyOf=(link: HTMLAnchorElement)=>link.hash.split('/')[1]||'appearance';
   // Markup helpers for the modules' own section strings.
-  const head=(key,title,lead)=>`<header class="ss-head"><span class="ss-tile">${sfIcon(INFO[key][0])}</span><div><h2>${title}</h2><p>${lead}</p></div></header>`;
-  const group=title=>`<h3 class="ss-gh">${title}</h3>`;
-  const row=(title,desc,control,attrs='')=>`<div class="ss-row"${attrs?' '+attrs:''}><div class="ss-t"><b>${title}</b>${desc?`<span class="ss-desc">${desc}</span>`:''}</div><div class="ss-c">${control||''}</div></div>`;
-  function status(key,text){statuses[key]=text;const s=document.querySelector(`.settings-nav [data-rail-status="${key}"]`);if(s&&s.textContent!==text)s.textContent=text;}
+  const head=(key: string,title: string,lead: string)=>`<header class="ss-head"><span class="ss-tile">${sfIcon(INFO[key][0])}</span><div><h2>${title}</h2><p>${lead}</p></div></header>`;
+  const group=(title: string)=>`<h3 class="ss-gh">${title}</h3>`;
+  const row=(title: string,desc: string,control: string,attrs='')=>`<div class="ss-row"${attrs?' '+attrs:''}><div class="ss-t"><b>${title}</b>${desc?`<span class="ss-desc">${desc}</span>`:''}</div><div class="ss-c">${control||''}</div></div>`;
+  function status(key: string,text: string){statuses[key]=text;const s=document.querySelector(`.settings-nav [data-rail-status="${key}"]`);if(s&&s.textContent!==text)s.textContent=text;}
   function refresh(){
     const theme=document.documentElement.dataset.theme,label=(typeof Theme!=='undefined'?Theme.THEMES:[]).find(([k])=>k===theme)?.[1];
     if(label)status('appearance',label);
@@ -27,7 +27,7 @@ export const SettingsUI=(()=>{
   // The side list: the links the modules added, sorted into groups, each with its icon, name and status line.
   function build(){
     const nav=document.querySelector('.settings-nav');if(!nav||nav.dataset.rail)return;nav.dataset.rail='1';
-    const links=new Map([...nav.querySelectorAll('a')].map(a=>[keyOf(a),a]));
+    const links=new Map([...nav.querySelectorAll<HTMLAnchorElement>('a')].map(a=>[keyOf(a),a]));
     nav.textContent='';
     for(const [title,keys] of GROUPS){
       const box=document.createElement('div');box.className='rail-group';box.innerHTML=`<span class="rail-label">${title}</span>`;
@@ -43,7 +43,7 @@ export const SettingsUI=(()=>{
     refresh();
   }
   // One section at a time: the one the address names.
-  function route(page,sub){
+  function route(page: string,sub?: string){
     if(page!=='settings')return;
     const open='settings-'+(sub||'appearance');
     for(const s of document.querySelectorAll('.settings-canvas>section'))s.hidden=s.id!==open;

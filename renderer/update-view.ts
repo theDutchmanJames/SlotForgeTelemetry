@@ -21,7 +21,7 @@ export const UpdatesUI=(()=>{
     UpdateUI.start({settings:box,say:message=>toast(message),appName:'Telemetry',keeps:'your setups, laps, cars and backups stay where they are'});
     desktop.onUpdateChange?.(status);status();
   }
-  function route(page,sub){
+  function route(page: string,sub?: string){
     const show=page==='settings'&&sub==='updates',box=q('#settings-updates');if(!box)return;box.hidden=!show;
     if(show){q('#settings-appearance').hidden=true;q('#settings-calculations').hidden=true;status();}
   }

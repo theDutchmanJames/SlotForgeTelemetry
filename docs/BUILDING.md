@@ -95,7 +95,7 @@ Engineering references: [Pololu motor and gearing principles](https://www.pololu
 
 Telemetry is written in TypeScript. **Type checking** and **building** are separate steps:
 
-- `npm run typecheck` (also part of `npm run check`) checks two projects: `tsconfig.json` for the main process (`src/`) and the calculation models, `tsconfig.pages.json` for the page (`renderer/`). Null checks (`strictNullChecks`) are on in both.
+- `npm run typecheck` (also part of `npm run check`) checks two projects: `tsconfig.json` for the main process (`src/`) and the calculation models, `tsconfig.pages.json` for the page (`renderer/`). Null checks (`strictNullChecks`) and `noImplicitAny` are on in both: a value that may be missing has to be checked before use, and every parameter or variable whose type TypeScript cannot work out has to say what it is.
 - `npm run build` (esbuild, about 0.1 s) writes what Electron runs: `build/main.cjs` and `build/preload.cjs`, and `renderer/app.bundle.js`, the only script `renderer/index.html` loads. `npm run build:watch` rebuilds on every change. `npm start`, `pack`, `dist*`, `perf`, `monkey`, `screenshots` and every desktop suite build first. `build/` and `renderer/*.bundle.js` are not committed.
 - **Tests need no build:** Node (22.18 or newer) runs the `.ts` files directly by removing their types, so `node --test` and the desktop suites load `src/*.ts` and `renderer/*.ts` one file at a time. This is why the code uses only TypeScript that can be removed without changing the JavaScript: no enums, namespaces or parameter properties, and class properties are written `declare x: T`, so that removing the types leaves the class exactly as it was.
 

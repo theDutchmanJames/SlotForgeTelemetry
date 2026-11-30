@@ -2,15 +2,17 @@
   // Supported 1:32 road/track-car calculation envelope, not class regulations.
   // Keep stored measurements intact; reject an unusable calculation, never clamp a dimension.
   const MIN_DIAMETER=8,MAX_DIAMETER=30,MAX_GEAR_GAP=3;
-  const diameter=v=>Number.isFinite(v)&&v>=MIN_DIAMETER&&v<=MAX_DIAMETER?v:null;
-  const gearDiameter=v=>Number.isFinite(v)&&v>0&&v<=MAX_DIAMETER?v:null;
-  function clearance(tyre,gear){
+  type Measure=number|null|undefined; // a measurement in mm: null or undefined when not entered
+  // The casts: Number.isFinite has already ruled out null and undefined.
+  const diameter=(v: Measure)=>Number.isFinite(v)&&(v as number)>=MIN_DIAMETER&&(v as number)<=MAX_DIAMETER?v as number:null;
+  const gearDiameter=(v: Measure)=>Number.isFinite(v)&&(v as number)>0&&(v as number)<=MAX_DIAMETER?v as number:null;
+  function clearance(tyre: Measure,gear: Measure){
     tyre=diameter(tyre);gear=gearDiameter(gear);
     if(tyre===null||gear===null)return {gap:null,interference:null,state:'missing'};
     const difference=(tyre-gear)/2;
     return {gap:difference>=0?difference:null,interference:difference<0?-difference:0,state:difference<0?'interference':difference===0?'touching':'clear'};
   }
-  function tyrePlan({fitted,gear,requiredGap,minimum,targetDiameter}){
+  function tyrePlan({fitted,gear,requiredGap,minimum,targetDiameter}: {fitted: Measure; gear: Measure; requiredGap: number|null; minimum: number|null; targetDiameter: number|null}){
     fitted=diameter(fitted);gear=gearDiameter(gear);
     const current=clearance(fitted,gear),invalidGap=requiredGap!==null&&(!Number.isFinite(requiredGap)||requiredGap<0||requiredGap>MAX_GEAR_GAP),invalidMinimum=minimum!==null&&diameter(minimum)===null;
     const proposedMinimum=!invalidGap&&requiredGap!==null&&gear!==null?gear+2*requiredGap:null;

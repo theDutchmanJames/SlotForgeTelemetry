@@ -28,19 +28,19 @@ import { WorkshopUI } from './workshop-view.ts';
 document.addEventListener('invalid',e=>{for(let d=((e.target as HTMLElement).closest?.('details') as HTMLDetailsElement|null|undefined);d;d=d.parentElement?.closest('details'))d.open=true;},true);
 export let analysisId: string|null=null,analysisTopic='performance',selectedLibraryId: string|null=null;
 // Other modules cannot assign an imported value, so they change these through the setters.
-export function setAnalysisId(id){analysisId=id;}
-export function setSelectedLibraryId(id){selectedLibraryId=id;}
-export function liveStats(input){
+export function setAnalysisId(id: string|null){analysisId=id;}
+export function setSelectedLibraryId(id: string|null){selectedLibraryId=id;}
+export function liveStats(input: Record<string,string>){
   const m=TelemetryModel.calculate(input);
-  return `<div class="performance-stats">${[
+  return `<div class="performance-stats">${([
     ['Gear ratio',m.motor.ratio,':1',3,'ratio'],['No-load axle speed',m.motor.axleRpm,'RPM',0,'axleRpm'],
     ['No-load speed',m.motor.speedKmh,'km/h',2,'speedKmh'],['Rollout',m.motor.rollout,'mm/motor rev',2,'rollout'],
     ['Estimated peak mechanical power',m.motor.peakPowerW,'W',2,'peakPowerW'],['Estimated peak motor power / mass',m.powerToWeight,'W/kg',2,'powerToWeight']
-  ].map(([label,value,unit,digits,key])=>`<div class="performance-stat" data-category="${metricStyle[key][0]}">${metricHeading(key,label)}<strong data-performance-result="${key}">${unitValue(value,unit,digits)} <small>${Units.label(unit)}</small></strong>${key==='peakPowerW'?`<small class="metric-caption">at ${performanceNumber(m.motor.peakMotorRpm,0)} RPM</small>`:key==='powerToWeight'?`<small class="metric-caption">based on ${unitText(m.massG,'g')}</small>`:''}</div>`).join('')}</div><p class="hint">${m.motor.curveReady?'Peak mechanical power uses the ideal brushed DC model, before drivetrain losses; it is not a continuous rating.':'For power estimates, confirm brushed DC, stall torque and matching test voltages.'}${m.massG===null?' Add car weight for power-to-weight.':''}</p>`;
+  ] as [label: string,value: number|null,unit: string,digits: number,key: keyof typeof metricStyle][]/* each key is a metricStyle key */).map(([label,value,unit,digits,key])=>`<div class="performance-stat" data-category="${metricStyle[key][0]}">${metricHeading(key,label)}<strong data-performance-result="${key}">${unitValue(value,unit,digits)} <small>${Units.label(unit)}</small></strong>${key==='peakPowerW'?`<small class="metric-caption">at ${performanceNumber(m.motor.peakMotorRpm,0)} RPM</small>`:key==='powerToWeight'?`<small class="metric-caption">based on ${unitText(m.massG,'g')}</small>`:''}</div>`).join('')}</div><p class="hint">${m.motor.curveReady?'Peak mechanical power uses the ideal brushed DC model, before drivetrain losses; it is not a continuous rating.':'For power estimates, confirm brushed DC, stall torque and matching test voltages.'}${m.massG===null?' Add car weight for power-to-weight.':''}</p>`;
 }
 // navigate() renders straight away; the hashchange that follows the same change must not render the page a second time.
 export let renderedHash: string|null=null;
-export function navigate(route){if(location.hash!=='#'+route)location.hash=route;renderRoute();renderedHash=location.hash;}
+export function navigate(route: string){if(location.hash!=='#'+route)location.hash=route;renderRoute();renderedHash=location.hash;}
 export function hashChanged(){if(location.hash===renderedHash){renderedHash=null;return;}renderedHash=null;renderRoute();}
 export function renderRoute(){
   if(location.hash==='#analyze/predicted'){history.replaceState(null,'','#feedback');}
@@ -65,7 +65,7 @@ export function renderRoute(){
   AnalyzeNav.route(page,sub);LapsUI.route(page,sub);RaceUI.route(page,sub);GarageUI.route(page,sub);BackupsUI.route(page,sub);UpdatesUI.route(page,sub);
   PredictionUI.route(page);
 }
-export function setupOptions(id,selected){
+export function setupOptions(id: string,selected: string|null){
   const select=($('#'+id) as HTMLSelectElement);select.innerHTML=library.map(item=>`<option value="${item.id}">${esc(item.setup.name)}</option>`).join('');select.value=selected||'';
 }
 export function renderAnalysis(){
@@ -78,13 +78,13 @@ export function renderAnalysis(){
   $('#analysis-stats').innerHTML=performanceStats(input);$('#analysis-stats').className='analysis-summary';
   AnalyzeNav.refresh(item.setup);renderCurves(input,m);renderTelemetry(input);$('#magnetic-results').innerHTML=magneticResults(input,true);WorkshopUI.renderSaved();ChassisUI.renderSaved();selectAnalysisTopic(analysisTopic);SetupsUI.render();
 }
-export function selectAnalysisTopic(topic){
+export function selectAnalysisTopic(topic: string){
   analysisTopic=topic;
   for(const button of document.querySelectorAll('[data-analysis-topic]')){const active=button.dataset.analysisTopic===topic;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
   for(const panel of document.querySelectorAll('[data-analysis-panel]'))panel.hidden=panel.dataset.analysisPanel!==topic;
 }
-export function showSavedAnalysis(id,compare=false){SetupsUI.select(id,compare);navigate(compare?'analyze/compare':'analyze');}
-export function focusSetupInput(name){
+export function showSavedAnalysis(id: string,compare=false){SetupsUI.select(id,compare);navigate(compare?'analyze/compare':'analyze');}
+export function focusSetupInput(name: string){
   if(Object.hasOwn(PredictionModel.fields,name)){PredictionUI.focus(name);return;}
   WorkshopUI.reveal(name);
   // Follow the active tyre-entry mode rather than focusing a hidden diameter input.
@@ -100,6 +100,6 @@ export function initializePages(){
   $('#analysis-setup').onchange=e=>{analysisId=(e.target as HTMLSelectElement).value;renderAnalysis();};
   $('#analysis-edit').onclick=()=>openLibraryTask('load',analysisId);
   for(const button of document.querySelectorAll('[data-edit-inputs]'))button.onclick=()=>{const task=openLibraryTask('load',analysisId);if(task)task.focus=button.dataset.editInputs;};
-  for(const button of document.querySelectorAll('[data-analysis-topic]'))button.onclick=()=>selectAnalysisTopic(button.dataset.analysisTopic);
+  for(const button of document.querySelectorAll('[data-analysis-topic]'))button.onclick=()=>selectAnalysisTopic(button.dataset.analysisTopic as string); // the selector guarantees data-analysis-topic
   renderRoute();
 }

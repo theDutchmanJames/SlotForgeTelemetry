@@ -13,12 +13,14 @@ import { GarageUI } from './garage-view.ts';
 import { updateLibraryStatus } from './library.ts';
 import { ManualLapsUI } from './manual-laps-ui.ts';
 import { RaceUI } from './race-ui.ts';
+import type { UiRun } from './race-ui.ts';
 import { Units, displayInput, unitText } from './units-ui.ts';
 export const TrackdayUI=(()=>{
   const KEY='slotforge.telemetry.trackday.v1',q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement),M=()=>TrackdayModel;
   let ctx={car:'',track:'',lane:1,driver:'',sequence:false},busy=false,laps: string[]=[],dismissed='',extra='',pasteOpen=false;
-  const time=ms=>Number.isFinite(ms)?(ms/1000).toFixed(3):'—';
-  const clock=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  /** A setup change Track day reads from the last run (TrackdayModel.autoChanges). */ type AutoChange = ReturnType<typeof TrackdayModel.autoChanges>[number];
+  const time=(ms: number|null)=>Number.isFinite(ms)?((ms as number/* finite */)/1000).toFixed(3):'—';
+  const clock=(iso: string)=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(ctx));}catch{/* Works for this session. */}}
   // Steppers for the setup fields a run records. Weight and tyre in their display units; stored metric.
   const STEPS: [field: string,label: string,step: number,digits: number][]=[['pinion','Pinion',1,0],['gear','Gear',1,0],['totalWeight','Weight',1,1],['rearDiameter','Rear tyre',0.1,2]];
@@ -44,8 +46,8 @@ export const TrackdayUI=(()=>{
     // The board is rebuilt often; its controls are handled here once.
     const board=q('#trackday-board');
     board.addEventListener('click',e=>{
-      const step=(e.target as HTMLElement).closest('[data-step]');if(step){stepField(step.dataset.step,Number(step.dataset.dir));return;}
-      const open=(e.target as HTMLElement).closest('[data-trackday-open]');if(open){RaceUI.openRun(open.dataset.trackdayOpen);return;}
+      const step=(e.target as HTMLElement).closest('[data-step]');if(step){stepField(step.dataset.step as string/* selected by [data-step] */,Number(step.dataset.dir));return;}
+      const open=(e.target as HTMLElement).closest('[data-trackday-open]');if(open){RaceUI.openRun(open.dataset.trackdayOpen as string/* selected by [data-trackday-open] */);return;}
       if((e.target as HTMLElement).closest('#trackday-save'))saveRun();
       if((e.target as HTMLElement).closest('#trackday-paste-toggle')){pasteOpen=!pasteOpen;const box=q('#trackday-paste');box.hidden=!pasteOpen;if(pasteOpen)q('#trackday-laps').focus();}
     });
@@ -69,44 +71,44 @@ export const TrackdayUI=(()=>{
   const laneLength=()=>garageTrack()?.lanes.find(l=>l.lane===ctx.lane)?.lengthM??null;
   function suggest(){
     if(!q('#trackday-car-list')||typeof GarageUI==='undefined')return;
-    const opt=v=>`<option value="${esc(v)}"></option>`;
+    const opt=(v: string)=>`<option value="${esc(v)}"></option>`;
     q('#trackday-car-list').innerHTML=GarageUI.cars().filter(c=>!c.archived).map(c=>opt(c.name)).join('');q('#trackday-track-list').innerHTML=GarageUI.tracks().map(t=>opt(t.name)).join('');
     const car=GarageUI.byRef(state.setup.carRef||'');if(!ctx.car.trim()&&car){ctx.car=car.name;(q('#trackday-car') as HTMLInputElement).value=car.name;save();}
     render();
   }
-  function useCar(name){ctx.car=name;(q('#trackday-car') as HTMLInputElement).value=name;save();render();}
-  function focusLap(i){const box=(q(`[data-lap="${i}"]`) as HTMLInputElement);if(box){box.focus();box.select?.();}}
+  function useCar(name: string){ctx.car=name;(q('#trackday-car') as HTMLInputElement).value=name;save();render();}
+  function focusLap(i: number){const box=(q(`[data-lap="${i}"]`) as HTMLInputElement);if(box){box.focus();box.select?.();}}
   // Typed laps, or null with a message when they cannot be read yet.
   function typed(){const text=laps.map(s=>String(s).trim()).filter(Boolean).join('\n');if(!text)return {laps:null,error:''};try{return {laps:ManualLapsModel.parse(text),error:''};}catch(e){return {laps:null,error:e.message};}}
   // A stepper writes to the workbench setup, exactly as typing in its field would.
   // A recorded setup value in the chosen units: tyre and weight convert, teeth and RPM do not.
-  const shown=(field,v)=>field==='rearDiameter'?unitText(+v,'mm',2):field==='weight'?unitText(+v,'g',1):String(v)+(field==='ratedRpm'?' rpm':'');
-  const changeText=c=>`${c.label} ${shown(c.field,c.from)} → ${shown(c.field,c.to)}`;
-  function stepField(field,dir){
+  const shown=(field: string,v: string)=>field==='rearDiameter'?unitText(+v,'mm',2):field==='weight'?unitText(+v,'g',1):String(v)+(field==='ratedRpm'?' rpm':'');
+  const changeText=(c: AutoChange)=>`${c.label} ${shown(c.field,c.from)} → ${shown(c.field,c.to)}`;
+  function stepField(field: string,dir: number){
     const rule=STEPS.find(s=>s[0]===field);if(!rule)return;
     if(field==='rearDiameter'&&state.setup.tyreMode==='rim')return;
     const now=Number(state.setup[field])||0,next=Math.max(rule[0]==='pinion'||rule[0]==='gear'?1:0,Number((now+dir*rule[2]).toFixed(rule[3])));
     state.setup[field]=String(next);fillInputs();schedulePersist();updateLibraryStatus();render();
   }
-  function keepChange(id){
+  function keepChange(id: string|undefined){
     const run=RaceUI.runs().find(r=>r.id===id),changes=M().keepable(run,state.setup);if(!changes.length)return;
-    const map={pinion:'pinion',gear:'gear',weight:'totalWeight',rearDiameter:'rearDiameter',ratedRpm:'ratedRpm'};
+    const map: Record<string,string>={pinion:'pinion',gear:'gear',weight:'totalWeight',rearDiameter:'rearDiameter',ratedRpm:'ratedRpm'};
     for(const c of changes){state.setup[map[c.field]]=String(c.to);if(c.field==='rearDiameter')state.setup.tyreMode='diameter';}
     fillInputs();persist();updateLibraryStatus();toast(`Kept on the workbench: ${changes.map(c=>`${c.label} ${shown(c.field,c.to)}`).join(', ')}. Save the setup to keep it in the library.`);render();
   }
-  function bars(run){
+  function bars(run: UiRun){
     const st=RaceModel.statistics(run),inc=run.laps.filter(l=>l.valid&&!l.pit).map(l=>l.durationMs);if(!inc.length)return '';
     const lo=Math.min(...inc),cap=(st.median??lo)*1.03;
     return `<div class="td-bars" aria-hidden="true">${run.laps.slice(0,40).map(l=>{const ok=l.valid&&!l.pit,slow=!ok||l.durationMs>cap,h=slow?100:Math.round(18+82*(l.durationMs-lo)/((cap-lo)||1));return `<i class="${!ok?'out':l.durationMs===st.best?'best':slow?'slow':''}" data-h="${h}"></i>`;}).join('')}</div>`;
   }
-  function verdictChip(run,before){
+  function verdictChip(run: UiRun,before: UiRun|null){
     if(!before)return '<div class="td-verdict base">The baseline</div>';
     const m=(M().compare(run,before).find(r=>r.key==='median') as ReturnType<typeof TrackdayModel.compare>[number]); // compare() always has a median row
     if(m.verdict==='unavailable')return '<div class="td-verdict base">No typical lap to compare</div>';
     if(m.verdict==='same')return `<div class="td-verdict base">About the same as ${esc(before.sessionName.split(' · ')[0])}</div>`;
     return `<div class="td-verdict ${m.verdict==='better'?'good':'bad'}">${m.verdict==='better'?'▲':'▼'} ${time(Math.abs((m.delta as number)))} s ${m.verdict==='better'?'quicker':'slower'} than ${esc(before.sessionName.split(' · ')[0].toLowerCase())}</div>`;
   }
-  function runColumn(run,before,best,label?){
+  function runColumn(run: UiRun,before: UiRun|null,best: UiRun|null,label?: string){
     const st=RaceModel.statistics(run),change=M().changeOf(run),tone=before?(M().compare(run,before).find(r=>r.key==='median') as {verdict:string}).verdict:''; // compare() always has a median row
     return `<section class="panel td-run${run===best?' quickest':''}" data-run="${esc(run.id)}">${run===best?'<span class="td-crown">Quickest</span>':''}
      <div class="td-run-head"><b>${esc(label||run.sessionName.split(' · ')[0])}</b><small>${esc(label?new Date(run.startedAt).toLocaleDateString():clock(run.startedAt))} · ${st.count} lap${st.count===1?'':'s'}</small></div>
@@ -115,7 +117,7 @@ export const TrackdayUI=(()=>{
      <div class="td-pair"><span>Best<b>${time(st.best)}</b></span><span>Spread<b>${time(st.spread)}</b></span></div>
      ${bars(run)}${verdictChip(run,before)}<button type="button" class="btn small ghost" data-trackday-open="${esc(run.id)}">Analyze</button></section>`;
   }
-  function nextColumn(number,prior){
+  function nextColumn(number: number,prior: UiRun|null){
     const s=state.setup,autoParts=M().autoChanges(prior,s),auto=autoParts.map(changeText),rim=s.tyreMode==='rim';
     const steppers=STEPS.filter(([f])=>!(f==='rearDiameter'&&rim)).map(([field,label])=>{const token=UnitSystem.INPUTS[field],unit=token?Units.label(token):'',v=s[field];const changed=auto.some(a=>a.startsWith({pinion:'pinion',gear:'gear',totalWeight:'weight',rearDiameter:'rear tyre'}[field]+' '));
       return `<div class="td-step${changed?' changed':''}"><span>${label}</span><span class="td-ctl"><button type="button" data-step="${field}" data-dir="-1" aria-label="${label} down">−</button><output>${v===''||v==null?'—':esc(displayInput(field,v))+(unit&&field!=='pinion'&&field!=='gear'?' '+esc(unit):'')}</output><button type="button" data-step="${field}" data-dir="1" aria-label="${label} up">+</button></span></div>`;}).join('');
@@ -135,7 +137,7 @@ export const TrackdayUI=(()=>{
   // The live line under the lap boxes: laps so far and the verdict against the last run.
   function live(){
     if(!q('#trackday-preview'))return;
-    const entry=typed(),c=context(),prior=valid()?M().previous(RaceUI.runs(),c):null;
+    const entry=typed(),c=context(),prior=valid()?M().previous(RaceUI.runs(),c) as UiRun|null/* one of the runs passed in */:null;
     q('#trackday-error').textContent=entry.error;q('#trackday-error').hidden=!entry.error;
     (q('#trackday-save') as HTMLButtonElement).disabled=busy||!valid()||!entry.laps;
     const live=q('#trackday-preview');live.className='td-live';
@@ -157,8 +159,8 @@ export const TrackdayUI=(()=>{
     q('#trackday-lane-info').textContent=track?(track.lanes.some(l=>l.lane===ctx.lane)?`${track.name}, lane ${ctx.lane}: ${length===null?'length not set in the garage':unitText(length,'m',2)+' per lap'}.`:`${track.name} has lanes ${track.lanes.map(l=>l.lane).join(', ')} in the garage.`):'Runs with the same car, track and lane are compared. Pick them from your garage, or type a name.';
     const board=q('#trackday-board'),active=(document.activeElement as HTMLElement|null)?.dataset?.lap;
     if(!valid()){board.innerHTML=`<p class="hint td-empty">Choose the car, track and lane above to start the session.</p>`+nextColumn(1,null);live();return;}
-    const c=context(),runs=RaceUI.runs(),list=M().today(runs,c).slice().reverse(),prior=M().previous(runs,c);
-    const before=list.length?null:prior,best=M().quickest(list);
+    const c=context(),runs=RaceUI.runs(),list=(M().today(runs,c) as UiRun[]/* the runs passed in, filtered */).slice().reverse(),prior=M().previous(runs,c) as UiRun|null;/* one of the runs passed in */
+    const before=list.length?null:prior,best=M().quickest(list) as UiRun|null;/* one of the runs passed in */
     const cols: string[]=[];if(before)cols.push(runColumn(before,null,null,'Last time'));
     list.forEach((r,i)=>cols.push(runColumn(r,i?list[i-1]:before,best)));
     board.innerHTML=cols.join('')+nextColumn(list.length+1,prior);
@@ -168,8 +170,8 @@ export const TrackdayUI=(()=>{
     // Keep this change: the quickest run today has setup values the workbench no longer has.
     const keep=q('#trackday-keep'),changes=best?M().keepable(best,s):[];
     keep.hidden=!changes.length||dismissed===best?.id;
-    if(!keep.hidden){const st=RaceModel.statistics(best),first=list[0],gain=first&&first!==best?RaceModel.statistics(first).median-st.median:null;
-      keep.innerHTML=`<span class="td-keep-tick">✓</span><div><b>${esc(best.sessionName.split(' · ')[0])} is your quickest today</b><small>Typical ${time(st.median)} s${gain!==null&&gain>0?`, ${time(gain)} s quicker than ${esc(first.sessionName.split(' · ')[0].toLowerCase())}`:''}. The workbench has ${changes.map(c=>`${c.label} ${esc(c.from==='—'?'—':shown(c.field,c.from))}`).join(', ')}; that run had ${changes.map(c=>`${c.label} ${esc(shown(c.field,c.to))}`).join(', ')}.</small></div><span class="td-grow"></span><button type="button" class="btn" data-keep="no" data-run="${esc(best.id)}">Not now</button><button type="button" class="btn primary" data-keep="yes" data-run="${esc(best.id)}">Keep this change</button>`;}
+    if(!keep.hidden){const st=RaceModel.statistics(best!/* shown only with changes, which need a best run */),first=list[0],gain=first&&first!==best?(RaceModel.statistics(first).median as number/* null for a run without included laps: then null-… gives a negative gain, which is not shown */)-(st.median as number/* best is quickest(): its median is not null */):null;
+      keep.innerHTML=`<span class="td-keep-tick">✓</span><div><b>${esc(best!.sessionName.split(' · ')[0])} is your quickest today</b><small>Typical ${time(st.median)} s${gain!==null&&gain>0?`, ${time(gain)} s quicker than ${esc(first.sessionName.split(' · ')[0].toLowerCase())}`:''}. The workbench has ${changes.map(c=>`${c.label} ${esc(c.from==='—'?'—':shown(c.field,c.from))}`).join(', ')}; that run had ${changes.map(c=>`${c.label} ${esc(shown(c.field,c.to))}`).join(', ')}.</small></div><span class="td-grow"></span><button type="button" class="btn" data-keep="no" data-run="${esc(best!.id)}">Not now</button><button type="button" class="btn primary" data-keep="yes" data-run="${esc(best!.id)}">Keep this change</button>`;}
   }
   async function saveRun(){
     const c=context(),entry=typed();if(busy||!M().validContext(c)||!entry.laps)return;
@@ -185,6 +187,6 @@ export const TrackdayUI=(()=>{
     render();focusLap(0);
   }
   // From Driver Feedback: the suggestion to test becomes the note of the next run.
-  function note(text){if(!extra.trim())extra=String(text||'').slice(0,120);render();}
+  function note(text: string){if(!extra.trim())extra=String(text||'').slice(0,120);render();}
   return {init,render,suggest,useCar,note};
 })();

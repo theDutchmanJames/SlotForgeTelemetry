@@ -76,7 +76,7 @@ ConvertTo-Json -InputObject $valid -Compress`;
 async function scan({folder=directory(),platform=process.platform,uid=process.getuid?.(),checkWindows=windowsPermissions}={}): Promise<FoundDescriptor[]>{
  try{for(let p=folder;;p=path.dirname(p)){const s=await fsp.lstat(p);if(s.isSymbolicLink())throw Error('Paddock\'s local connection folder is redirected; Telemetry will not use it.');if(p===path.dirname(p))break;}}
  catch(e){if(e.code==='ENOENT')return [];throw e;}
- const stat=await fsp.lstat(folder),privateStat=s=>s.uid===uid&&(s.mode&0o077)===0;
+ const stat=await fsp.lstat(folder),privateStat=(s: fs.Stats)=>s.uid===uid&&(s.mode&0o077)===0;
  if(!stat.isDirectory()||platform!=='win32'&&!privateStat(stat))throw Error('Paddock\'s local connection folder is not private to this user.');
  const names=(await fsp.readdir(folder)).filter(n=>KEY.test(n)).sort();if(names.length>64)throw Error('Too many local Paddock descriptors.');
  if(!names.length)return [];
@@ -96,12 +96,14 @@ async function scan({folder=directory(),platform=process.platform,uid=process.ge
 }
 
 // ---------- Cache ----------
-function canonical(v){return Array.isArray(v)?'['+v.map(canonical).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);}
-const hash=v=>crypto.createHash('sha256').update(canonical(v)).digest('hex');
-const accepted=a=>a&&Number.isSafeInteger(a.revision)&&a.revision>=1&&a.revision<=1000000&&HEX.test(a.contentHash)&&['active','withdrawn'].includes(a.state);
-const sameAccepted=(a,b)=>a&&b&&a.revision===b.revision&&a.contentHash===b.contentHash&&a.state===b.state;
+function canonical(v: unknown): string{return Array.isArray(v)?'['+v.map(canonical).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical((v as Record<string,unknown>)[k] /* v is a non-array object here */)).join(',')+'}':JSON.stringify(v);}
+const hash=(v: unknown)=>crypto.createHash('sha256').update(canonical(v)).digest('hex');
+// a: an acceptance record from Paddock's JSON or the cache (any: unchecked, checked here).
+const accepted=(a: any)=>a&&Number.isSafeInteger(a.revision)&&a.revision>=1&&a.revision<=1000000&&HEX.test(a.contentHash)&&['active','withdrawn'].includes(a.state);
+const sameAccepted=(a: Accepted,b: Accepted)=>a&&b&&a.revision===b.revision&&a.contentHash===b.contentHash&&a.state===b.state;
 // Every stored session is re-verified against the hash Paddock accepted, so a damaged cache is never analysed.
-function checkEntry(e,databaseId){
+// e: a saved or downloaded session (any: unchecked JSON until the checks below).
+function checkEntry(e: any,databaseId: string){
  if(!e||!ID.test(e.sourceId)||!ID.test(e.sessionId)||!['timing-v1','history-v1'].includes(e.format)||!accepted(e.accepted))throw Error('Invalid saved session identity.');
  if(e.accepted.state==='withdrawn'){if(e.body!==null)throw Error('Withdrawn sessions keep no body.');return e;}
  if(hash(e.body)!==e.accepted.contentHash)throw Error('Saved session does not match its Paddock content hash.');
@@ -121,7 +123,7 @@ function checkCache(data: any): SharedHistoryCache{// data: parsed cache JSON, u
 
 // ---------- Paddock car catalogue (scalable-v1, read-only) ----------
 const MAX_PHOTO=8*1024*1024,PHOTO=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
-const short=(v,max=200)=>typeof v==='string'&&v.length<=max;
+const short=(v: unknown,max=200)=>typeof v==='string'&&v.length<=max;
 function checkTechnical(t: any): Technical|null{if(t===null)return null;if(!t||typeof t!=='object'||Array.isArray(t)||Object.keys(t).length>100||Object.entries(t).some(([k,v])=>!short(k,100)||!short(v,20000)))throw Error('Invalid car configuration.');return Object.fromEntries(Object.entries(t));}// t: unvalidated JSON
 function checkCarMeta(m: any): CarMeta{// m: a car from Paddock's JSON (or the cache), unvalidated until the checks below
  if(!m||!ID.test(m.id)||!Number.isSafeInteger(m.revision)||m.revision<0||!['name','maker','marque','model','scale','raceClass','availability'].every(k=>short(m[k]??''))||typeof m.archived!=='boolean')throw Error('Invalid Paddock car.');
@@ -138,7 +140,8 @@ function checkCars(data: any): CarCache{// data: parsed cache JSON, unvalidated 
 
 // ---------- Client ----------
 function changed(message='Paddock changed during the import. Trying again…'){const e=Error(message);e.apiCode='SNAPSHOT_CHANGED';return e;}
-function networkError(e){
+// e: what fetch() threw (any: a caught value; its name, cause and code are read if present).
+function networkError(e: any){
  if(e?.name==='AbortError'||e?.name==='TimeoutError')return e;
  const code=e?.cause?.code||e?.code;
  const err=Error(code==='ECONNREFUSED'?'Paddock is not answering on this computer. Start Paddock (or reopen it from the tray) and try again.':'Could not reach Paddock on this computer'+(code?' ('+code+')':'')+'.');err.rediscover=true;return err;
@@ -221,7 +224,7 @@ class LocalHistoryClient{
    catch(e){
     if(attempt>=3||!this.connection)throw e;
     // Disconnect may run while Paddock is looked for again: then stop, and never bring back the closed connection.
-    if(e.rediscover){const c=this.connection,generation=this.generation;const d=(await this.scanner({folder:this.folder||directory()})).find(x=>x.databaseId===c.databaseId);if(generation!==this.generation||this.connection!==c)throw Error('Import cancelled.');if(!d)throw Error('Paddock on this computer has closed. Start Paddock and try again.');this.connection={...c,descriptor:d};continue;}
+    if(e.rediscover){const c: Connection=this.connection,generation=this.generation;const d=(await this.scanner({folder:this.folder||directory()})).find(x=>x.databaseId===c.databaseId);if(generation!==this.generation||this.connection!==c)throw Error('Import cancelled.');if(!d)throw Error('Paddock on this computer has closed. Start Paddock and try again.');this.connection={...c,descriptor:d};continue;}
     if(e.apiCode==='SNAPSHOT_CHANGED'||e.retry){await new Promise(r=>setTimeout(r,150*(attempt+1)));continue;}
     throw e;
    }
@@ -326,7 +329,7 @@ class LocalHistoryClient{
   const base='/v1/shared-history/sessions/'+e.sourceId+'/'+e.sessionId;
   const head=await get(base);
   if(head?.version!==1||head.databaseId!==c.databaseId||head.sourceId!==e.sourceId||head.sessionId!==e.sessionId||!sameAccepted(head.accepted,e.accepted)||head.resultToken!==e.resultToken||!head.body||head.body.format!==e.format||!Array.isArray(head.lapCounts))throw Object.assign(changed(),{retry:true});
-  const body=structuredClone(head.body),counts=new Map<string,number>(head.lapCounts.map(x=>[x.participantId,x.count]));
+  const body=structuredClone(head.body),counts=new Map<string,number>(head.lapCounts.map((x: any /* a lap count from Paddock's JSON; a wrong one fails the page checks below */)=>[x.participantId,x.count]));
   const participants=e.format==='timing-v1'?body.payload?.participants:body.race?.participants;
   if(!Array.isArray(participants)||participants.length>1000)throw Error('Invalid participants.');
   let total=0;
@@ -348,4 +351,5 @@ class LocalHistoryClient{
  persist(data: SharedHistoryCache){const text=JSON.stringify(data);if(Buffer.byteLength(text)>MAX_CACHE)throw Error('Imported races exceed 200 MiB.');try{atomicWrite(this.file,text);}catch(e){throw Error('Could not save imported races. Existing races are unchanged. '+e.message);}}
  rebuild(){if(this.busy)throw Error('Wait for the import to finish.');if(!this.loadError)throw Error('The saved races are readable; rebuilding is unnecessary.');const backup=this.file+'.unreadable-'+Date.now();if(fs.existsSync(this.file))fs.renameSync(this.file,backup);this.data={version:1,hosts:[]};this.loadError='';return {...this.status(),backup};}
 }
+export type { SavedSession, Accepted };
 export { LocalHistoryClient, scan, directory, descriptor, checkCache, checkCars, hash };

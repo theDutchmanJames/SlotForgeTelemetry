@@ -27,7 +27,7 @@ export function readLibrary() {
   try {libraryRaw=DataStore.getItem(LIBRARY_KEY);if(libraryRaw!==libraryDecoded){library=libraryRaw===null?[]:LibraryModel.decode(libraryRaw);libraryDecoded=libraryRaw;}libraryError='';}
   catch {library=[];libraryDecoded=undefined;libraryError='The library could not be read. Its stored data has been left untouched. Export the unreadable data for safekeeping, then restore a valid library backup.';}
 }
-export function bindLibrary(id) {
+export function bindLibrary(id: string|null) {
   activeLibraryId=id;
   try {if(id)DataStore.setItem(ACTIVE_KEY,id);else DataStore.removeItem(ACTIVE_KEY);}catch {/* Library saving reports storage errors separately. */}
   updateLibraryStatus();
@@ -42,35 +42,35 @@ export function updateLibraryStatus() {
   $('#library-count').textContent=String(library.length);if(typeof WorkbenchPairs!=='undefined')WorkbenchPairs.refresh();
   for(const id of ['save-library','save-copy'])($('#'+id) as HTMLButtonElement).disabled=!!libraryError||!$('#input-error').hidden;
 }
-export function commitLibrary(next,{recover=false}={}) {
+export function commitLibrary(next: LibraryEntry[],{recover=false}={}) {
   if(libraryError&&!recover)throw Error(libraryError);
   if(DataStore.getItem(LIBRARY_KEY)!==libraryRaw){readLibrary();renderLibrary();throw Error('The library changed in another window. Review it and try again.');}
   const text=LibraryModel.encode(next);
   DataStore.setItem(LIBRARY_KEY,text); // Commit before updating memory or reporting success.
   library=next;libraryRaw=text;libraryDecoded=undefined;libraryError='';renderLibrary();updateLibraryStatus();
 }
-export function libraryFailure(error) {return ['QuotaExceededError','SecurityError','DataFileError'].includes(error.name)?'Could not save the library on this device. Your saved entries are unchanged; export your setup as a file.':error.message;}
-export function libraryNotice(message) {$('#library-message').textContent=message;}
+export function libraryFailure(error: Error) {return ['QuotaExceededError','SecurityError','DataFileError'].includes(error.name)?'Could not save the library on this device. Your saved entries are unchanged; export your setup as a file.':error.message;}
+export function libraryNotice(message: string) {$('#library-message').textContent=message;}
 // SlotForge Remake (Setup Binder): every setup in one list, a section per car, with gearing, tyre, weight, top speed and
 // the best lap driven with this gearing. Tick several for one action bar; the selected setup is a spec card.
 export let binderFilter='all';export const binderTicks=new Set<string>();
 export const binderCars=()=>typeof GarageUI!=='undefined'?GarageUI.cars():[];
 export const binderRuns=()=>typeof RaceUI!=='undefined'?RaceUI.runs():[];
 // The run index only changes when the runs do (a new list after each import or save).
-export let binderIndexOf: ReturnType<typeof binderRuns>|null=null,binderIndex: ReturnType<typeof BinderModel.index>|null=null;export const binderRunIndex=()=>{const runs=binderRuns();if(runs!==binderIndexOf){binderIndexOf=runs;binderIndex=BinderModel.index(runs);}return binderIndex;};
-export function binderDriven(entry,index=binderRunIndex(),cars=binderCars()){const car=cars.find(c=>c.ref===entry.setup.carRef);return car?BinderModel.lookup(index,entry.setup,car.name):null;}
-export function binderDownload(entry){const text=CalculatorModel.encode(entry.setup,null),url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(entry.setup.name.replace(/[^a-z0-9_-]+/gi,'-').slice(0,70)||'setup')+'.slotforge-calculator.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
-export function binderCarArt(car,cls=''){return `<span class="binder-art ${cls}${car?.source==='paddock'?' paddock':''}">${car?sfIcon('car'):'?'}</span>`;}
+export let binderIndexOf: ReturnType<typeof binderRuns>|null=null,binderIndex: BinderModel.RunIndex<ReturnType<typeof binderRuns>[number]>|null=null;export const binderRunIndex=()=>{const runs=binderRuns();if(runs!==binderIndexOf){binderIndexOf=runs;binderIndex=BinderModel.index(runs);}return binderIndex!;}; // binderIndex!: set together with binderIndexOf, which starts null and so differs from the first list of runs
+export function binderDriven(entry: LibraryEntry,index=binderRunIndex(),cars=binderCars()){const car=cars.find(c=>c.ref===entry.setup.carRef);return car?BinderModel.lookup(index,entry.setup,car.name):null;}
+export function binderDownload(entry: LibraryEntry){const text=CalculatorModel.encode(entry.setup,null),url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(entry.setup.name.replace(/[^a-z0-9_-]+/gi,'-').slice(0,70)||'setup')+'.slotforge-calculator.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+export function binderCarArt(car: BinderModel.BinderCar|null|undefined,cls=''){return `<span class="binder-art ${cls}${car?.source==='paddock'?' paddock':''}">${car?sfIcon('car'):'?'}</span>`;}
 // Saved entries are never edited in place (a save makes a new object), so their figures can be kept per entry.
-export const binderCalc=new WeakMap(),binderFigures=item=>{let m=binderCalc.get(item);if(!m){m=TelemetryModel.calculate(CalculatorModel.inputOf(item.setup));binderCalc.set(item,m);}return m;};
-export function renderLibraryTable(entries){
+export const binderCalc=new WeakMap<LibraryEntry,ReturnType<typeof TelemetryModel.calculate>>(),binderFigures=(item: LibraryEntry)=>{let m=binderCalc.get(item);if(!m){m=TelemetryModel.calculate(CalculatorModel.inputOf(item.setup));binderCalc.set(item,m);}return m;};
+export function renderLibraryTable(entries: LibraryModel.LibraryEntry[]){
   const runIndex=binderRunIndex(),allCars=binderCars(),driven=new Map(library.map(e=>[e.id,binderDriven(e,runIndex,allCars)]));
   const shown=BinderModel.filter(entries,binderFilter,e=>!!driven.get(e.id));
   for(const id of [...binderTicks])if(!library.some(e=>e.id===id))binderTicks.delete(id);
   if(!shown.some(e=>e.id===selectedLibraryId))setSelectedLibraryId(shown[0]?.id||null);
   for(const b of document.querySelectorAll('[data-binder-filter]'))b.setAttribute('aria-pressed',String(b.dataset.binderFilter===binderFilter));
   const searching=!!($('#library-search') as HTMLInputElement).value.trim()||binderFilter!=='all',groups=BinderModel.groups(shown,searching?[]:binderCars());
-  const row=item=>{const s=item.setup,m=binderFigures(item),d=driven.get(item.id),on=item.id===selectedLibraryId,ticked=binderTicks.has(item.id);
+  const row=(item: LibraryEntry)=>{const s=item.setup,m=binderFigures(item),d=driven.get(item.id),on=item.id===selectedLibraryId,ticked=binderTicks.has(item.id);
     return `<div class="binder-row${on?' selected':''}" role="row"><button class="binder-tick" data-library-action="tick" data-library-id="${item.id}" role="checkbox" aria-checked="${ticked}" aria-label="Tick ${esc(s.name)}"></button><button class="select-setup binder-name" data-library-action="select" data-library-id="${item.id}" aria-pressed="${on}"><b>${esc(s.name)}${item.id===activeLibraryId?'<span class="binder-pill">workbench</span>':''}</b><small>${esc(new Date(item.updatedAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}${item.notes?' · '+esc(item.notes.split('\n')[0].slice(0,60)):''}</small></button><span class="binder-num">${esc(s.pinion||'—')}/${esc(s.gear||'—')}</span><span class="binder-num">${unitText(m.motor.rearDiameter,'mm')}</span><span class="binder-num">${unitText(m.massG,'g',1)}</span><span class="binder-num">${unitValue(m.motor.speedKmh,'km/h')}</span><span class="binder-num${d?'':' quiet'}" title="${d?`Best lap with ${esc(s.pinion)}/${esc(s.gear)}: ${esc(d.run.track)} lane ${d.run.lane}`:'Not driven with this gearing yet'}">${d?.ms?(d.ms/1000).toFixed(3):'—'}</span><button class="binder-star" data-library-action="star" data-library-id="${item.id}" aria-pressed="${!!item.favourite}" aria-label="${item.favourite?'Remove from':'Add to'} favourites">${item.favourite?'★':'☆'}</button></div>`;};
   $('#library-list').innerHTML=shown.length||(!searching&&binderCars().length)?`<div class="panel binder" role="table" aria-label="Your setups"><div class="binder-row binder-head" role="row"><span></span><span>Setup</span><span>Gearing</span><span>Tyre</span><span>Weight</span><span>Top speed · ${esc(Units.label('km/h'))}</span><span>Best lap</span><span></span></div>${groups.map(g=>`<div class="binder-group">${binderCarArt(g.car)}<b>${esc(g.car?.name||'Without a car')}</b><small>${esc([g.car?.maker,g.car?.source==='paddock'?'Paddock':''].filter(Boolean).join(' · '))}${g.car?.maker||g.car?.source==='paddock'?' · ':''}${g.entries.length?g.entries.length+' setup'+(g.entries.length===1?'':'s'):'no setups yet'}</small>${g.car?`<button class="btn small ghost" data-binder-new="${esc(g.car.ref)}">New setup</button>`:''}</div>${g.entries.map(row).join('')}`).join('')}</div>`:`<div class="library-empty"><h3>${library.length?'No matching setups':'Your setup library starts here.'}</h3><p>${library.length?(binderFilter==='favourites'?'Star a setup to keep it here.':binderFilter==='driven'?'Setups appear here once a run is driven with their car and gearing.':'Try another name or a word from your notes.'):'Save a setup from Telemetry to keep its inputs together.'}</p></div>`;
   // The action bar for ticked setups.
@@ -112,7 +112,7 @@ export function openLibraryTask(kind: string, id: string|null|undefined=null): L
 export function completeLibraryTask(asCopy=false) {
   const task=libraryTask;if(!task)return;
   try {
-    if(task.kind==='replace-workbench'){applyWorkbench(task.next);($('#library-editor') as HTMLDialogElement).close();if(task.afterRoute)navigate(task.afterRoute);if(task.focus)focusSetupInput(task.focus);return;}
+    if(task.kind==='replace-workbench'){applyWorkbench(task.next!);/* next!: set on every replace-workbench task right after it opens */($('#library-editor') as HTMLDialogElement).close();if(task.afterRoute)navigate(task.afterRoute);if(task.focus)focusSetupInput(task.focus);return;}
     if(task.raw!==libraryRaw||DataStore.getItem(LIBRARY_KEY)!==task.raw){readLibrary();renderLibrary();throw Error('The library changed. Close this dialog and try again.');}
     const now=new Date().toISOString(),item=library.find(e=>e.id===task.id);
     if(task.kind==='save') {
@@ -120,15 +120,15 @@ export function completeLibraryTask(asCopy=false) {
       commitLibrary(LibraryModel.save(library,{id,setup,notes:($('#library-entry-notes') as HTMLTextAreaElement).value,now,newId}));
       state.setup.name=setup.name;bindLibrary(id||newId);setAnalysisId(id||newId);fillInputs();persist();libraryNotice('Setup saved to your library.');toast('Setup saved to library.');
     } else if(task.kind==='rename') {
-      commitLibrary(LibraryModel.rename(library,task.id,($('#library-entry-name') as HTMLInputElement).value,now));libraryNotice('Saved setup renamed.');
+      commitLibrary(LibraryModel.rename(library,task.id as string/* rename tasks are opened with an id */,($('#library-entry-name') as HTMLInputElement).value,now));libraryNotice('Saved setup renamed.');
     } else if(task.kind==='delete') {
-      commitLibrary(LibraryModel.remove(library,task.id));deletedEntry=[item!]; /* remove() above throws unless the entry exists */binderTicks.delete(task.id!); /* id!: delete tasks are opened with an id */
+      commitLibrary(LibraryModel.remove(library,task.id as string/* delete tasks are opened with an id */));deletedEntry=[item!]; /* remove() above throws unless the entry exists */binderTicks.delete(task.id!); /* id!: delete tasks are opened with an id */
       if(activeLibraryId===task.id)bindLibrary(null);libraryNotice('Setup deleted. Undo is available until another deletion or app restart.');
     } else if(task.kind==='delete-many') {
       const gone=library.filter(e=>task.ids!.includes(e.id));commitLibrary(task.ids!.reduce((list,id)=>LibraryModel.remove(list,id),library));deletedEntry=gone;binderTicks.clear();
       if(task.ids!.includes(activeLibraryId as string))bindLibrary(null);libraryNotice(`${gone.length} setups deleted. Undo is available until another deletion or app restart.`); // ids!: delete-many tasks are always made with ids; a null activeLibraryId is simply not found
     } else if(task.kind==='restore') {
-      commitLibrary(task.entries,{recover:true});deletedEntry=null;bindLibrary(null);libraryNotice('Library restored from backup. Your workbench draft was kept.');
+      commitLibrary(task.entries!/* set on every restore task right after it opens */,{recover:true});deletedEntry=null;bindLibrary(null);libraryNotice('Library restored from backup. Your workbench draft was kept.');
     } else {
       if(!item)throw Error('This saved setup no longer exists.');
       state.setup=CalculatorModel.cleanSetup({...item.setup,...task.gearing});if(task.feedbackInclude)state.setup.adviceUseSetup='yes';state.reference=null;bindLibrary(item.id);fillInputs();persist();navigate('telemetry');toast('Loaded '+item.setup.name+'.');
@@ -168,7 +168,7 @@ export function initializeLibrary() {
   $('#binder-actions').onclick=event=>{const b=(event.target as HTMLElement).closest('button');if(!b)return;const ids=[...binderTicks].filter(id=>library.some(e=>e.id===id)); // In the order ticked: the first is the base.
     if(b.id==='binder-clear'){binderTicks.clear();renderLibrary();}
     else if(b.id==='binder-compare'&&ids.length>=2&&ids.length<=3)SetupsUI.compareSet(ids);
-    else if(b.id==='binder-export'){for(const id of ids)binderDownload(library.find(e=>e.id===id));libraryNotice(ids.length===1?'Setup file saved.':ids.length+' setup files saved.');}
+    else if(b.id==='binder-export'){for(const id of ids)binderDownload(library.find(e=>e.id===id)!/* ids are filtered to entries in the library above */);libraryNotice(ids.length===1?'Setup file saved.':ids.length+' setup files saved.');}
     else if(b.id==='binder-delete'&&ids.length){libraryTask={kind:'delete-many',ids,raw:libraryRaw};$('#library-editor-title').textContent=`Delete ${ids.length} saved setup${ids.length===1?'':'s'}?`;$('#library-editor-description').textContent=`Delete ${library.filter(e=>ids.includes(e.id)).map(e=>'“'+e.setup.name+'”').join(', ')} from the library? The current workbench stays open. You can undo this here.`;$('#library-name-field').hidden=true;$('#library-notes-field').hidden=true;$('#library-save-copy').hidden=true;$('#library-editor-error').textContent='';$('#library-editor-confirm').textContent='Delete setups';($('#library-editor') as HTMLDialogElement).showModal();}
   };
   $('#library-undo').onclick=()=>{try{if(deletedEntry){commitLibrary(LibraryModel.clean([...library,...deletedEntry]));deletedEntry=null;renderLibrary();libraryNotice('Deleted setup restored.');}}catch(error){libraryNotice(libraryFailure(error));}};

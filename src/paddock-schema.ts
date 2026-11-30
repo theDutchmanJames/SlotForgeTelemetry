@@ -1,14 +1,16 @@
 // JSON Schema and the wire validator share this definition. No coercion or unknown fields.
+// One part of the schema. Its fields depend on its type, and the file adds optional properties after building (any).
+type Definition=Record<string,any>;
 const str=(maxLength=200)=>({type:'string',minLength:1,maxLength});
 const id={...str(100),pattern:'^[a-zA-Z0-9_-]+$'};
 const text=(maxLength=2000)=>({type:'string',maxLength});
 const number=(maximum=1e9)=>({type:'number',minimum:0,maximum});
 const integer=(maximum=Number.MAX_SAFE_INTEGER,minimum=0)=>({type:'integer',minimum,maximum});
-const nullable=s=>({anyOf:[s,{type:'null'}]});
+const nullable=(s: Definition)=>({anyOf:[s,{type:'null'}]});
 const date={...str(24),format:'date-time',pattern:'^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$'};
-const array=(items,maxItems,minItems=0)=>({type:'array',items,maxItems,minItems});
-const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
-const ref=name=>({$ref:'#/$defs/'+name});
+const array=(items: Definition,maxItems: number,minItems=0)=>({type:'array',items,maxItems,minItems});
+const object=(properties: Record<string,Definition>)=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+const ref=(name: string)=>({$ref:'#/$defs/'+name});
 const hash={type:'string',pattern:'^[a-f0-9]{64}$'};
 // Explicit public specification fields. Free-form technical notes are deliberately absent.
 const fields=['body','bodyMaterial','bodySettings','chassis','wheelbase','motor','motorLayout','pod','podSettings','ratedRpm','ratedVoltage','measuredRpm','measuredVoltage','measuredDate','pinion','gear','gearType','pinionPart','gearPart','frontAxle','rearAxle','frontBearings','rearBearings','frontWheels','rearWheels','frontTyres','rearTyres','frontDiameter','rearDiameter','frontAxlePlay','rearAxlePlay','guide','braids','wiring','lights','digitalSystem','chip','magnets','ballast','suspension','fasteners','weight','clearance','frontWidth','rearWidth','motorTorque','torqueVoltage','torqueType','motorType'];
@@ -49,8 +51,8 @@ collection.properties.nextOffset=nullable(integer());
 const schema={$schema:'https://json-schema.org/draft/2020-12/schema',$id:'https://slotforge.invalid/contracts/timing-v1.schema.json',title:'SlotForge Paddock Timing integration v1',anyOf:[ref('active'),ref('withdrawal')],$defs:{active,withdrawal,configuration,summary,receipt,profile,error,status,collection,catalogueCar}};
 /** @param definition A part of the schema (the whole schema when left out). */
 function validate(value: any,definition: any=schema,path: string='$'){
-  const fail=message=>{const e=Error((path+': '+message).slice(0,1800));e.apiCode='INVALID_PAYLOAD';e.httpStatus=400;throw e;};
-  if(definition.$ref)return validate(value,schema.$defs[definition.$ref.split('/').pop()],path);
+  const fail=(message: string)=>{const e=Error((path+': '+message).slice(0,1800));e.apiCode='INVALID_PAYLOAD';e.httpStatus=400;throw e;};
+  if(definition.$ref)return validate(value,(schema.$defs as Record<string,Definition>)[definition.$ref.split('/').pop()] /* a $ref names one of $defs */,path);
   if(definition.anyOf){for(const option of definition.anyOf)try{validate(value,option,path);return;}catch{}return fail('does not match a supported shape');}
   if('const'in definition&&value!==definition.const)fail('unexpected constant');
   if(definition.enum&&!definition.enum.includes(value))fail('unsupported value');
@@ -60,7 +62,7 @@ function validate(value: any,definition: any=schema,path: string='$'){
     for(const k of definition.required||[])if(!Object.hasOwn(value,k))fail('missing '+k);
     for(const k of Object.keys(value)){if(!Object.hasOwn(definition.properties,k))fail('unknown field '+k);validate(value[k],definition.properties[k],path+'.'+k);}
   }
-  if(t==='array'){if(value.length>(definition.maxItems??Infinity)||value.length<(definition.minItems??0))fail('invalid item count');value.forEach((v,i)=>validate(v,definition.items,path+'['+i+']'));}
+  if(t==='array'){if(value.length>(definition.maxItems??Infinity)||value.length<(definition.minItems??0))fail('invalid item count');value.forEach((v: unknown,i: number)=>validate(v,definition.items,path+'['+i+']'));}
   if(t==='string'){
     // UTF-16 length bounds Unicode code-point length. Most strings (especially
     // base64 pictures) can be accepted without a per-character scan. Count only

@@ -22,14 +22,14 @@ export const ChassisTestUI=(()=>{
     const row=(document.querySelector('#chassis-test-row') as HTMLSelectElement),chosen=row.value,lines=(state.setup.experimentRows||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
     row.innerHTML='<option value="">Choose an entered run</option>'+lines.map((l,i)=>`<option value="${i}">${i+1} · ${esc(l.split('|')[0])}</option>`).join('');row.value=chosen;
   }
-  function captureInto(setup,row,required=false){
+  function captureInto(setup: Record<string,string>,row: number,required=false){
     const id=(document.querySelector('#chassis-test-setup') as HTMLSelectElement).value;if(!id&&!required)return setup;
     const entry=library.find(e=>e.id===id);if(!entry)throw Error('Choose the saved setup used for this run.');
     const r=WorkshopModel.calculate(setup,'experiment');if(r.error)throw Error(r.error);
     return {...setup,chassisRunSnapshots:ChassisTestModel.capture(setup,{row,entry,now:new Date().toISOString()}),experimentConfirmed:'no'};
   }
-  function render(input){
-    let rows;try{rows=ChassisTestModel.records(input.chassisRunSnapshots??'[]');}catch(e){return `<p class="note">${esc(e.message)}</p>`;}
+  function render(input: Record<string,string>){
+    let rows: ReturnType<typeof ChassisTestModel.records>;try{rows=ChassisTestModel.records(input.chassisRunSnapshots??'[]');}catch(e){return `<p class="note">${esc(e.message)}</p>`;}
     if(!rows.length)return '';
     return `<section class="chassis-snapshot"><h3>Captured chassis evidence</h3>${rows.map(r=>{const h=ChassisModel.calculate(r.setup),g=h.geometry,b=h.baseline,p=h.planned,attached=ChassisTestModel.attached(r,input.experimentRows);return `<details><summary>${esc(r.name)} · run ${r.row+1} · ${attached?'attached':'DETACHED: run row changed'}</summary><p>${esc(r.run.split('|')[0])} · captured ${esc(r.capturedAt)} · library ID ${esc(r.setupId)}</p><p>Method: ${esc(h.mode)} · ${esc(r.setup.chassisSupportReference)} support reference. Notes: ${esc(r.setup.chassisNotes||'Not recorded')}</p><p>Guide span ${performanceNumber(g?.length)} mm · rear centres ${performanceNumber(h.track)} mm · triangle ${performanceNumber(g?.angle)}°. Support span ${performanceNumber(h.span)} mm.</p><p>Measured total ${performanceNumber(b?.mass)} g · front share ${performanceNumber(b?.frontShare)}% · measured CG x/y ${performanceNumber(b?.x)} / ${performanceNumber(b?.y)} mm.</p><p>Planned total ${performanceNumber(p?.mass)} g · planned CG x/y ${performanceNumber(p?.x)} / ${performanceNumber(p?.y)} mm. ${h.changes.length} planned part changes. Snapshot inputs are preserved in setup exports.</p>${!attached?'<p class="note">This snapshot is historical only; it is not assigned to the edited run.</p>':''}</details>`;}).join('')}<p class="hint">These observations do not prove a geometry or balance change caused a lap-time difference.</p></section>`;
   }

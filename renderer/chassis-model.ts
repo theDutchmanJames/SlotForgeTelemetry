@@ -1,9 +1,9 @@
 import * as Fit from './fit-model.ts';
 
-  const number=(label,min=0,max=1000)=>({label,type:'number',min,max});
-  const select=(label,options)=>({label,type:'select',options});
-  const text=(label,max=1000)=>({label,type:'text',max});
-  const readings=label=>({label,type:'textarea',max:1000});
+  const number=(label: string,min=0,max=1000)=>({label,type:'number',min,max});
+  const select=(label: string,options: string[])=>({label,type:'select',options});
+  const text=(label: string,max=1000)=>({label,type:'text',max});
+  const readings=(label: string)=>({label,type:'textarea',max:1000});
   /** Repeat readings of one support. */ type ChassisSamples = {values:number[],count:number,mean:number,min:number,max:number};
   /** One checked ballast change; toX/toY only for a move. */ type ChassisBallastRow = {action:string,name:string,mass:number,space?:string,x:number,y:number,toX?:number,toY?:number};
   /** Support loads and CG. */ type ChassisBalance = {loads:number[],mass:number,rear:number,frontShare:number,rearShare:number,x:number|null,y:number|null,rearLeftShare:number|null,rearRightShare:number|null};
@@ -33,7 +33,7 @@ import * as Fit from './fit-model.ts';
     chassisMaxMass:number('Maximum total mass for this plan · g',0.001,100000)
   };
   const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.default??(f.type==='select'?(f.options as string[])[0].split('|')[0]:'')]));// select() always gives options
-  function numeric(raw,min=0,max=100000){
+  function numeric(raw: unknown,min=0,max=100000){
     if(typeof raw!=='string'||raw.length>32||! /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()))throw Error('Use finite numbers with decimal points.');
     const n=Number(raw);if(!Number.isFinite(n)||n<min||n>max)throw Error(`Value must be between ${min} and ${max}.`);return n;
   }
@@ -50,8 +50,8 @@ import * as Fit from './fit-model.ts';
       const out=({action:r.action,name:r.name.trim(),mass:numeric(r.mass,0.001)} as ChassisBallastRow);// x and y (and toX/toY for a move) are set just below
       if(r.space!==undefined&&r.space!=='drawing')throw Error('Unknown ballast position reference.');
       if(r.space==='drawing')out.space='drawing';
-      for(const k of ['x','y',...(r.action==='move'?['toX','toY']:[])])out[k]=numeric(r[k],-1000,1000);
-      if(out.space==='drawing'&&['x','y',...(r.action==='move'?['toX','toY']:[])].some(k=>Math.abs(out[k])>10))throw Error('Check the ballast position on the drawing.');
+      for(const k of ['x','y',...(r.action==='move'?['toX','toY']:[])] as ('x'|'y'|'toX'|'toY')[])out[k]=numeric(r[k],-1000,1000);
+      if(out.space==='drawing'&&(['x','y',...(r.action==='move'?['toX','toY']:[])] as ('x'|'y'|'toX'|'toY')[]).some(k=>Math.abs(out[k] as number /* toX and toY are set just above for a move */)>10))throw Error('Check the ballast position on the drawing.');
       return out;
     });
   }
@@ -76,8 +76,8 @@ import * as Fit from './fit-model.ts';
       throw Error('Check the chassis drawing references: guide ahead of rear axle, with left and right contacts on opposite sides of the centreline.');
     return Object.fromEntries(['guide','rear','centre','right','left'].map(k=>[k,r[k]]));
   }
-  const n=(c,k)=>c[k]===''?null:Number(c[k]);
-  const summarize=(loads,span,track,tripod)=>{
+  const n=(c: Record<string,string>,k: string)=>c[k]===''?null:Number(c[k]);
+  const summarize=(loads: number[],span: number|null,track: number|null,tripod: boolean)=>{
     const mass=loads.reduce((a,b)=>a+b,0),rear=loads.slice(1).reduce((a,b)=>a+b,0);
     if(!(mass>0)||loads.some(v=>v < -1e-8))throw Error('This plan has non-positive total mass or a negative final support load. Check removals and positions.');
     loads=loads.map(v=>Math.max(0,v));
@@ -85,10 +85,10 @@ import * as Fit from './fit-model.ts';
       y:tripod&&track!==null?track*(loads[2]-loads[1])/(2*mass):null,
       rearLeftShare:tripod&&rear>0?loads[1]/rear*100:null,rearRightShare:tripod&&rear>0?loads[2]/rear*100:null};
   };
-  function effect(m,x,y,span,track,tripod){
-    const rear=m*x/span;return tripod?[m-rear,rear/2-m*y/track,rear/2+m*y/track]:[m-rear,rear];
+  function effect(m: number,x: number,y: number,span: number,track: number|null,tripod: boolean){
+    const rear=m*x/span;return tripod?[m-rear,rear/2-m*y/(track as number),rear/2+m*y/(track as number)]:[m-rear,rear];// track is only read for a tripod, and calculate() stops first when a tripod has none
   }
-  function calculate(input){
+  function calculate(input: Record<string,any>){
     const r: ChassisResult={error:'',notes:[],geometry:null,baseline:null,planned:null,target:null,bounds:null,repeats:[],changes:[],span:null,track:null,mode:'none'};
     try{
       const c=clean(input),L=n(c,'chassisGuideSpan');r.mode=c.chassisMode;
@@ -133,17 +133,17 @@ import * as Fit from './fit-model.ts';
           if(v.reduce((a,b)=>a+b,0)>0)corners.push(summarize(v,r.span,T,tripod));
         }
         if(r.baseline.mass-keys.length*bound<=0)r.notes.push('Entered bounds include zero total load; percentage and CG bounds are unavailable.');
-        else r.bounds=Object.fromEntries(['mass','frontShare','rearShare','x','y'].map(k=>[k,corners[0][k]===null?null:[Math.min(...corners.map(v=>v[k])),Math.max(...corners.map(v=>v[k]))]]));
+        else r.bounds=Object.fromEntries((['mass','frontShare','rearShare','x','y'] as const).map(k=>[k,corners[0][k]===null?null:[Math.min(...corners.map(v=>v[k] as number)),Math.max(...corners.map(v=>v[k] as number))]]));// x and y are null in every corner or in none: all share one span and track
       }
       if(r.span===null||(tripod&&T===null)){r.notes.push('Add the support span and, for three-point planning, rear contact centre spacing to calculate CG and ballast changes.');return r;}
       if(r.changes.some(row=>row.space==='drawing')&&(L===null||T===null)){r.notes.push('Drawing placements are saved. Add guide-to-rear-axle distance and rear contact spacing to calculate this plan in millimetres.');return r;}
       let loads=[...r.baseline.loads];
       for(const source of r.changes){
-        const row=resolveChange(source,L,r.span,T);
+        const row=resolveChange(source,L as number,r.span,T as number);// only a drawing row reads them, and those stop above when either is missing
         if(row.action!=='add'&&row.mass>loads.reduce((a,b)=>a+b,0)+1e-9)throw Error('The part being moved or removed exceeds the car mass at this step.');
         if(!tripod&&source.space!=='drawing'&&(row.y!==0||(row.action==='move'&&row.toY!==0)))throw Error('Two-support planning uses y = 0. Select three-point weighing for lateral changes.');
         if(!tripod&&source.space==='drawing'&&(row.y!==0||(row.action==='move'&&row.toY!==0))&&!r.notes.includes('Two-support weighing calculates front/rear loads only; lateral drawing positions are retained but no left/right load split is inferred.'))r.notes.push('Two-support weighing calculates front/rear loads only; lateral drawing positions are retained but no left/right load split is inferred.');
-        const parts=row.action==='move'?[[-row.mass,row.x,row.y],[row.mass,row.toX,row.toY]]:[[row.action==='remove'?-row.mass:row.mass,row.x,row.y]];
+        const parts=row.action==='move'?[[-row.mass,row.x,row.y],[row.mass,row.toX as number,row.toY as number]]:[[row.action==='remove'?-row.mass:row.mass,row.x,row.y]];// changes() always gives a move its toX and toY
         for(const [m,x,y] of parts){const d=effect(m,x,y,r.span,T,tripod);loads=loads.map((v,i)=>v+d[i]);}
       }
       r.planned=summarize(loads,r.span,T,tripod);
@@ -172,11 +172,11 @@ import * as Fit from './fit-model.ts';
     const cleanInput=clean(input),result=calculate(input);if(result.error)throw Error(result.error);
     return {...cleanInput,wheelbase:input.wheelbase??'',totalWeight:input.totalWeight??''};
   }
-  function resolveChange(row,length,span,track){
+  function resolveChange(row: ChassisBallastRow,length: number,span: number,track: number){
     if(row.space!=='drawing')return row;
     if(!(length>0&&span>0&&track>0))throw Error('Dimensions are needed to convert drawing placements to millimetres.');
     const out={...row,x:row.x*length-(length-span),y:row.y*track/2};
-    if(row.action==='move'){out.toX=row.toX*length-(length-span);out.toY=row.toY*track/2;}
+    if(row.action==='move'){out.toX=(row.toX as number)*length-(length-span);out.toY=(row.toY as number)*track/2;}// changes() always gives a move its toX and toY
     return out;
   }
   export { fields, defaults, numeric, samples, changes, clean, calculate, snapshot, mapReferences, resolveChange };

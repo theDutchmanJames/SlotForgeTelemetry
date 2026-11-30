@@ -1,18 +1,18 @@
 import * as Fit from './fit-model.ts';
 
-  const numbers={ratedRpm:['No-load motor RPM',10000000],ratedVoltage:['RPM measured at (V)',1000],motorTorque:['Motor torque (gf·cm)',1000000],torqueVoltage:['Torque measured at (V)',1000],rearDiameter:['Rear tyre diameter (mm)',1000]};
-  const choices={motorType:['Unknown','Brushed DC','Brushless'],torqueType:['Unknown','Stall','Rated running']};
+  const numbers: Record<string,[label:string,max:number]>={ratedRpm:['No-load motor RPM',10000000],ratedVoltage:['RPM measured at (V)',1000],motorTorque:['Motor torque (gf·cm)',1000000],torqueVoltage:['Torque measured at (V)',1000],rearDiameter:['Rear tyre diameter (mm)',1000]};
+  const choices: Record<string,string[]>={motorType:['Unknown','Brushed DC','Brushless'],torqueType:['Unknown','Stall','Rated running']};
   const keys=[...Object.keys(numbers),...Object.keys(choices)];
   const blank=()=>Object.fromEntries(keys.map(k=>[k,choices[k]?'Unknown':'']));
   // Match numeric inputs (including exponent notation), with the same bounds
   // for typing, imported files and calculations. Never coerce blanks to zero.
-  function number(value,max=Number.MAX_VALUE,zero=false){
+  function number(value: unknown,max=Number.MAX_VALUE,zero=false){
     if(typeof value!=='string'||value.length>32||! /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()))return null;
     const n=Number(value);return Number.isFinite(n)&&n<=max&&(zero?n>=0:n>=0.000001)?n:null;
   }
-  const positive=(value,max)=>number(value,max);
-  function teeth(value){const n=number(value,999999);return Number.isInteger(n)?n:null;}
-  function clean(input){
+  const positive=(value: unknown,max?: number)=>number(value,max);
+  function teeth(value: unknown){const n=number(value,999999);return Number.isInteger(n)?n:null;}
+  function clean(input?: Record<string,unknown>){
     if(input===undefined)return blank();
     if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid performance inputs.');
     const out=blank();
@@ -23,13 +23,13 @@ import * as Fit from './fit-model.ts';
     }
     return out;
   }
-  function baseline(input){
+  function baseline(input: Record<string,unknown>|null|undefined){
     if(input==null)return null;
     const out=clean(input);
     for(const key of ['pinion','gear']){const v=input[key];if(typeof v!=='string'||v.length>32||(v!==''&&teeth(v)===null))throw Error('Enter a whole tooth count from 1 to 999,999 for '+key+'.');out[key]=v===''?'':String(teeth(v));}
     return out;
   }
-  const finite=value=>Number.isFinite(value)?value:null;
+  const finite=(value: number)=>Number.isFinite(value)?value:null;
   /** The motor and tyre figures as numbers: null when blank or not accepted. */ type MotorNumbers = {ratedRpm: number|null, ratedVoltage: number|null, motorTorque: number|null, torqueVoltage: number|null, rearDiameter: number|null};
   /** @param input The setup's values, as text. */
   function calculate(input: Record<string,string>={}){
@@ -49,13 +49,14 @@ import * as Fit from './fit-model.ts';
     if(!v.ratedVoltage||!v.torqueVoltage)reasons.push('Enter the test voltage for both RPM and torque.');
     else if(Math.abs(v.ratedVoltage-v.torqueVoltage)>1e-9)reasons.push('RPM and torque test voltages must match; no voltage scaling is assumed.');
     const potentialPower=torqueNm!==null&&rpm!==null?finite(torqueNm*rpm*2*Math.PI/60/4):null;
-    if(!reasons.length&&!(potentialPower>0))reasons.push('These ratings are too small to calculate a usable power curve.');
+    if(!reasons.length&&!((potentialPower as number)>0))reasons.push('These ratings are too small to calculate a usable power curve.');
+    // The cast above: a null potentialPower is not > 0, which is the intended test.
     const curveReady=!reasons.length;
     const peakPowerW=curveReady?potentialPower:null;
     // curveReady implies rpm was entered: an empty RPM adds a reason above.
     return {...v,ratio,axleRpm,rollout,speedKmh,torqueNm,axleTorque,forceN,curveReady,reasons,peakPowerW,peakMotorRpm:curveReady?(rpm as number)/2:null,torqueType:input.torqueType||'Unknown'};
   }
-  function point(input,percent){
+  function point(input: Record<string,string>,percent: number){
     const m=calculate(input);if(!m.curveReady||!Number.isFinite(percent)||percent<0||percent>100)return null;
     // curveReady is only true when no-load RPM and torque are both entered (see the reasons above).
     const rpm=(m.ratedRpm as number)*percent/100,torqueNm=(m.torqueNm as number)*(1-percent/100);

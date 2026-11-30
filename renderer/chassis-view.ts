@@ -9,11 +9,12 @@ import { analysisId } from './pages.ts';
 import { performanceNumber } from './performance-view.ts';
 import { telemetryCard } from './telemetry-view.ts';
 export const ChassisUI=(()=>{
-  const field=k=>{const f=ChassisModel.fields[k],a=`name="${k}" aria-describedby="chassis-measure-help"`;
+  type ChassisResult = ReturnType<typeof ChassisModel.calculate>;
+  const field=(k: string)=>{const f=ChassisModel.fields[k],a=`name="${k}" aria-describedby="chassis-measure-help"`;
     return `<label class="field">${esc(f.label)}${f.type==='select'?`<select ${a}>${(f.options as string[]).map(o=>{const [v,t]=o.split('|');return `<option value="${v}">${esc(t)}</option>`;}).join('')}</select>`:f.type==='textarea'?`<textarea ${a} rows="2" maxlength="${f.max}" data-input-example="20, 20.1, 19.9"></textarea>`:`<input ${a} type="${f.type}" ${f.type==='number'?`min="${f.min}" max="${f.max}" step="any"`:`maxlength="${f.max}"`} placeholder="Optional">`}</label>`;// select() always gives options
   };
-  const group=keys=>`<div class="form-grid">${keys.map(field).join('')}</div>`;
-  const fmt=(v,d=2)=>performanceNumber(v,d);
+  const group=(keys: string[])=>`<div class="form-grid">${keys.map(field).join('')}</div>`;
+  const fmt=(v: number|null|undefined,d=2)=>performanceNumber(v,d);
   function init(){
     (topicStyle as Record<string,string[]>).chassis=['weight','scales'];// topicStyle's type lists only the topics it starts with
     (calculationHelp as Record<string,typeof calculationHelp.magnetic>).chassis={title:'Chassis geometry & three-point balance',
@@ -55,7 +56,7 @@ export const ChassisUI=(()=>{
   function addPart(){
     const status=(document.querySelector('#chassis-edit-status') as HTMLElement);// page markup
     try{
-      const row={action:(document.querySelector('#chassis-action') as HTMLSelectElement).value,name:(document.querySelector('#chassis-part') as HTMLInputElement).value};
+      const row: Record<string,string>={action:(document.querySelector('#chassis-action') as HTMLSelectElement).value,name:(document.querySelector('#chassis-part') as HTMLInputElement).value};
       for(const k of ['mass','x','y',...(row.action==='move'?['toX','toY']:[])])row[k]=(document.querySelector('#chassis-part-'+k) as HTMLInputElement).value;
       const raw=JSON.stringify([...JSON.parse(state.setup.chassisChanges),row]);ChassisModel.changes(raw);
       if(raw.length>(ChassisModel.fields.chassisChanges.max as number))throw Error('This plan is too long. Shorten part names or remove rows.');
@@ -73,20 +74,20 @@ export const ChassisUI=(()=>{
   }
   function diagram(length: number,track: number,baseline: ReturnType<typeof ChassisModel.calculate>['baseline']=null,planned: ReturnType<typeof ChassisModel.calculate>['planned']=null,geometry: ReturnType<typeof ChassisModel.calculate>['geometry']=null){
     const scale=Math.min(220/length,240/track),rear=45+length*scale,left=210-track*scale/2,right=210+track*scale/2;
-    const dot=(b,cls,label)=>b?.x!=null&&b?.y!=null?`<circle class="${cls}" cx="${210+b.y*scale}" cy="${45+b.x*scale}" r="6"><title>${label}: x ${fmt(b.x)} mm, y ${fmt(b.y)} mm</title></circle>`:'';
+    const dot=(b: ChassisResult['baseline'],cls: string,label: string)=>b?.x!=null&&b?.y!=null?`<circle class="${cls}" cx="${210+b.y*scale}" cy="${45+b.x*scale}" r="6"><title>${label}: x ${fmt(b.x)} mm, y ${fmt(b.y)} mm</title></circle>`:'';
     const axle=geometry?.frontOffset!=null&&geometry.frontOffset>=0&&geometry.frontOffset<=length?45+geometry.frontOffset*scale:null;
     const tyres=[left,right].map(x=>`<rect class="chassis-tyre" x="${x-6}" y="${rear-14}" width="12" height="28" rx="4"/>`).join('');
     return `<figure class="chassis-diagram"><svg viewBox="0 0 420 315" role="img" aria-label="${baseline?'Weighing support triangle, with measured and planned horizontal CG positions':'Guide geometry triangle'}; length ${fmt(length)} mm, rear centres ${fmt(track)} mm. Contact positions are to scale; tyre symbols are schematic. Values also appear as text."><path class="chassis-triangle" d="M210 45L${left} ${rear}H${right}Z"/><path class="chassis-centre" d="M210 45V${rear}"/>${axle===null?'':`<path class="chassis-centre" d="M155 ${axle}H265"/><text x="275" y="${axle+4}">Front axle</text>`}${tyres}<circle class="chassis-contact" cx="210" cy="45" r="5"/><circle class="chassis-contact" cx="${left}" cy="${rear}" r="3"/><circle class="chassis-contact" cx="${right}" cy="${rear}" r="3"/><text x="210" y="22" text-anchor="middle">${baseline?(geometry?'Guide pivot / assumed support':'Front weighing support'):'Guide pivot'}</text><text x="${left-10}" y="${rear+25}" text-anchor="end">Left rear</text><text x="${right+10}" y="${rear+25}">Right rear</text>${dot(baseline,'chassis-cg-measured','Measured CG')}${dot(planned,'chassis-cg-planned','Planned CG')}</svg><figcaption>${baseline?'Support span':'Guide span'} ${fmt(length)} mm · rear centres ${fmt(track)} mm${geometry?` · angle ${fmt(geometry.angle)}°`:''}${baseline?' · filled marker: CG from measured loads; outlined marker: planned CG':''}. Contact positions to scale; tyre symbols schematic.</figcaption></figure>`;
   }
-  function loadChart(r){
-    const b=r.baseline,p=r.planned,labels=r.mode==='tripod'?['Guide','Left rear','Right rear']:[r.mode==='axle'?'Front axle':'Guide','Rear axle'];
+  function loadChart(r: ChassisResult){
+    const b=r.baseline as NonNullable<ChassisResult['baseline']>/* drawn only when a baseline exists */,p=r.planned,labels=r.mode==='tripod'?['Guide','Left rear','Right rear']:[r.mode==='axle'?'Front axle':'Guide','Rear axle'];
     return `<figure class="chassis-loads"><figcaption>Share of total load · measured / planned</figcaption><svg viewBox="0 0 480 ${labels.length*64+25}" role="img" aria-label="Measured and planned support shares as paired horizontal bars. Exact readings and percentages are in the table.">${labels.map((l,i)=>{const y=i*64+15;return `<text x="0" y="${y+15}">${l}</text><rect class="chassis-load-measured" x="100" y="${y}" width="${b.loads[i]/b.mass*280}" height="14"/><text x="395" y="${y+12}">${fmt(b.loads[i]/b.mass*100,1)}%</text>${p?`<rect class="chassis-load-planned" x="100" y="${y+21}" width="${p.loads[i]/p.mass*280}" height="14"/><text x="395" y="${y+33}">${fmt(p.loads[i]/p.mass*100,1)}%</text>`:''}`;}).join('')}</svg><p class="hint">Upper solid bars: measured. Lower outlined bars: planned. Larger is not automatically better.</p></figure>`;
   }
-  function loadTable(r){
-    const b=r.baseline,p=r.planned,labels=r.mode==='tripod'?['Guide support','Left rear','Right rear']:[r.mode==='axle'?'Front axle':'Guide support','Rear axle'];
+  function loadTable(r: ChassisResult){
+    const b=r.baseline as NonNullable<ChassisResult['baseline']>/* drawn only when a baseline exists */,p=r.planned,labels=r.mode==='tripod'?['Guide support','Left rear','Right rear']:[r.mode==='axle'?'Front axle':'Guide support','Rear axle'];
     return `<div class="table-wrap"><table><caption>Support readings and static plan · g shown as scale equivalents</caption><thead><tr><th>Support</th><th>Measured mean · g</th><th>Whole-car share · %</th><th>Planned · g</th><th>Planned share · %</th></tr></thead><tbody>${labels.map((l,i)=>`<tr><th>${l}</th><td>${fmt(b.loads[i])}</td><td>${fmt(b.loads[i]/b.mass*100)}</td><td>${fmt(p?.loads[i]??null)}</td><td>${fmt(p?p.loads[i]/p.mass*100:null)}</td></tr>`).join('')}</tbody></table></div>`;
   }
-  function results(input,full=false){
+  function results(input: Record<string,string>,full=false){
     const r=ChassisModel.calculate(input),g=r.geometry,b=r.baseline,p=r.planned;
     let html='<section class="panel chassis-result" data-category="weight"><h3>'+sfIcon('scales')+'Chassis geometry & balance</h3>';
     if(r.error)html+=`<p class="note" role="status">${esc(r.error)}</p>`;
@@ -111,7 +112,7 @@ export const ChassisUI=(()=>{
     if(input.chassisNotes)html+=`<p class="hint">Measurement notes: ${esc(input.chassisNotes)}</p>`;
     return html+'<p class="hint">Static estimates only. Magnetic attraction, extra contacts and chassis compliance can invalidate the support model. Geometry and balance do not predict lap times or cornering limits.</p><a href="#settings/calculations/chassis">Measurement guide & calculations →</a></section>';
   }
-  function parts(rows,editable){return rows.length?`<div class="table-wrap"><table><caption>Ballast changes · x behind front support; y right of centre</caption><thead><tr><th>Part / action</th><th>Mass · g</th><th>Position</th>${editable?'<th>Action</th>':''}</tr></thead><tbody>${rows.map((r,i)=>`<tr><th>${esc(r.name)}<small> · ${esc(r.action)}</small></th><td>${fmt(r.mass)}</td><td>${r.space==='drawing'?`${fmt(r.x*100)}% along guide span, ${fmt(Math.abs(r.y)*100)}% towards ${r.y<0?'left':'right'} rear contact${r.action==='move'?` → ${fmt(r.toX*100)}%, ${fmt(r.toY*100)}% right`:''} (drawing)`: `${fmt(r.x)}, ${fmt(r.y)} mm${r.action==='move'?` → ${fmt(r.toX)}, ${fmt(r.toY)} mm`:''}`}</td>${editable?`<td><button class="btn small danger" data-remove-chassis="${i}" aria-label="Remove ${esc(r.name)} from plan">Remove</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="hint">No ballast changes planned.</p>';}
+  function parts(rows: ReturnType<typeof ChassisModel.changes>,editable: boolean){return rows.length?`<div class="table-wrap"><table><caption>Ballast changes · x behind front support; y right of centre</caption><thead><tr><th>Part / action</th><th>Mass · g</th><th>Position</th>${editable?'<th>Action</th>':''}</tr></thead><tbody>${rows.map((r,i)=>`<tr><th>${esc(r.name)}<small> · ${esc(r.action)}</small></th><td>${fmt(r.mass)}</td><td>${r.space==='drawing'?`${fmt(r.x*100)}% along guide span, ${fmt(Math.abs(r.y)*100)}% towards ${r.y<0?'left':'right'} rear contact${r.action==='move'?` → ${fmt((r.toX as number)*100)}%, ${fmt((r.toY as number)*100)}% right`:''} (drawing)`: `${fmt(r.x)}, ${fmt(r.y)} mm${r.action==='move'?` → ${fmt(r.toX)}, ${fmt(r.toY)} mm`:''}`}</td>${editable?`<td><button class="btn small danger" data-remove-chassis="${i}" aria-label="Remove ${esc(r.name)} from plan">Remove</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="hint">No ballast changes planned.</p>';}// toX/toY: a move row always has them
   function refresh(){
     const s=state.setup,mode=s.chassisMode;
     for(const e of document.querySelectorAll('[data-chassis-width]'))e.hidden=e.dataset.chassisWidth!==s.chassisTrackMethod;

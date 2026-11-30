@@ -4,27 +4,29 @@
 import * as CalculatorModel from './calculator-model.ts';
 import * as ChangeSheetModel from './change-sheet-model.ts';
 import { calculationInput, esc, state } from './app.ts';
-import { activeLibraryId, library } from './library.ts';
+import { activeLibraryId, library, type LibraryEntry } from './library.ts';
 import { navigate, showSavedAnalysis } from './pages.ts';
 import { ResultFolders } from './result-folders.ts';
 import { SetupsUI } from './setups-view.ts';
 import { Units, unitText, unitValue } from './units-ui.ts';
+/** One row of the change sheet: a result saved against the workbench. */
+type ChangeRow=ReturnType<typeof ChangeSheetModel.rows>[number];
 export const WorkbenchPairs=(()=>{
   const q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement);
   // Input folder → the result groups that show what it does.
-  const PAIRS={pinion:['performance'],ratedRpm:['drivetrain'],tyreMode:['tyres'],totalWeight:['weight'],magneticReadings:['magnetic'],targetRollout:['gears'],trackLength:['laps'],workshop:['workshop']};
+  const PAIRS: Record<string,string[]>={pinion:['performance'],ratedRpm:['drivetrain'],tyreMode:['tyres'],totalWeight:['weight'],magneticReadings:['magnetic'],targetRollout:['gears'],trackLength:['laps'],workshop:['workshop']};
   // Results that belong to a row in "since saved".
-  const SINCE={totalWeight:['massG','powerToWeight','pullPerKg','chassisAngle','chassisRatio','chassisTrack','chassisGuideSpan','chassisFrontShare','chassisRearLeft','chassisCgX','chassisCgY','chassisPlanMass'],pinion:['ratio','speedKmh','rollout','forceN'],ratedRpm:['speedKmh','forceN','peakPowerW','powerToWeight','pullPerKg'],magneticReadings:['magneticMean','magneticPercent'],trackLength:['lapSpeed']};
-  const rows=new Map();let ready=false;
+  const SINCE: Record<string,string[]>={totalWeight:['massG','powerToWeight','pullPerKg','chassisAngle','chassisRatio','chassisTrack','chassisGuideSpan','chassisFrontShare','chassisRearLeft','chassisCgX','chassisCgY','chassisPlanMass'],pinion:['ratio','speedKmh','rollout','forceN'],ratedRpm:['speedKmh','forceN','peakPowerW','powerToWeight','pullPerKg'],magneticReadings:['magneticMean','magneticPercent'],trackLength:['lapSpeed']};
+  const rows=new Map<string,{row:HTMLElement,folder:HTMLDetailsElement,folders:HTMLDetailsElement[],results:HTMLElement[]}>();let ready=false;
   function init(){
     const layout=q('.calculator-layout'),column=q('.input-column');if(!layout||!column)return;
     const box=document.createElement('div');box.className='wb-pairs';box.id='workbench-pairs';
     const tools=column.querySelector('.workbench-folder-tools');if(tools)box.append(tools);
     // Chassis geometry shares the weight row: its results (balance, the ballast planner) are part of Weight & balance.
-    const JOIN={chassisGuideSpan:'totalWeight'};
-    for(const folder of [...column.querySelectorAll(':scope>.workbench-folder')]){
+    const JOIN: Record<string,string>={chassisGuideSpan:'totalWeight'};
+    for(const folder of [...column.querySelectorAll<HTMLDetailsElement>(':scope>.workbench-folder')]){
       const key=(folder.dataset.folder as string); // every .workbench-folder carries data-folder
-      if(JOIN[key]&&rows.has(JOIN[key])){const r=rows.get(JOIN[key]);r.row.querySelector('.wb-in').append(folder);r.folders.push(folder);folder.addEventListener('toggle',()=>{follow();if((folder as HTMLDetailsElement).open)ResultFolders.refresh(calculationInput());});continue;}
+      if(JOIN[key]&&rows.has(JOIN[key])){const r=rows.get(JOIN[key])!/* rows.has() just checked */;(r.row.querySelector('.wb-in') as HTMLElement/* every row is built with one */).append(folder);r.folders.push(folder);folder.addEventListener('toggle',()=>{follow();if((folder as HTMLDetailsElement).open)ResultFolders.refresh(calculationInput());});continue;}
       const results=(PAIRS[key]||[]).map(k=>q(`[data-result-group="${k}"]`)).filter(Boolean);
       const row=document.createElement('section');row.className='wb-pair';row.dataset.pair=key;row.dataset.category=folder.dataset.category||'';
       const left=document.createElement('div');left.className='wb-in';left.append(folder);
@@ -48,26 +50,26 @@ export const WorkbenchPairs=(()=>{
   function sync(){if(!ready)return;for(const {row,folders} of rows.values())row.hidden=folders.every(f=>f.hidden);follow();}
   function follow(){ResultFolders.syncFollow?.();}
   const savedEntry=()=>typeof library!=='undefined'?library.find(e=>e.id===activeLibraryId)||null:null;
-  const value=(n,r)=>Number.isFinite(n)?unitValue(n,r.unit,r.digits)+(r.unit===':1'?':1':' '+Units.label(r.unit)):'—';
+  const value=(n: number|null,r: ChangeRow)=>Number.isFinite(n)?unitValue(n,r.unit,r.digits)+(r.unit===':1'?':1':' '+Units.label(r.unit)):'—';
   function refresh(){
     if(!ready)return;
     const saved=savedEntry();let list: ReturnType<typeof ChangeSheetModel.rows>=[];
     try{list=saved?ChangeSheetModel.rows(saved.setup,CalculatorModel.cleanSetup(state.setup)):[];}catch{list=[];}
     for(const [key,{row}] of rows){
-      const moved=list.filter(r=>r.moved&&(SINCE[key]||[]).includes(r.key)),box=row.querySelector('[data-since]');
+      const moved=list.filter(r=>r.moved&&(SINCE[key]||[]).includes(r.key)),box=(row.querySelector('[data-since]') as HTMLElement); // built into every row's head in init()
       box.innerHTML=moved.length?'<span class="wb-since-label">since saved</span>'+moved.map(r=>`<span class="wb-delta ${r.tone}" title="${esc(r.label)}: ${esc(value(r.a,r))} when saved">${esc(r.label.replace(/ \(.*\)$/,''))} <b>${esc(value(r.b,r))}</b> <i>${r.delta!/* moved rows have a delta */>0?'+':'−'}${esc(unitValue(Math.abs(r.delta!),r.unit,r.digits))}</i></span>`).join(''):'';
       row.classList.toggle('wb-changed',moved.length>0);
     }
     next(saved,list);
   }
-  function next(saved,list){
+  function next(saved: LibraryEntry|null,list: ChangeRow[]){
     const box=q('#workbench-next');if(!box)return;
     const changed=list.filter(r=>r.moved);let compare;
     if(saved&&changed.length){const v=ChangeSheetModel.verdict({rows:list,changes:[]});compare=`<b>Compare with what you saved</b><span>${v.parts.length?`Against ${esc(saved.setup.name)}, the workbench is ${v.parts.slice(0,2).map(p=>esc(p.key==='massG'?unitText(p.grams,'g',1)+' '+p.text:p.text)).join(' and ')}.`:`${changed.length} result${changed.length===1?'':'s'} moved since ${esc(saved.setup.name)}.`}</span><button type="button" class="text-button" data-next="compare">Open in Setups</button>`;}
     else if(saved)compare=`<b>Saved as ${esc(saved.setup.name)}</b><span>Change something to see what it does against it, here and in Setups.</span><button type="button" class="text-button" data-next="setups">Open in Setups</button>`;
     else compare='<b>Save to compare later</b><span>A saved setup lets you see what each change does, here and in Setups.</span><button type="button" class="text-button" data-next="save">Save setup</button>';
     box.innerHTML=`<div>${compare}</div><div><b>Drive it</b><span>Take this setup to Track day for the next run and see the verdict there.</span><button type="button" class="text-button" data-next="trackday">Track day</button></div><div><b>Something feels off?</b><span>Pick what the car does; get checks and one thing to try.</span><button type="button" class="text-button" data-next="feedback">Driver Feedback</button></div>`;
-    box.onclick=e=>{const b=(e.target as HTMLElement).closest('[data-next]');if(!b)return;const a=b.dataset.next;
+    box.onclick=e=>{const b=(e.target as HTMLElement).closest('[data-next]');if(!b)return;const a=b.dataset.next as string;/* the selector guarantees data-next */
       if(a==='compare'){const s=savedEntry();if(s)SetupsUI.compareSet([s.id,'workbench']);}
       else if(a==='setups'){const s=savedEntry();if(s)showSavedAnalysis(s.id);else navigate('analyze');}
       else if(a==='save')q('#save-library').click();

@@ -1,14 +1,15 @@
 // Settings → Backups: automatic backups of all Telemetry data, an optional extra folder, and restore.
 import { esc, flushPersist, suspendPersist } from './app.ts';
 import { SettingsUI } from './settings-sheet.ts';
+type BackupItem={name:string;kind:string;size:number;createdAt:string}; // one backup in the main process's list (src/backups.ts list())
 export const BackupsUI=(()=>{
-  const q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement),KIND={auto:'Automatic','manual':'Made by you','before-restore':'Before a restore'};
+  const q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement),KIND: Record<string,string>={auto:'Automatic','manual':'Made by you','before-restore':'Before a restore'};
   let status: any=null,busy=false; // the backup status from the main process bridge, unvalidated
-  const size=n=>n<1024*1024?Math.max(1,Math.round(n/1024))+' KB':(n/1024/1024).toFixed(1)+' MB';
-  const when=iso=>iso?new Date(iso).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'never';
-  async function call(name,input?){if(!window.backups)throw Error('Backups require the desktop app.');const r=await window.backups[name](input);if(!r?.ok)throw Error(r?.error||'Backup action failed.');return r.value;}
-  function message(text,error=false){const m=q('#backup-message');m.textContent=text;m.hidden=!text;m.classList.toggle('race-error-note',error);}
-  async function act(name,input,done){
+  const size=(n: number)=>n<1024*1024?Math.max(1,Math.round(n/1024))+' KB':(n/1024/1024).toFixed(1)+' MB';
+  const when=(iso: string|null|undefined)=>iso?new Date(iso).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'never';
+  async function call(name: keyof Window['backups'],input?: string){if(!window.backups)throw Error('Backups require the desktop app.');const r=await window.backups[name](input);if(!r?.ok)throw Error(r?.error||'Backup action failed.');return r.value;}
+  function message(text: string,error=false){const m=q('#backup-message');m.textContent=text;m.hidden=!text;m.classList.toggle('race-error-note',error);}
+  async function act(name: keyof Window['backups'],input: string|undefined,done: (r: any)=>string){ // r: the bridge's reply, unvalidated
     if(busy)return;busy=true;render();
     // Backups include the latest draft. During a restore no draft is written, so it cannot overwrite restored data;
     // edits made meanwhile are saved if the restore is cancelled or fails.
@@ -25,7 +26,7 @@ export const BackupsUI=(()=>{
     q('#backup-error').textContent=status.lastError||'';q('#backup-error').hidden=!status.lastError;
     q('#backup-extra').innerHTML=status.extraFolder?`Copied to <span class="ss-path">${esc(status.extraFolder)}</span>`:'No extra folder chosen.';
     q('#backup-clear').hidden=!status.extraFolder;
-    q('#backup-list').innerHTML=status.backups.length?`<div class="table-wrap ss-table"><table><thead><tr><th>Made</th><th>Kind</th><th>Size</th><th></th></tr></thead><tbody>${status.backups.map(b=>`<tr><th>${esc(when(b.createdAt))}</th><td>${KIND[b.kind]||esc(b.kind)}</td><td>${size(b.size)}</td><td><button type="button" class="btn small" data-backup-restore="${esc(b.name)}">Restore</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No backups yet. The first automatic backup is made shortly after Telemetry starts.</p>';
+    q('#backup-list').innerHTML=status.backups.length?`<div class="table-wrap ss-table"><table><thead><tr><th>Made</th><th>Kind</th><th>Size</th><th></th></tr></thead><tbody>${status.backups.map((b: BackupItem)=>`<tr><th>${esc(when(b.createdAt))}</th><td>${KIND[b.kind]||esc(b.kind)}</td><td>${size(b.size)}</td><td><button type="button" class="btn small" data-backup-restore="${esc(b.name)}">Restore</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No backups yet. The first automatic backup is made shortly after Telemetry starts.</p>';
     for(const b of (box.querySelectorAll('[data-backup-restore]') as NodeListOf<HTMLButtonElement>)){b.disabled=busy;b.onclick=()=>act('restoreSaved',b.dataset.backupRestore,()=> 'Restored. Telemetry is restarting…');}
   }
   async function refresh(){if(!window.backups){render();return;}try{status=await call('status');}catch(e){message(e.message,true);}render();}
@@ -53,7 +54,7 @@ export const BackupsUI=(()=>{
     q('#backup-choose').onclick=()=>act('chooseFolder',undefined,r=>r.extraFolder?'Automatic backups will also be copied there.':'');
     q('#backup-clear').onclick=()=>act('clearFolder',undefined,()=>'Automatic backups are no longer copied to an extra folder.');
   }
-  function route(page,sub){
+  function route(page: string,sub?: string){
     const show=page==='settings'&&sub==='backups',box=q('#settings-backups');if(!box)return;box.hidden=!show;
     if(show){q('#settings-appearance').hidden=true;q('#settings-calculations').hidden=true;refresh();}
   }

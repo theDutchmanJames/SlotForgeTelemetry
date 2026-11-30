@@ -9,16 +9,21 @@ import { focusSetupInput } from './pages.ts';
 import { performanceNumber } from './performance-view.ts';
 import { ResultFolders } from './result-folders.ts';
 import { unitText } from './units-ui.ts';
+/** The chassis drawing's geometry once it is ready (BallastMapModel.geometry() with ready true, or drawing()). */
+type MapGeometry=Parameters<typeof BallastMapModel.pixel>[0];
+// any: one saved ballast row, parsed from the setup's chassisChanges JSON. editorRow() writes text, but older or
+// hand-edited plans may hold numbers; ChassisModel checks the plan only when it is saved, and the values go straight into inputs.
+type PlanRow=Record<string,any>;
 export const WorkbenchUI=(()=>{
   const q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement),FOLD_KEY='slotforge.telemetry.folders.v1';
-  let folders: {details:HTMLDetailsElement,key:string,summary:HTMLElement}[]=[],selected=null,editorSpace='',endpoint='current',marking='',drag: {pointer:number,x:number,y:number,offsetX:number,offsetY:number,moved:boolean,keys:string[],original:string[],space:string}|null=null,suppressClick=false,lastRows='',setupIdentity: typeof state.setup|null=null,ready=false;
-  const rawRows=()=>JSON.parse(state.setup.chassisChanges||'[]');
-  const status=t=>q('#ballast-map-status').textContent=t;
+  let folders: {details:HTMLDetailsElement,key:string,summary:HTMLElement}[]=[],selected: number|null=null,editorSpace='',endpoint='current',marking='',drag: {pointer:number,x:number,y:number,offsetX:number,offsetY:number,moved:boolean,keys:string[],original:string[],space:string}|null=null,suppressClick=false,lastRows='',setupIdentity: typeof state.setup|null=null,ready=false;
+  const rawRows=(): PlanRow[]=>JSON.parse(state.setup.chassisChanges||'[]');
+  const status=(t: string)=>q('#ballast-map-status').textContent=t;
   function init(){
     const nav=q('#setup-sections');nav.hidden=true;
     const column=q('.input-column');
     column.insertAdjacentHTML('afterbegin','<div class="workbench-folder-tools"><strong>Setup inputs</strong><button class="text-button" id="workbench-close">Close all</button></div>');
-    let saved={};try{saved=JSON.parse(localStorage.getItem(FOLD_KEY)||'{}');}catch{/* Use defaults. */}
+    let saved: Record<string,unknown>={};try{saved=JSON.parse(localStorage.getItem(FOLD_KEY)||'{}');}catch{/* Use defaults. */}
     for(const panel of ([...column.children].filter(e=>e.matches('.panel')) as HTMLElement[])){
       const heading=panel.querySelector('h2,h3');if(!heading)continue;
       const key=panel.matches('.workshop-inputs')?'workshop':(panel.querySelector('[name]') as HTMLInputElement|null)?.name||panel.id;
@@ -92,9 +97,9 @@ export const WorkbenchUI=(()=>{
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&marking){marking='';status('Reference placement cancelled.');}});
     ready=true;
   }
-  function reveal(el){ResultFolders.forInput(el);for(let p=el?.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}
+  function reveal(el: HTMLElement){ResultFolders.forInput(el);for(let p=el?.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')(p as HTMLDetailsElement).open=true;}
   function resetEditor(){selected=null;editorSpace='';endpoint='current';for(const k of ['','-mass','-x','-toX'])(q('#chassis-part'+k) as HTMLInputElement).value='';for(const k of ['y','toY'])(q('#chassis-part-'+k) as HTMLInputElement).value='0';(q('#chassis-action') as HTMLSelectElement).value='add';q('#chassis-move-fields').hidden=true;q('#chassis-edit-status').textContent='';}
-  function select(i,end='current'){const row=rawRows()[i];if(!row)return;selected=i;editorSpace=row.space||'';endpoint=end;for(const k of ['mass','x','y','toX','toY'])(q('#chassis-part-'+k) as HTMLInputElement).value=row[k]===undefined?'':editorSpace==='drawing'&&k!=='mass'?+row[k]*100:row[k];(q('#chassis-part') as HTMLInputElement).value=row.name;(q('#chassis-action') as HTMLSelectElement).value=row.action;q('#chassis-move-fields').hidden=row.action!=='move';q('#chassis-edit-status').textContent='';render();}
+  function select(i: number,end='current'){const row=rawRows()[i];if(!row)return;selected=i;editorSpace=row.space||'';endpoint=end;for(const k of ['mass','x','y','toX','toY'])(q('#chassis-part-'+k) as HTMLInputElement).value=row[k]===undefined?'':editorSpace==='drawing'&&k!=='mass'?+row[k]*100:row[k];(q('#chassis-part') as HTMLInputElement).value=row.name;(q('#chassis-action') as HTMLSelectElement).value=row.action;q('#chassis-move-fields').hidden=row.action!=='move';q('#chassis-edit-status').textContent='';render();}
   function editorRow(){
     if(!(q('#chassis-part') as HTMLInputElement).value.trim())(q('#chassis-part') as HTMLInputElement).value='Ballast '+(selected===null?rawRows().length+1:selected+1);
     if(!(q('#chassis-part-mass') as HTMLInputElement).value)throw Error('Enter the ballast weight in grams.');
@@ -103,8 +108,8 @@ export const WorkbenchUI=(()=>{
     for(const k of ['mass','x','y',...(row.action==='move'?['toX','toY']:[])]){const value=(q('#chassis-part-'+k) as HTMLInputElement).value;row[k]=editorSpace==='drawing'&&k!=='mass'&&value!==''?String(Number(value)/100):value;}
     if(editorSpace==='drawing')row.space='drawing';ChassisModel.changes(JSON.stringify([row]));return row;
   }
-  function commit(rows){const raw=JSON.stringify(rows);ChassisModel.clean({...state.setup,chassisChanges:raw});state.setup.chassisChanges=raw;lastRows=raw;refresh();persist();}
-  function place(event,announce=true){
+  function commit(rows: PlanRow[]){const raw=JSON.stringify(rows);ChassisModel.clean({...state.setup,chassisChanges:raw});state.setup.chassisChanges=raw;lastRows=raw;refresh();persist();}
+  function place(event: {clientX:number,clientY:number},announce=true){
     const box=q('#ballast-stage').getBoundingClientRect(),px=(event.clientX-box.left)/box.width*687,py=(event.clientY-box.top)/box.height*376.4;
     if(px<0||px>687||py<0||py>376.4)return;
     try{
@@ -112,7 +117,7 @@ export const WorkbenchUI=(()=>{
       const g=BallastMapModel.geometry(state.setup);
       if(!g.ready&&editorSpace!=='drawing'&&(q('#chassis-action') as HTMLSelectElement).value==='move'&&(q('#chassis-part-x') as HTMLInputElement).value!==''){status('This move uses millimetres. Restore its dimensions, or start a new drawing placement.');return;}
       if(!g.ready||(!g.lateral&&(q('#chassis-action') as HTMLSelectElement).value!=='move'))editorSpace='drawing';
-      const relative=editorSpace==='drawing',p=relative?BallastMapModel.drawingPosition(BallastMapModel.drawing(state.setup),px,py):BallastMapModel.position(g,px,py);
+      const relative=editorSpace==='drawing',p=relative?BallastMapModel.drawingPosition(BallastMapModel.drawing(state.setup),px,py):BallastMapModel.position(g as MapGeometry,px,py); // relative unless g.ready: editorSpace became 'drawing' just above otherwise
       (q('#chassis-part-'+(endpoint==='new'?'toX':'x')) as HTMLInputElement).value=String(relative?+(p.x*100).toFixed(4):p.x);
       (q('#chassis-part-'+(endpoint==='new'?'toY':'y')) as HTMLInputElement).value=String(relative?+(p.y*100).toFixed(4):p.y);
       if(!(q('#chassis-part') as HTMLInputElement).value.trim()||(selected===null&&/^Ballast \d+$/.test((q('#chassis-part') as HTMLInputElement).value)))(q('#chassis-part') as HTMLInputElement).value='Ballast '+(selected===null?rawRows().length+1:selected+1);
@@ -125,9 +130,9 @@ export const WorkbenchUI=(()=>{
     q('#ballast-map-basis').textContent=g.ready?`Using your dimensions: guide span ${performanceNumber(g.length)} mm · rear centres ${performanceNumber(g.track)} mm. Position zero: ${g.reference}.${g.lateral?'':' Two-support mode calculates front/rear loads only.'} Only applied parts contribute to the results below.`:'Click to place ballast now. Add car dimensions later for millimetres and support-load calculations.';
     const drawing=BallastMapModel.drawing(state.setup);
     for(const [id,label] of [['x',editorSpace==='drawing'?'Position along guide span · %':'Behind front support · mm'],['y',editorSpace==='drawing'?'Towards rear contact · % (+ right / − left)':'Sideways · mm (+ right / − left)'],['toX',editorSpace==='drawing'?'New position along guide span · %':'New distance behind front support · mm'],['toY',editorSpace==='drawing'?'New sideways position · % (+ right / − left)':'New sideways position · mm (+ right / − left)']])((q('#chassis-part-'+id).parentElement as HTMLElement).firstChild as ChildNode).textContent=label; // built at start by chassis-view.js: each input sits in a label after its caption
-    if(g.ready&&(q('#ballast-guides') as HTMLInputElement).checked){const r=(g.refs as NonNullable<typeof g.refs>),front=BallastMapModel.pixel(g,0,0);lines.innerHTML=`<polygon points="${front.x},${r.centre} ${r.rear},${r.right} ${r.rear},${r.left}"/><line x1="${front.x}" y1="${r.centre}" x2="${r.rear}" y2="${r.centre}"/><line x1="${r.rear}" y1="${r.right}" x2="${r.rear}" y2="${r.left}"/>${[[r.guide,r.centre],[r.rear,r.right],[r.rear,r.left]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5"/>`).join('')}`;} // g.ready guarantees refs
+    if(g.ready&&(q('#ballast-guides') as HTMLInputElement).checked){const r=(g.refs as NonNullable<typeof g.refs>),front=BallastMapModel.pixel(g as MapGeometry/* inside if(g.ready) */,0,0);lines.innerHTML=`<polygon points="${front.x},${r.centre} ${r.rear},${r.right} ${r.rear},${r.left}"/><line x1="${front.x}" y1="${r.centre}" x2="${r.rear}" y2="${r.centre}"/><line x1="${r.rear}" y1="${r.right}" x2="${r.rear}" y2="${r.left}"/>${[[r.guide,r.centre],[r.rear,r.right],[r.rear,r.left]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5"/>`).join('')}`;} // g.ready guarantees refs
     const rows=rawRows();
-    const marker=(x,y,i,end,caption,draft=false,space='')=>{if(!Number.isFinite(+x)||!Number.isFinite(+y)||x===''||y==='')return;if(!g.ready&&space!=='drawing')return;const p=BallastMapModel.pixel(space==='drawing'?drawing:g,+x,+y);if(p.x<0||p.x>687||p.y<0||p.y>376.4)return;const b=document.createElement('button');b.className='ballast-pin'+(draft?' draft':'');b.textContent=caption;b.style.left=p.x/687*100+'%';b.style.top=p.y/376.4*100+'%';b.type='button';if(draft){b.dataset.ballastDraft='';b.setAttribute('aria-label','Ballast position being edited. Drag to reposition, or use arrow keys.');}else{b.dataset.ballastPin=i;b.dataset.endpoint=end;b.setAttribute('aria-pressed',String(i===selected&&end===endpoint));b.setAttribute('aria-label',`${rows[i].name}, ${end==='new'?'new':'original'} position. Select or drag; arrow keys adjust position.`);}markers.append(b);};
+    const marker=(x: string|number,y: string|number,i: number,end: string,caption: string,draft=false,space='')=>{if(!Number.isFinite(+x)||!Number.isFinite(+y)||x===''||y==='')return;if(!g.ready&&space!=='drawing')return;const p=BallastMapModel.pixel(space==='drawing'?drawing:g as MapGeometry/* ready: checked just before */,+x,+y);if(p.x<0||p.x>687||p.y<0||p.y>376.4)return;const b=document.createElement('button');b.className='ballast-pin'+(draft?' draft':'');b.textContent=caption;b.style.left=p.x/687*100+'%';b.style.top=p.y/376.4*100+'%';b.type='button';if(draft){b.dataset.ballastDraft='';b.setAttribute('aria-label','Ballast position being edited. Drag to reposition, or use arrow keys.');}else{b.dataset.ballastPin=i as unknown as string/* the DOM stores the number as text */;b.dataset.endpoint=end;b.setAttribute('aria-pressed',String(i===selected&&end===endpoint));b.setAttribute('aria-label',`${rows[i].name}, ${end==='new'?'new':'original'} position. Select or drag; arrow keys adjust position.`);}markers.append(b);};
     rows.forEach((r,i)=>{marker(r.x,r.y,i,'current',String(i+1),false,r.space);if(r.action==='move')marker(r.toX,r.toY,i,'new',(i+1)+'→',false,r.space);});
     const prefix=endpoint==='new'?'to':'',x=(q('#chassis-part-'+(prefix?'toX':'x')) as HTMLInputElement).value,y=(q('#chassis-part-'+(prefix?'toY':'y')) as HTMLInputElement).value;
     const scale=editorSpace==='drawing'?100:1;
@@ -138,8 +143,8 @@ export const WorkbenchUI=(()=>{
     if(!ready)return;
     if(setupIdentity!==state.setup){resetEditor();setupIdentity=state.setup;marking='';}
     if(lastRows!==state.setup.chassisChanges){selected=null;endpoint='current';lastRows=state.setup.chassisChanges;}
-    const s=calculationInput(),m=PerformanceModel.calculate(s),r=ChassisModel.calculate(s),fmt=(v,u='')=>{if(v===null||v===undefined)return 'Not entered';const [token,...rest]=u.split(' ');return unitText(v,token)+(rest.length?' '+rest.join(' '):'');}; // "mm fitted" → "0.8 in fitted"
-    const summaries={pinion:fmt(m.ratio,':1'),ratedRpm:fmt(m.ratedRpm,'RPM'),tyreMode:fmt(m.rearDiameter,'mm fitted'),totalWeight:fmt(TelemetryModel.calculate(s).massG,'g current'),chassisGuideSpan:r.geometry?`${fmt(r.geometry.length,'mm span')} · ${fmt(r.track,'mm contacts')}`:'Dimensions optional',targetRollout:fmt(TelemetryModel.calculate(s).targetRollout,'mm/rev target'),trackLength:fmt(TelemetryModel.calculate(s).lapSpeed,'km/h measured'),magneticReadings:s.magneticReadings?.trim()?'Force readings entered':'Not measured',workshop:(q('#workshop-tool') as HTMLSelectElement).selectedOptions[0].text};
+    const s=calculationInput(),m=PerformanceModel.calculate(s),r=ChassisModel.calculate(s),fmt=(v: number|null|undefined,u='')=>{if(v===null||v===undefined)return 'Not entered';const [token,...rest]=u.split(' ');return unitText(v,token)+(rest.length?' '+rest.join(' '):'');}; // "mm fitted" → "0.8 in fitted"
+    const summaries: Record<string,string>={pinion:fmt(m.ratio,':1'),ratedRpm:fmt(m.ratedRpm,'RPM'),tyreMode:fmt(m.rearDiameter,'mm fitted'),totalWeight:fmt(TelemetryModel.calculate(s).massG,'g current'),chassisGuideSpan:r.geometry?`${fmt(r.geometry.length,'mm span')} · ${fmt(r.track,'mm contacts')}`:'Dimensions optional',targetRollout:fmt(TelemetryModel.calculate(s).targetRollout,'mm/rev target'),trackLength:fmt(TelemetryModel.calculate(s).lapSpeed,'km/h measured'),magneticReadings:s.magneticReadings?.trim()?'Force readings entered':'Not measured',workshop:(q('#workshop-tool') as HTMLSelectElement).selectedOptions[0].text};
     for(const f of folders)f.summary.querySelector('.folder-values')!/* built into every summary in init() */.textContent=summaries[f.key]??'Optional measurements';
     q('#chassis-add-part').textContent=selected===null?'Add to plan':'Update part';q('#ballast-endpoints').hidden=(q('#chassis-action') as HTMLSelectElement).value!=='move';
     for(const b of document.querySelectorAll('[data-ballast-endpoint]'))b.setAttribute('aria-pressed',String(b.dataset.ballastEndpoint===endpoint));

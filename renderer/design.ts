@@ -5,7 +5,7 @@ import { sfIcon, topicStyle } from './paddock-icons.ts';
 import { focusSetupInput } from './pages.ts';
 export function pitWall(){
   const nav=(document.querySelector('.main-nav') as HTMLElement),header=(document.querySelector('.app-header') as HTMLElement),bar=document.querySelector('.workspace-bar'); // page markup
-  const link=route=>nav.querySelector(`[data-route="${route}"]`);
+  const link=(route: string)=>nav.querySelector(`[data-route="${route}"]`);
   const groups=[['Build','telemetry','trackday'],['Understand','laps','analyze','feedback'],['Keep','library','settings']].map(([label,...routes])=>{
     const group=document.createElement('div');group.className='nav-group';group.setAttribute('role','group');group.setAttribute('aria-label',label);
     for(const route of routes){const a=link(route);if(!a)continue;group.append(a);
@@ -44,7 +44,7 @@ export function initializeDesign(){
     tools.classList.add('pit-actions');tools.replaceChildren(left,right);
   }
   for(const id of ['new-setup','open-setup','save-setup','setup-sheet'])document.getElementById(id)?.classList.add('ghost');
-  const decorate=(selector,name)=>{for(const el of document.querySelectorAll(selector))el.insertAdjacentHTML('afterbegin',sfIcon(name));};
+  const decorate=(selector: string,name: string)=>{for(const el of document.querySelectorAll(selector))el.insertAdjacentHTML('afterbegin',sfIcon(name));};
   (document.querySelector('.brand-mark') as HTMLElement).innerHTML='<img src="../assets/icon.svg" alt="" width="42" height="42">'; // page markup
   for(const [route,name] of Object.entries({telemetry:'setup',trackday:'history',laps:'timer',analyze:'gear',feedback:'list',library:'library',settings:'settings'})){
     const link=(document.querySelector(`[data-route="${route}"]`) as HTMLElement);link.querySelector('svg')?.remove();link.insertAdjacentHTML('afterbegin',sfIcon(name)); // page markup
@@ -55,8 +55,8 @@ export function initializeDesign(){
   }
   (document.querySelector('.motor-details') as HTMLDetailsElement).open=true;
   const inputSections=[['pinion','Gearing','gearing'],['ratedRpm','Motor','motor'],['tyreMode','Tyres & clearance','tyres'],['totalWeight','Weight & ballast','weight'],['chassisGuideSpan','Chassis geometry & balance','chassis'],['targetRollout','Gear finder','gears'],['trackLength','Lap speed','laps'],['magneticReadings','Magnetic downforce','magnetic'],['workshop-tool','Testing & planning','workshop']];
-  (document.querySelector('#setup-sections') as HTMLElement).innerHTML='<span class="input-nav-label">Setup inputs</span>'+inputSections.map(([field,label,topic])=>`<button type="button" data-input-jump="${field}" data-category="${topicStyle[topic][0]}">${sfIcon(topicStyle[topic][1])}${label}</button>`).join(''); // page markup
-  for(const button of document.querySelectorAll('[data-input-jump]'))button.onclick=()=>{if(button.dataset.inputJump==='workshop-tool'){(document.querySelector('#workshop-tool') as HTMLElement).focus();(document.querySelector('.workshop-inputs') as HTMLElement).scrollIntoView({block:'start'});}else focusSetupInput(button.dataset.inputJump);}; // built at start by workshop-view.js
+  (document.querySelector('#setup-sections') as HTMLElement).innerHTML='<span class="input-nav-label">Setup inputs</span>'+inputSections.map(([field,label,topic])=>`<button type="button" data-input-jump="${field}" data-category="${(topicStyle as Record<string,string[]>)[topic][0]}">${sfIcon((topicStyle as Record<string,string[]>)[topic][1])}${label}</button>`).join(''); // page markup; chassis and workshop are added to topicStyle at start by chassis-view.ts and workshop-view.ts
+  for(const button of document.querySelectorAll('[data-input-jump]'))button.onclick=()=>{if(button.dataset.inputJump==='workshop-tool'){(document.querySelector('#workshop-tool') as HTMLElement).focus();(document.querySelector('.workshop-inputs') as HTMLElement).scrollIntoView({block:'start'});}else focusSetupInput(button.dataset.inputJump as string/* the selector guarantees it */);}; // built at start by workshop-view.js
   for(const [topic,field,label] of [['performance','ratedRpm','Motor & gearing'],['weight','totalWeight','Weight & ballast'],['wear','wornDiameter','Tyre wear & clearance'],['gears','targetRollout','Gear finder'],['laps','trackLength','Lap speed'],['magnetic','magneticReadings','Magnetic downforce']]){
     const panel=(document.querySelector('[data-analysis-panel="'+topic+'"]') as HTMLElement); // page markup (magnetic: built at start by magnetic-view.js)
     panel.insertAdjacentHTML('afterbegin',`<div class="analysis-input-link"><span>${label} · inputs saved with this setup</span><button class="btn small" data-edit-inputs="${field}">${sfIcon('edit')}Edit these inputs</button></div>`);

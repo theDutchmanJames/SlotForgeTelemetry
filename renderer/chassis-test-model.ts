@@ -2,7 +2,7 @@ import * as H from './chassis-model.ts';
 import * as A from './prediction-model.ts';
 
   const defaults=()=>({chassisRunSnapshots:'[]'});
-  function records(raw='[]'){
+  function records(raw: unknown='[]'){
     if(typeof raw!=='string'||raw.length>40000)throw Error('Chassis run snapshots exceed 40,000 characters. Start a new test setup.');
     const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length>20)throw Error('Use at most 20 chassis run snapshots per setup.');
     const seen=new Set();
@@ -16,13 +16,13 @@ import * as A from './prediction-model.ts';
       return {version:1,row:r.row,run:r.run,setupId:r.setupId,name:r.name,capturedAt:r.capturedAt,setup:H.snapshot(r.setup),...(r.prediction?{prediction:A.snapshot(r.prediction)}:{})};
     });
   }
-  function clean(input){return {chassisRunSnapshots:JSON.stringify(records(input.chassisRunSnapshots??'[]'))};}
-  function capture(input,{row,entry,now}){
+  function clean(input: Record<string,unknown>){return {chassisRunSnapshots:JSON.stringify(records(input.chassisRunSnapshots??'[]'))};}
+  function capture(input: Record<string,string>,{row,entry,now}: {row: number, entry: {id: string, setup: Record<string,string>}, now: string}){
     const lines=(input.experimentRows||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
     if(!Number.isInteger(row)||row<0||row>=lines.length)throw Error('Choose an entered run to capture against.');
     const list=records(input.chassisRunSnapshots??'[]').filter(r=>r.row!==row);
     const item={version:1,row,run:lines[row],setupId:entry.id,name:entry.setup.name,capturedAt:now,setup:H.snapshot(entry.setup),prediction:A.snapshot(entry.setup)};
     const serialized=JSON.stringify([...list,item]);records(serialized);return serialized;
   }
-  function attached(record,rows){const lines=(rows||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);return lines[record.row]===record.run;}
+  function attached(record: {row: number, run: string},rows: string|undefined){const lines=(rows||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);return lines[record.row]===record.run;}
   export { defaults, records, clean, capture, attached };

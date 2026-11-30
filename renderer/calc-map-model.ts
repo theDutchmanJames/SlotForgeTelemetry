@@ -2,7 +2,7 @@
 // lines between them, their values for a setup, and the path behind any number. Formulas match the calculation models.
 import * as T from './telemetry-model.ts';
 
- const num=v=>{const n=Number(v);return v===''||v===null||v===undefined||!Number.isFinite(n)?null:n;};
+ const num=(v: unknown)=>{const n=Number(v);return v===''||v===null||v===undefined||!Number.isFinite(n)?null:n;};
  // column 0: your inputs · 1: in between · 2: results. topic: the explanation in Settings › Calculations explained.
  const NODES=[
   {id:'pinion',col:0,label:'Pinion',unit:'teeth',topic:'gearing',field:'pinion'},
@@ -28,11 +28,11 @@ import * as T from './telemetry-model.ts';
  const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
  const edges=()=>NODES.flatMap(n=>(n.from||[]).map(f=>({from:f,to:n.id})));
  // Everything a number is made from, itself included.
- function path(id){const seen=new Set(),walk=k=>{if(seen.has(k))return;seen.add(k);for(const f of byId[k]?.from||[])walk(f);};walk(id);return seen;}
+ function path(id: string){const seen=new Set<string>(),walk=(k: string)=>{if(seen.has(k))return;seen.add(k);for(const f of byId[k]?.from||[])walk(f);};walk(id);return seen;}
  // Which numbers use this one.
- const usedBy=id=>NODES.filter(n=>(n.from||[]).includes(id)).map(n=>n.id);
+ const usedBy=(id: string)=>NODES.filter(n=>(n.from||[]).includes(id)).map(n=>n.id);
  // Values for a calculation input (CalculatorModel.inputOf of a setup).
- function values(input){
+ function values(input: Record<string,string>){
   const m=T.calculate(input),mo=m.motor||{},d=num(mo.rearDiameter);
   return {pinion:num(input.pinion),gear:num(input.gear),rpm:num(input.ratedRpm),torque:num(input.motorTorque),tyre:d,weight:num(m.massG),
    ratio:num(mo.ratio),axleRpm:num(mo.axleRpm),circ:d===null?null:Math.PI*d,peakPowerW:num(mo.peakPowerW),

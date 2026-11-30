@@ -17,7 +17,7 @@ import * as P from './performance-model.ts';
   const defaults = () => Object.fromEntries(Object.entries(fields).map(([k,s])=>[k,s[3]]));
   const number=P.number;
   const isInt=(v: number|null): v is number=>Number.isInteger(v);
-  function clean(input) {
+  function clean(input: Record<string,unknown>) {
     const out: Record<string,string>={};
     for(const [key,[label,max,zero,fallback]] of Object.entries(fields)) {
       const value=input[key]===undefined?fallback:input[key],n=number(value,max,zero);
@@ -28,13 +28,13 @@ import * as P from './performance-model.ts';
     if(out.wheelbase&&out.ballastPosition!==''&&+out.ballastPosition>+out.wheelbase)throw Error('Ballast position must be between the front and rear axles (0 to wheelbase).');
     return out;
   }
-  function calculate(input) {
+  function calculate(input: Record<string,string>) {
     const n=(Object.fromEntries(Object.entries(fields).map(([k,[,max,zero]])=>[k,number(input[k],max,zero)])) as {readonly [K in keyof typeof fields]: number|null});
-    const motor=P.calculate(input),point=P.point(input,n.motorPercent);
+    const motor=P.calculate(input),point=P.point(input,n.motorPercent as number); // point() turns a null percent away (Number.isFinite)
     const axleTotal=n.frontWeight!==null&&n.rearWeight!==null&&n.frontWeight+n.rearWeight>0?n.frontWeight+n.rearWeight:null;
     const massG=n.totalWeight??axleTotal,loadedG=massG!==null&&n.ballast!==null?massG+n.ballast:null;
     const force=point?.forceN!=null&&n.efficiency!==null?point.forceN*n.efficiency/100:null;
-    const perMass=(v,g)=>v!==null&&g>0?v/(g/1000):null;
+    const perMass=(v: number|null,g: number|null)=>v!==null&&(g as number)>0?v/((g as number)/1000):null; // a null mass is not > 0, so no result
     // Fit.diameter returns the diameter itself when it is accepted, so wornDiameter is the same number as n.wornDiameter.
     const wornDiameter=Fit.diameter(n.wornDiameter),wornFits=wornDiameter!==null&&motor.rearDiameter!==null&&wornDiameter<=motor.rearDiameter;
     const worn=wornFits?P.calculate({...input,rearDiameter:String(wornDiameter)}):null;
@@ -58,10 +58,10 @@ import * as P from './performance-model.ts';
       clearance,wornClearance,gearFit,wornGearFit,wheelForce:force,wheelPower:point?.powerW!=null&&n.efficiency!==null?point.powerW*n.efficiency/100:null,
       frontPercent:axleTotal!==null?(n.frontWeight as number)/axleTotal*100:null,rearPercent:axleTotal!==null?(n.rearWeight as number)/axleTotal*100:null,
       powerToWeight:perMass(motor.peakPowerW,massG),loadedPowerToWeight:perMass(motor.peakPowerW,loadedG),
-      acceleration:perMass(force,massG),loadedAcceleration:perMass(force,loadedG),worn,rideHeightChange:wornFits?(wornDiameter-(motor.rearDiameter as number))/2:null,
+      acceleration:perMass(force,massG),loadedAcceleration:perMass(force,loadedG),worn,rideHeightChange:wornFits?((wornDiameter as number)-(motor.rearDiameter as number))/2:null,
       lapSpeed,scaleSpeed:lapSpeed!==null&&n.scaleFactor!==null?lapSpeed*n.scaleFactor:null};
   }
-  function gears(input) {
+  function gears(input: Record<string,string>) {
     const m=calculate(input),target=m.targetRollout??m.motor.rollout;
     if(!(isInt(m.pinionMin)&&isInt(m.pinionMax)&&isInt(m.gearMin)&&isInt(m.gearMax))||m.pinionMin>m.pinionMax||m.gearMin>m.gearMax)return {rows:[],count:0,target};
     const rows: (Omit<ReturnType<typeof P.calculate>,'error'>&{pinion:number,gear:number,error:number|null})[]=[];
@@ -75,7 +75,7 @@ import * as P from './performance-model.ts';
   }
   // Full pinion × driven-gear grid over the Gear finder ranges. Large ranges are capped, never silently.
   const CHART_LIMIT={pinions:30,gears:60};
-  function gearChart(input) {
+  function gearChart(input: Record<string,string>) {
     const m=calculate(input),target=m.targetRollout??m.motor.rollout;
     const current={pinion:P.number(input.pinion,999999,false),gear:P.number(input.gear,999999,false)};
     if(!(isInt(m.pinionMin)&&isInt(m.pinionMax)&&isInt(m.gearMin)&&isInt(m.gearMax))||m.pinionMin>m.pinionMax||m.gearMin>m.gearMax)return {pinions:[],gears:[],cells:[],target,current,truncated:false};
@@ -83,7 +83,7 @@ import * as P from './performance-model.ts';
     const has=(v: number|null): v is number=>isInt(v)&&v>0,extended=(has(current.pinion)&&(current.pinion<m.pinionMin||current.pinion>m.pinionMax))||(has(current.gear)&&(current.gear<m.gearMin||current.gear>m.gearMax));
     const pMin=has(current.pinion)?Math.min(m.pinionMin,current.pinion):m.pinionMin,pMax=has(current.pinion)?Math.max(m.pinionMax,current.pinion):m.pinionMax;
     const gMin=has(current.gear)?Math.min(m.gearMin,current.gear):m.gearMin,gMax=has(current.gear)?Math.max(m.gearMax,current.gear):m.gearMax;
-    const span=(a,b,limit,keep)=>{let start=a;if(has(keep)&&keep-a+1>limit)start=Math.min(keep,b)-limit+1;return Array.from({length:Math.min(b-a+1,limit)},(_,i)=>start+i);};
+    const span=(a: number,b: number,limit: number,keep: number|null)=>{let start=a;if(has(keep)&&keep-a+1>limit)start=Math.min(keep,b)-limit+1;return Array.from({length:Math.min(b-a+1,limit)},(_,i)=>start+i);};
     const pinions=span(pMin,pMax,CHART_LIMIT.pinions,current.pinion),gearList=span(gMin,gMax,CHART_LIMIT.gears,current.gear);
     const cells=pinions.map(p=>gearList.map(g=>{
       const r=P.calculate({...input,pinion:String(p),gear:String(g)});

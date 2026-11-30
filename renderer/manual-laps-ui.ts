@@ -1,16 +1,18 @@
 import * as ManualLapsModel from './manual-laps-model.ts';
 import { InputHelp } from './input-help.ts';
 import { sfIcon } from './paddock-icons.ts';
+/** A stored manual session as the main process sends it (src/manual-laps-store.ts; ManualLapsModel.normalize gives its values). */ type ManualSession = {id:string,carId:string,trackId:string,revision:number,createdAt:string,updatedAt:string,contentHash:string,values:{name:string,car:string,track:string,driver:string,source:string,notes:string,startedAt:string,type:string,lane:number,lengthM:number|null,sequenceConfirmed:boolean,technical:Record<string,string>,laps:{number:number,durationMs:number,valid:boolean,pit:boolean}[]}}; /** One lap of a session. */ type ManualLap = ManualSession['values']['laps'][number];
+/** The manual lap library the main process sends (read, save, delete, import, recover), and what the page is told when it changes. */ type ManualLibrary = {id:string,sessions:ManualSession[]}; type ManualResult = {data:ManualLibrary,error:string}; type ManualCallbacks = {changed:(data: ManualLibrary)=>void,open:(id: string)=>void};
+export type { ManualSession, ManualLibrary };
 export const ManualLapsUI=(()=>{
- /** A stored manual session (ManualLapsModel.normalize gives its values). */ type ManualSession = {id:string,revision:number,values:{name:string,car:string,track:string,driver:string,source:string,notes:string,startedAt:string,type:string,lane:number,lengthM:number|null,sequenceConfirmed:boolean,technical:Record<string,string>,laps:{number:number,durationMs:number,valid:boolean,pit:boolean}[]}}; /** One lap of a session. */ type ManualLap = ManualSession['values']['laps'][number];
- let state=({data:{sessions:[]},error:''} as {data:{sessions:ManualSession[]},error:string}),callbacks,editing: ManualSession|null=null,laps: ManualLap[]|null=null,reviewedLaps: ManualLap[]=[],limit=200,busy=false;
- const $=((id=>document.getElementById(id)) as (id: string) => HTMLElement),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]); // the pattern only matches these five keys
- const fields=[['name','Session name'],['car','Car'],['track','Track / layout'],['driver','Driver'],['source','Source app or notebook']];
- async function call(name,input?){if(!window.manualLaps)throw Error('Manual lap storage requires the desktop app.');const response=await window.manualLaps[name](input);if(!response?.ok)throw Error(response?.error||'Manual lap operation failed.');return response.value;}
- function accept(result){state=result;callbacks.changed(result.data);renderLibrary();}
- function message(text){$('manual-message').textContent=text;}
- function localDate(date){const d=new Date(date);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
- function open(id?){
+ let state=({data:{sessions:[]},error:''} as {data:{id?:string,sessions:ManualSession[]},error:string}),callbacks: ManualCallbacks,editing: ManualSession|null=null,laps: ManualLap[]|null=null,reviewedLaps: ManualLap[]=[],limit=200,busy=false;
+ const $=((id=>document.getElementById(id)) as (id: string) => HTMLElement),esc=(s: unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]); // the pattern only matches these five keys
+ const fields: ['name'|'car'|'track'|'driver'|'source',string][]=[['name','Session name'],['car','Car'],['track','Track / layout'],['driver','Driver'],['source','Source app or notebook']];
+ async function call(name: keyof Window['manualLaps'],input?: unknown){if(!window.manualLaps)throw Error('Manual lap storage requires the desktop app.');const response=await window.manualLaps[name](input);if(!response?.ok)throw Error(response?.error||'Manual lap operation failed.');return response.value;}
+ function accept(result: ManualResult){state=result;callbacks.changed(result.data);renderLibrary();}
+ function message(text: string){$('manual-message').textContent=text;}
+ function localDate(date: string|Date){const d=new Date(date);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+ function open(id?: string){
   editing=state.data.sessions.find(r=>r.id===id)||null;const v=editing?.values;
   ($('manual-form') as HTMLFormElement).reset();fields.forEach(([key])=>($('manual-'+key) as HTMLInputElement).value=v?.[key]||'');
   $('manual-title').textContent=editing?'Edit manual lap session':'Add lap data';($('manual-date') as HTMLInputElement).value=localDate(v?.startedAt||new Date());($('manual-type') as HTMLSelectElement).value=v?.type||'practice';($('manual-lane') as HTMLInputElement).value=String(v?.lane||1);($('manual-length') as HTMLInputElement).value=String(v?.lengthM??'');($('manual-notes') as HTMLTextAreaElement).value=v?.notes||'';($('manual-sequence') as HTMLInputElement).checked=v?.sequenceConfirmed||false;
@@ -26,10 +28,10 @@ export const ManualLapsUI=(()=>{
  }
  function renderLibrary(){
   $('manual-library-message').textContent=state.error||'';$('manual-import').textContent=state.error?'Recover from backup':'Restore backup';
-  for(const key of ['car','track'])$('manual-'+key+'-names').innerHTML=[...new Set(state.data.sessions.map(r=>r.values[key]))].map(v=>`<option value="${esc(v)}"></option>`).join('');
+  for(const key of (['car','track'] as const))$('manual-'+key+'-names').innerHTML=[...new Set(state.data.sessions.map(r=>r.values[key]))].map(v=>`<option value="${esc(v)}"></option>`).join('');
   (document.querySelectorAll('[data-manual-add]') as NodeListOf<HTMLButtonElement>).forEach(b=>{b.disabled=!!state.error;b.onclick=()=>open();});
  }
- function init(options){
+ function init(options: ManualCallbacks){
   callbacks=options;
   // Typed-in and Track day runs are edited and deleted from the run on the Laps page; their own backup sits in its More menu.
   $('lw-manual-tools').insertAdjacentHTML('beforeend',`<button class="btn ghost" id="manual-export">${sfIcon('upload')}Back up typed-in laps</button><button class="btn ghost" id="manual-import">${sfIcon('download')}Restore backup</button><p id="manual-library-message" class="hint" role="status"></p><input type="file" id="manual-backup-file" accept=".json,application/json" hidden>`);
@@ -46,6 +48,6 @@ export const ManualLapsUI=(()=>{
   renderLibrary();call('read').then(accept).catch(e=>{$('manual-library-message').textContent=e.message;});
  }
  // Track day saves through the same storage; apply its result so every list updates.
- function remove(id){const record=state.data.sessions.find(r=>r.id===id);if(!record)return;$('manual-delete-name').textContent=record.values.name+' · '+record.values.car;$('manual-delete-error').textContent='';($('manual-delete-dialog') as HTMLDialogElement).showModal();$('manual-delete-confirm').onclick=async()=>{if(busy)return;busy=true;try{accept(await call('delete',{id:record.id,revision:record.revision}));($('manual-delete-dialog') as HTMLDialogElement).close();}catch(error){$('manual-delete-error').textContent=error.message;}finally{busy=false;}};}
+ function remove(id: string){const record=state.data.sessions.find(r=>r.id===id);if(!record)return;$('manual-delete-name').textContent=record.values.name+' · '+record.values.car;$('manual-delete-error').textContent='';($('manual-delete-dialog') as HTMLDialogElement).showModal();$('manual-delete-confirm').onclick=async()=>{if(busy)return;busy=true;try{accept(await call('delete',{id:record.id,revision:record.revision}));($('manual-delete-dialog') as HTMLDialogElement).close();}catch(error){$('manual-delete-error').textContent=error.message;}finally{busy=false;}};}
  return {init,open,edit:open,remove,apply:accept};
 })();

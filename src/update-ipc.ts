@@ -9,7 +9,7 @@ import { UpdateCheck } from './update-check.cjs';
 
 // Only the app's own page may ask (it is a file:// page, so its address is compared, not an origin).
 const page=()=>pathToFileURL(path.join(import.meta.dirname,'../renderer/index.html')).href;
-const trusted=event=>!!event.senderFrame&&event.senderFrame===event.sender.mainFrame&&String(event.senderFrame.url||'').split('#')[0]===page();
+const trusted=(event: Electron.IpcMainInvokeEvent)=>!!event.senderFrame&&event.senderFrame===event.sender.mainFrame&&String(event.senderFrame.url||'').split('#')[0]===page();
 
 /**
  * @param profile userData folder (update-check.json lives there).

@@ -1,13 +1,16 @@
 import * as model from './race-model.ts';
+ // A run as the Laps page passes it: RaceModel's, or a ManualLapsModel run (which adds entryKind and sequenceConfirmed).
+ type InsightRun=model.Run&{entryKind?:string;sequenceConfirmed?:boolean};
+ type Findings={heading:string;intro:string;cards:{title:string;text:string}[];checks:string[]};
 
- const time=n=>n===null||n===undefined?'unavailable':(n/1000).toFixed(3)+' s';
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]/* c is one of the five characters the pattern matches */);
- const direction=n=>Math.abs(n)<.5?0:n<0?-1:1;
- const delta=(a,b)=>{if(a==null||b==null)return {text:'—',direction:0};const value=b-a,d=direction(value);return {text:d===0?'0.000 s':(d>0?'+':'−')+time(Math.abs(value)),direction:d};};
- const difference=(a,b)=>a===null||b===null?'unavailable':direction(b-a)===0?'unchanged at displayed precision':`${time(Math.abs(b-a))} ${b<a?'lower':'higher'}`;
- function compatible(a,b){return !!(model.comparable(a,b)&&a.type===b.type&&!(a.laneLengthM!=null&&b.laneLengthM!=null&&a.laneLengthM!==b.laneLengthM));}
- function coverage(run,s){const pit=run.laps.filter(l=>l.pit).length,invalid=run.laps.filter(l=>!l.valid&&!l.pit).length;return `${s.count} of ${run.laps.length} recorded laps included; ${pit} pit and ${invalid} other invalid laps excluded.`;}
- function run(run){
+ const time=(n: number|null|undefined)=>n===null||n===undefined?'unavailable':(n/1000).toFixed(3)+' s';
+ const esc=(s: unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]/* c is one of the five characters the pattern matches */);
+ const direction=(n: number)=>Math.abs(n)<.5?0:n<0?-1:1;
+ const delta=(a: number|null|undefined,b: number|null|undefined)=>{if(a==null||b==null)return {text:'—',direction:0};const value=b-a,d=direction(value);return {text:d===0?'0.000 s':(d>0?'+':'−')+time(Math.abs(value)),direction:d};};
+ const difference=(a: number|null,b: number|null)=>a===null||b===null?'unavailable':direction(b-a)===0?'unchanged at displayed precision':`${time(Math.abs(b-a))} ${b<a?'lower':'higher'}`;
+ function compatible(a: InsightRun,b: InsightRun){return !!(model.comparable(a,b)&&a.type===b.type&&!(a.laneLengthM!=null&&b.laneLengthM!=null&&a.laneLengthM!==b.laneLengthM));}
+ function coverage(run: InsightRun,s: ReturnType<typeof model.statistics>){const pit=run.laps.filter(l=>l.pit).length,invalid=run.laps.filter(l=>!l.valid&&!l.pit).length;return `${s.count} of ${run.laps.length} recorded laps included; ${pit} pit and ${invalid} other invalid laps excluded.`;}
+ function run(run: InsightRun){
   const s=model.statistics(run);
   return {heading:'What this run shows',intro:run.entryKind==='manual'?'Manually entered laps. '+(run.sequenceConfirmed?'Sequence confirmed by you.':'Sequence unconfirmed; consecutive-lap metrics are unavailable.'):'Measured laps in the current lap scope.',cards:[
    {title:s.count<5?'Limited sample':'Lap coverage',text:coverage(run,s)+(s.count<5?' Fewer than five included laps give a limited view of repeatable pace.':' Slow valid laps remain included.')},
@@ -15,7 +18,7 @@ import * as model from './race-model.ts';
    {title:'Sustained pace',text:s.bestRun?`The best uninterrupted five-lap sequence averages ${time(s.bestRun.mean)} per lap. Its laps are valid, non-pit and in one stint and heat.`:'No uninterrupted five-lap sequence is available. Excluded laps, missing lap numbers and stint/heat changes break a sequence.'}
   ],checks:[]};
  }
- function comparison(a,b,{confirmed=false}={}){
+ function comparison(a: InsightRun,b: InsightRun,{confirmed=false}={}){
   const sa=model.statistics(a),sb=model.statistics(b),best=sa.best===null||sb.best===null?null:direction(sb.best-sa.best),pace=sa.median===null||sb.median===null?null:direction(sb.median-sa.median);
   let title='Typical pace';
   if(best===-1&&pace===1)title='Lower best lap, higher median';
@@ -28,7 +31,7 @@ import * as model from './race-model.ts';
   ];
   const checks: string[]=[];if([a,b].some(r=>r.entryKind==='manual'))checks.push('Manual entries are user-supplied times and setup details, not verified Timing captures. Consecutive-lap metrics require a confirmed sequence. Any elapsed durations are sums of entered times, not measured race timestamps.');
   if(a.id===b.id)checks.push('This is the same run on both sides. Choose two different runs.');
-  const dimensions=[['hostId','collection'],['sourceId','data source'],['trackId','track'],['lane','lane'],['type','session type']].filter(([field])=>a[field]!==b[field]).map(([,name])=>name);
+  const dimensions=([['hostId','collection'],['sourceId','data source'],['trackId','track'],['lane','lane'],['type','session type']] as [keyof InsightRun,string][]).filter(([field])=>a[field]!==b[field]).map(([,name])=>name);
   if(dimensions.length)checks.push('Different '+dimensions.join(', ')+': these are not matching test conditions.');
   if(a.laneLengthM!=null&&b.laneLengthM!=null&&a.laneLengthM!==b.laneLengthM)checks.push('Recorded lane lengths differ. Check the track layout before judging pace.');
   else if(a.laneLengthM==null||b.laneLengthM==null)checks.push('Lane length is unrecorded for at least one run; a layout change cannot be ruled out.');
@@ -39,16 +42,16 @@ import * as model from './race-model.ts';
   checks.push('These are descriptive observations, not a statistical confidence score or a prediction. Repeat comparable runs before drawing a setup conclusion.');
   return {heading:'What these runs show',intro:'B is the alternative or selected run; A is the baseline or reference. Differences are rounded to milliseconds, not tested for statistical significance.',cards,checks};
  }
- function markup(findings){return `<h3>${esc(findings.heading)}</h3><p class="hint">${esc(findings.intro)}</p><div class="race-findings">${findings.cards.map(c=>`<article><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p></article>`).join('')}</div>${findings.checks.length?`<details class="race-findings-context" open><summary>How to interpret this comparison</summary><ul>${findings.checks.map(s=>'<li>'+esc(s)+'</li>').join('')}</ul></details>`:''}`;}
- function render(element,findings){element.innerHTML=markup(findings);}
- function report(a,b,{confirmed=false,exportedAt=new Date().toISOString()}={}){
+ function markup(findings: Findings){return `<h3>${esc(findings.heading)}</h3><p class="hint">${esc(findings.intro)}</p><div class="race-findings">${findings.cards.map(c=>`<article><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p></article>`).join('')}</div>${findings.checks.length?`<details class="race-findings-context" open><summary>How to interpret this comparison</summary><ul>${findings.checks.map(s=>'<li>'+esc(s)+'</li>').join('')}</ul></details>`:''}`;}
+ function render(element: HTMLElement,findings: Findings){element.innerHTML=markup(findings);}
+ function report(a: InsightRun,b: InsightRun,{confirmed=false,exportedAt=new Date().toISOString()}={}){
   const findings=comparison(a,b,{confirmed}),sa=model.statistics(a),sb=model.statistics(b),changes=model.configurationChanges(a,b);
-  const row=(label,av,bv)=>`<tr><th>${esc(label)}</th><td>${esc(av)}</td><td>${esc(bv)}</td></tr>`;
-  const identity=r=>`${r.hostId} / ${r.sourceId} / ${r.sessionId} / ${r.participantId} / lane ${r.lane} / driver ${r.driverId}`;
+  const row=(label: string,av: unknown,bv: unknown)=>`<tr><th>${esc(label)}</th><td>${esc(av)}</td><td>${esc(bv)}</td></tr>`;
+  const identity=(r: InsightRun)=>`${r.hostId} / ${r.sourceId} / ${r.sessionId} / ${r.participantId} / lane ${r.lane} / driver ${r.driverId}`;
   const specs=changes.technical.map(c=>row(c.field,c.before??'Not recorded',c.after??'Not recorded')).join('');
-  const components=r=>(r.configuration?.components||[]).map(c=>`<li>${esc(`${c.name} × ${c.quantity} · ${c.field} · ${c.position} · part ${c.partId}${c.assemblyId?' · assembly '+c.assemblyId:''}`)}</li>`).join('')||'<li>No components captured.</li>';
-  const classifications=r=>r.standing?`${r.standing.status}; position ${r.standing.position??'not supplied'}; ${r.standing.classifiedLaps} classified laps; ${time(r.standing.classifiedElapsedMs)} classified elapsed; ${r.standing.points} points`:'Not supplied';
-  const adjustments=r=>(r.adjustments||[]).map(v=>`<li>${esc(v.kind+' · '+(v.kind==='time'?time(v.amount):v.amount)+' · '+v.reason)}</li>`).join('')||'<li>None supplied.</li>';
+  const components=(r: InsightRun)=>(r.configuration?.components||[]).map((c: {name:string;quantity:number;field:string;position:string;partId?:string;assemblyId?:string})=>`<li>${esc(`${c.name} × ${c.quantity} · ${c.field} · ${c.position} · part ${c.partId}${c.assemblyId?' · assembly '+c.assemblyId:''}`)}</li>`).join('')||'<li>No components captured.</li>';
+  const classifications=(r: InsightRun)=>r.standing?`${r.standing.status}; position ${r.standing.position??'not supplied'}; ${r.standing.classifiedLaps} classified laps; ${time(r.standing.classifiedElapsedMs)} classified elapsed; ${r.standing.points} points`:'Not supplied';
+  const adjustments=(r: InsightRun)=>(r.adjustments||[]).map((v: {kind:string;amount:number;reason:string})=>`<li>${esc(v.kind+' · '+(v.kind==='time'?time(v.amount):v.amount)+' · '+v.reason)}</li>`).join('')||'<li>None supplied.</li>';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>SlotForge Telemetry · Run comparison</title><style>
 body{font:15px/1.6 system-ui,sans-serif;background:#edf1f5;color:#202733;margin:0;padding:28px}main{max-width:1100px;margin:auto}header{border-top:5px solid #d9414d;padding:24px;background:white;border-radius:8px}h1{font-size:28px;margin:0}h2{font-size:22px}h3{font-size:19px}h4{margin:0 0 8px}section{background:white;padding:22px;margin-top:20px;border-radius:8px}p{margin:8px 0}.hint,small{color:#505e70}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #d4dce4;padding:10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f3f5f8}.race-findings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.race-findings article{border-top:3px solid #3c839e;background:#f3f5f8;padding:14px}.race-findings-context{margin-top:18px}.parts{display:grid;grid-template-columns:1fr 1fr;gap:20px}li{overflow-wrap:anywhere}@media(max-width:700px){body{padding:12px}.race-findings,.parts{grid-template-columns:1fr}}@media print{body{background:white;padding:0;font-size:11px}section,header{padding:10px;border:1px solid #ddd}tr,article{break-inside:avoid}h2,h3,h4{break-after:avoid}.table-wrap{overflow:visible}}
 </style></head><body><main><header><h1>SlotForge Telemetry</h1><p>Measured run comparison · A → B</p><small>Exported ${esc(exportedAt)} · all timestamps below are UTC.</small><p>This static report captures the saved evidence available at export time. Later corrections or withdrawals do not update this file. Open in a browser to read or print it.</p></header>
@@ -57,7 +60,7 @@ body{font:15px/1.6 system-ui,sans-serif;background:#edf1f5;color:#202733;margin:
 <section><h2>Recorded setup differences</h2>${specs?`<div class="table-wrap"><table><thead><tr><th>Specification</th><th>A</th><th>B</th></tr></thead><tbody>${specs}</tbody></table></div>`:'<p>No recorded technical specification differences.</p>'}${changes.componentsChanged?`<h3>Captured component lists differ</h3><div class="parts"><div><h4>A</h4><ul>${components(a)}</ul></div><div><h4>B</h4><ul>${components(b)}</ul></div></div>`:'<p>No recorded component differences.</p>'}<p class="hint">Manual setup details are user-entered; Paddock specifications are historical captures. Either may omit physical changes. Newly recorded values do not prove a part was changed. Capture signatures are not independently verified by Telemetry.</p></section>
 <section><h2>Session classification and adjustments</h2><p>These are supplied session-wide results for the participant, including all lanes and drivers. They are separate from the measured run statistics above; penalties are not reapplied to lap times.</p><div class="table-wrap"><table><thead><tr><th></th><th>A</th><th>B</th></tr></thead><tbody>${row('Classification',classifications(a),classifications(b))}</tbody></table></div><div class="parts"><div><h3>A · adjustments</h3><ul>${adjustments(a)}</ul></div><div><h3>B · adjustments</h3><ul>${adjustments(b)}</ul></div></div></section><section><h2>Evidence provenance</h2><p>Use these identifiers to trace the source sessions and their revisions.</p><div class="table-wrap"><table><thead><tr><th>Source</th><th>A</th><th>B</th></tr></thead><tbody>${row('Identity',identity(a),identity(b))+row('Session revision',a.revision,b.revision)+row('Payload content hash',a.contentHash??'Not recorded',b.contentHash??'Not recorded')}</tbody></table></div></section><footer><p>Created locally by SlotForge Telemetry. Contains selected car, driver and session labels, identities and captured setup differences; no connection credentials or complete lap library.</p></footer></main></body></html>`;
  }
- function downloadReport(a,b,options){
+ function downloadReport(a: InsightRun,b: InsightRun,options?: {confirmed?:boolean;exportedAt?:string}){
   const url=URL.createObjectURL(new Blob([report(a,b,options)],{type:'text/html;charset=utf-8'})),anchor=document.createElement('a');anchor.href=url;anchor.download='SlotForge-Telemetry-run-comparison.html';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
  }
  export { delta, run, comparison, compatible, markup, render, report, downloadReport };

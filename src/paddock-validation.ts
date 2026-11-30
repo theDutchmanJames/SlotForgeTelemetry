@@ -3,10 +3,12 @@ import * as contract from './paddock-schema.ts';
 import * as results from './paddock-statistics.ts';
 
 const MAX_BYTES=8*1024*1024,MAX_LAPS=50000;
-function fault(code,message,status=400){const e=Error(message);e.apiCode=code;e.httpStatus=status;return e;}
-function check(ok,message){if(!ok)throw fault('INVALID_PAYLOAD',message);}
-function unique(rows,key,label){const map=new Map();for(const row of rows){check(!map.has(row[key]),'Duplicate '+label+': '+row[key]);map.set(row[key],row);}return map;}
-function validatePayload(payload,{stored=false}={}){
+function fault(code: string,message: string,status=400){const e=Error(message);e.apiCode=code;e.httpStatus=status;return e;}
+function check(ok: unknown,message: string){if(!ok)throw fault('INVALID_PAYLOAD',message);}
+// rows: one list of the payload (any: its rows' shape was checked by the schema; their fields are read by key).
+function unique(rows: any[],key: string,label: string){const map=new Map();for(const row of rows){check(!map.has(row[key]),'Duplicate '+label+': '+row[key]);map.set(row[key],row);}return map;}
+// payload: a Timing session as received or stored (any: unvalidated JSON, checked here).
+function validatePayload(payload: any,{stored=false}: {stored?: boolean}={}){
   if(payload?.integrationVersion!==1)throw fault('UNSUPPORTED_VERSION','Supported Timing integration versions: 1.',422);
   contract.validate(payload,contract.schema.$defs[payload.state==='withdrawn'?'withdrawal':'active']);
   check(Buffer.byteLength(JSON.stringify(payload))<=MAX_BYTES,'Session exceeds the 8 MiB limit.');
@@ -43,7 +45,7 @@ function validatePayload(payload,{stored=false}={}){
   for(const a of payload.adjustments)check(participants.has(a.participantId),'Unknown adjustment participant.');
   // Previously accepted cross-heat overlaps remain readable, but are quarantined
   // by the derived-statistics model until Timing sends a valid higher revision.
-  if(!(stored&&results.requiresCorrection(payload)))for(const p of participants.values())if(p.summary){const expected=results.statistics(payload,p,true);for(const key of Object.keys(expected))if(typeof expected[key]==='number'&&typeof p.summary[key]==='number'?Math.abs(expected[key]-p.summary[key])>0.000001:expected[key]!==p.summary[key])throw fault('SUMMARY_MISMATCH','Participant '+p.id+' summary disagrees with measured laps: '+key);}
+  if(!(stored&&results.requiresCorrection(payload)))for(const p of participants.values())if(p.summary){const expected=results.statistics(payload,p,true);for(const key of Object.keys(expected) as (keyof typeof expected)[] /* the keys of statistics() */)if(typeof expected[key]==='number'&&typeof p.summary[key]==='number'?Math.abs(expected[key]-p.summary[key])>0.000001:expected[key]!==p.summary[key])throw fault('SUMMARY_MISMATCH','Participant '+p.id+' summary disagrees with measured laps: '+key);}
 }
 
 export { validatePayload };

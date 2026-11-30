@@ -22,13 +22,13 @@ interface RememberedPaddock{id:string;name:string;address:string}
 /** The open connection. changes, snapshots and status say which optional Paddock routes the host offers; token is the change token of the last import. */
 interface PaddockConnection extends RememberedPaddock{password:string;changes:boolean;snapshots:boolean;status:boolean;token:string|null}
 const MAX_BYTES=9*1024*1024,MAX_CACHE=200*1024*1024,MAX_SESSIONS=10000;
-const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
-const int=x=>Number.isSafeInteger(x)&&x>=0;
-const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const id=(x: unknown)=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
+const int=(x: any /* a value under test: compared as a number once isSafeInteger passes */)=>Number.isSafeInteger(x)&&x>=0;
+const digest=(x: unknown)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function changed(message='Paddock results changed during transfer. Refresh again.'){const e=Error(message);e.apiCode='SNAPSHOT_CHANGED';return e;}
-function canonical(v){return Array.isArray(v)?'['+v.map(canonical).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);}
-const hash=v=>crypto.createHash('sha256').update(canonical(v)).digest('hex');
-function address(value){
+function canonical(v: unknown): string{return Array.isArray(v)?'['+v.map(canonical).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical((v as Record<string,unknown>)[k] /* v is a non-array object here */)).join(',')+'}':JSON.stringify(v);}
+const hash=(v: unknown)=>crypto.createHash('sha256').update(canonical(v)).digest('hex');
+function address(value: unknown){
  if(typeof value!=='string'||value.length>256)throw Error('Enter a local IPv4 address and port.');
  let u;try{u=new URL(value.includes('://')?value:'http://'+value);}catch{throw Error('Enter a local address such as 192.168.1.42:48210.');}
  const ip=u.hostname==='localhost'?'127.0.0.1':u.hostname,a=ip.split('.').map(Number);
@@ -57,10 +57,11 @@ function checkCache(data: any): PaddockCache{
  return data;
 }
 // Network failures from fetch() are opaque ("fetch failed"); explain the usual causes instead.
-const UNREACHABLE={ECONNREFUSED:'Paddock is not accepting connections at that address. Check that Dealership Mode is on in Paddock (Connections → Dealership Mode). Paddock picks a new port each time it starts: use Find Paddock again after restarting it.',
+const UNREACHABLE: Record<string,string>={ECONNREFUSED:'Paddock is not accepting connections at that address. Check that Dealership Mode is on in Paddock (Connections → Dealership Mode). Paddock picks a new port each time it starts: use Find Paddock again after restarting it.',
  EHOSTUNREACH:'That computer cannot be reached. Check that it is switched on and on the same network.',ENETUNREACH:'This computer is not connected to a network that can reach Paddock.',
  ETIMEDOUT:'Paddock did not answer in time. Check the address and that both computers are on the same network; a firewall may be blocking Paddock.',ECONNRESET:'The connection to Paddock was interrupted. Try again.',UND_ERR_SOCKET:'The connection to Paddock was interrupted. Try again.'};
-function networkError(e){
+// e: what fetch() threw (any: a caught value; its name, cause and code are read if present).
+function networkError(e: any){
  if(e?.name==='AbortError'||e?.name==='TimeoutError')return e;
  const code=e?.cause?.code||e?.code;
  return Error(UNREACHABLE[code]||'Could not reach Paddock at that address'+(code?' ('+code+')':'')+'. Check the address and that Dealership Mode is on in Paddock.');

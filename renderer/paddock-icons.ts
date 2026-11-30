@@ -50,11 +50,11 @@ export const paddockUi={
   "assembly": "<path d=\"m3 7 4-2 4 2v5l-4 2-4-2zm10 0 4-2 4 2v5l-4 2-4-2zM8 16l4-2 4 2v5l-4 2-4-2z\"/>",
   "gear": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M9 3h6v3l3 2 3-1v6l-3 1-1 3 1 3-6 1-1-3-3-1-3 1-2-6 3-1 1-3z\"/>"
 };
-export function sfIcon(name,cls=''){
- const part=Object.hasOwn(paddockParts,name),paths=part?paddockParts[name]:paddockUi[name];
+export function sfIcon(name: string,cls=''){
+ const part=Object.hasOwn(paddockParts,name),paths=part?(paddockParts as Record<string,string>)[name]:(paddockUi as Record<string,string>)[name]; // any name may be asked for: an unknown one is undefined and throws below
  if(!paths)throw Error('Unknown Paddock icon: '+name);
  return `<svg class="sf-icon ${cls}" data-paddock-icon="${name}" viewBox="0 0 ${part?'256 256':'24 24'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
 export const topicStyle={magnetic:['motor','short-can-motor'],balance:['weight','scales'],clearance:['tyres','wheel-tyre-set'],gearing:['gearing','spur-gear'],gears:['gearing','spur-gear'],motor:['motor','short-can-motor'],performance:['motor','timer'],speed:['speed','rpm-meter'],tyres:['tyres','wheel-tyre-set'],wear:['tyres','racing-tire'],weight:['weight','scales'],power:['power','motor-tester'],torque:['motor','short-can-motor'],laps:['speed','timer'],comparison:['motor','transfer']};
 export const metricStyle={ratio:['gearing','spur-gear'],axleRpm:['motor','rpm-meter'],speedKmh:['speed','rpm-meter'],rollout:['gearing','calipers'],peakPowerW:['power','motor-tester'],powerToWeight:['weight','scales'],axleTorque:['gearing','spur-gear'],forceN:['motor','short-can-motor'],peakMotorRpm:['motor','rpm-meter']};
-export function metricHeading(key,label){const [tone,icon]=metricStyle[key]||['motor','timer'],ask=typeof CalcMapModel!=='undefined'&&CalcMapModel.byId[key];return `<span class="metric-label"><i class="icon-tile" data-category="${tone}">${sfIcon(icon)}</i>${label}${ask?`<button type="button" class="calc-q" data-calc-node="${key}" aria-label="How ${label} is calculated" title="How this is calculated">?</button>`:''}</span>`;}
+export function metricHeading(key: string,label: string){const [tone,icon]=(metricStyle as Record<string,string[]>)[key]||['motor','timer'],ask=typeof CalcMapModel!=='undefined'&&CalcMapModel.byId[key];return `<span class="metric-label"><i class="icon-tile" data-category="${tone}">${sfIcon(icon)}</i>${label}${ask?`<button type="button" class="calc-q" data-calc-node="${key}" aria-label="How ${label} is calculated" title="How this is calculated">?</button>`:''}</span>`;}

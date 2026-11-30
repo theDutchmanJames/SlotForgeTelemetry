@@ -18,8 +18,8 @@ export const GarageUI=(()=>{
   /** A car from Paddock (read-only). */ type GaragePaddockCar = {id:string,name:string,maker?:string,raceClass?:string,archived?:boolean,availability?:string,technical?:Record<string,string>,photo?:{hash:string}|null};
   /** What the main process sends (garage.read). */ type GarageView = {local:{data:{cars:GarageLocalCar[],tracks:GarageTrack[]},error:string},paddock:{hosts:{id:string,name:string,cars:GaragePaddockCar[]}[],error:string}};
   /** A Paddock or Telemetry car, as every screen lists it. */ type GarageCar = {ref:string,source:string,databaseId?:string,collection?:string,id:string,name:string,maker?:string,raceClass?:string,archived?:boolean,availability?:string,technical:Record<string,string>,photo:string|null,notes?:string};
-  let view=({local:{data:{cars:[],tracks:[]},error:''},paddock:{hosts:[],error:''}} as GarageView),selected='',editing: {kind:string,id:string|null}|null=null;const photos=new Map();
-  const ref={local:id=>'local:'+id,paddock:(db,id)=>`paddock:${db}:${id}`};
+  let view=({local:{data:{cars:[],tracks:[]},error:''},paddock:{hosts:[],error:''}} as GarageView),selected='',editing: {kind:string,id:string|null}|null=null;const photos=new Map<string,Promise<string|null>>();
+  const ref={local:(id: string)=>'local:'+id,paddock:(db: string,id: string)=>`paddock:${db}:${id}`};
   // One list for every screen: Paddock cars first, then Telemetry's own.
   function cars(): GarageCar[]{
     const paddock=view.paddock.hosts.flatMap(h=>h.cars.map(c=>({ref:ref.paddock(h.id,c.id),source:'paddock',databaseId:h.id,collection:h.name,id:c.id,name:c.name,maker:c.maker,raceClass:c.raceClass,archived:c.archived,availability:c.availability,technical:c.technical||{},photo:c.photo?.hash||null,notes:''})));
@@ -27,32 +27,32 @@ export const GarageUI=(()=>{
     return [...paddock,...local];
   }
   const tracks=()=>view.local.data.tracks;
-  const byRef=r=>cars().find(c=>c.ref===r)||null;
-  const key=s=>String(s||'').trim().toLowerCase();
+  const byRef=(r: string)=>cars().find(c=>c.ref===r)||null;
+  const key=(s: unknown)=>String(s||'').trim().toLowerCase();
   // Runs that belong to a car: imported runs by Paddock identity, manual and Track day runs by name.
-  function runsOf(car){return RaceUI.runs().filter(r=>car.source==='paddock'&&r.entryKind!=='manual'?r.hostId===car.databaseId&&r.carId===car.id:key(r.car)===key(car.name));}
-  async function call(name,input?){if(!window.garage)throw Error('The garage requires the desktop app.');const r=await window.garage[name](input);if(!r?.ok)throw Error(r?.error||'Garage operation failed.');return r.value;}
+  function runsOf(car: GarageCar){return RaceUI.runs().filter(r=>car.source==='paddock'&&r.entryKind!=='manual'?r.hostId===car.databaseId&&r.carId===car.id:key(r.car)===key(car.name));}
+  async function call(name: keyof Window['garage'],input?: unknown){if(!window.garage)throw Error('The garage requires the desktop app.');const r=await window.garage[name](input);if(!r?.ok)throw Error(r?.error||'Garage operation failed.');return r.value;}
   async function load(){try{view=await call('read');}catch{/* Browser preview or unavailable: empty garage. */}refresh();}
   function refresh(){fillCarSelect();if(!q('#garage')?.hidden)render();TrackdayUI.suggest?.();}
   // Workbench: optional car for the setup. The select is bound like every other setup input (name="carRef").
   function fillCarSelect(){
     const select=(q('[name=carRef]') as HTMLSelectElement);if(!select)return;const current=state.setup.carRef||'',list=cars().filter(c=>!c.archived||c.ref===current);
-    const option=(value,label)=>`<option value="${esc(value)}">${esc(label)}</option>`;
+    const option=(value: string,label: string)=>`<option value="${esc(value)}">${esc(label)}</option>`;
     select.innerHTML=option('','No car selected')+list.map(c=>option(c.ref,c.name+(c.source==='paddock'?' · Paddock':''))).join('')+(current&&!byRef(current)?option(current,'Car not in the garage right now'):'');
     select.value=current;
   }
-  async function photo(hash,img){
+  async function photo(hash: string|null|undefined,img: HTMLImageElement){
     if(!hash){img.hidden=true;return;}
     if(!photos.has(hash))photos.set(hash,call('photo',hash).catch(()=>null));
     const uri=await photos.get(hash);if(uri&&/^data:image\/(png|jpeg|webp);base64,/.test(uri)){img.src=uri;img.hidden=false;}else img.hidden=true;
   }
-  const time=ms=>Number.isFinite(ms)?(ms/1000).toFixed(3)+' s':'—';
+  const time=(ms: number|null)=>Number.isFinite(ms)?((ms as number/* finite */)/1000).toFixed(3)+' s':'—';
   function render(){
-    const list=cars(),setups=c=>library.filter(e=>e.setup.carRef===c.ref);
+    const list=cars(),setups=(c: GarageCar)=>library.filter(e=>e.setup.carRef===c.ref);
     q('#garage-error').textContent=[view.local.error,view.paddock.error].filter(Boolean).join(' ');q('#garage-error').hidden=!q('#garage-error').textContent;q('#garage-reset').hidden=!view.local.error;
     q('#garage-source').textContent=view.paddock.hosts.length?`Paddock cars from ${view.paddock.hosts.map(h=>h.name).join(', ')}, updated with each import. Edit them in Paddock.`:'Connect to Paddock on this computer (Settings → Connect to Paddock) to bring in your Paddock cars. You can also add cars here.';
     q('#garage-cars').innerHTML=list.length?list.map(c=>`<button type="button" class="garage-car${c.ref===selected?' selected':''}${c.archived?' archived':''}" data-garage-car="${esc(c.ref)}"><span class="garage-thumb">${sfIcon('wheel-tyre-set')}<img alt="" hidden data-photo="${esc(c.photo||'')}"></span><span class="garage-car-text"><strong>${esc(c.name)}</strong><small>${esc([c.maker,c.raceClass].filter(Boolean).join(' · ')||'—')}</small><small>${setups(c).length} setup(s) · ${runsOf(c).length} run(s)</small></span><span class="badge"${c.source==='paddock'||c.archived?' data-paddock':''}>${c.source==='paddock'?'PADDOCK':'TELEMETRY'}${c.archived?' · ARCHIVED':''}</span></button>`).join(''):'<p class="hint">No cars yet.</p>';
-    for(const b of document.querySelectorAll('[data-garage-car]')){b.onclick=()=>{selected=(b.dataset.garageCar as string);render();};photo((b.querySelector('img') as HTMLImageElement).dataset.photo,b.querySelector('img'));} // img built just above
+    for(const b of document.querySelectorAll('[data-garage-car]')){b.onclick=()=>{selected=(b.dataset.garageCar as string);render();};photo((b.querySelector('img') as HTMLImageElement).dataset.photo,b.querySelector('img') as HTMLImageElement);} // img built just above
     q('#garage-tracks').innerHTML=tracks().length?`<div class="table-wrap"><table><thead><tr><th>Track</th><th>Lanes</th><th></th></tr></thead><tbody>${tracks().map(t=>`<tr><th>${esc(t.name)}${t.notes?`<small>${esc(t.notes)}</small>`:''}</th><td>${t.lanes.map(l=>`${l.lane}: ${l.lengthM===null?'length not set':unitText(l.lengthM,'m',2)}`).join(' · ')}</td><td><button type="button" class="btn small" data-garage-edit-track="${esc(t.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Add your tracks with their lane lengths. Track day uses them to fill in the lane length.</p>';
     for(const b of document.querySelectorAll('[data-garage-edit-track]'))b.onclick=()=>openEditor('track',tracks().find(t=>t.id===b.dataset.garageEditTrack));
     if(typeof LibraryUI!=='undefined'){const t=tracks().length;LibraryUI.status('garage',`${list.length} car${list.length===1?'':'s'} · ${t} track${t===1?'':'s'}`);}
@@ -69,11 +69,11 @@ export const GarageUI=(()=>{
      <div class="actions"><button type="button" class="btn primary" id="garage-new-setup">New setup for this car</button><button type="button" class="btn" id="garage-trackday">Track day with this car</button>${c.source==='local'?'<button type="button" class="btn" id="garage-edit-car">Edit</button>':''}</div>
      <h3>Setups</h3>${setups.length?`<ul class="garage-list">${setups.map(e=>`<li><span>${esc(e.setup.name)}</span><button type="button" class="btn small" data-library-action="load" data-library-id="${esc(e.id)}">Edit in Telemetry</button></li>`).join('')}</ul>`:'<p class="hint">No saved setups for this car yet. Choose this car in a setup on the workbench.</p>'}
      <h3>Best laps</h3>${best.size?`<div class="table-wrap"><table><thead><tr><th>Track · lane</th><th>Best eligible lap</th><th></th></tr></thead><tbody>${[...best].map(([k,v])=>`<tr><th>${esc(k)}</th><td>${time(v.best)}</td><td><button type="button" class="btn small" data-garage-run="${esc(v.run.id)}">Analyze</button></td></tr>`).join('')}</tbody></table></div><p class="hint">${runs.length} run(s): imported races by Paddock car, manual and Track day runs by car name.</p>`:'<p class="hint">No laps for this car yet.</p>'}`;
-    photo(c.photo,box.querySelector('.garage-photo'));
+    photo(c.photo,box.querySelector('.garage-photo') as HTMLImageElement);/* built by the innerHTML above */
     q('#garage-new-setup').onclick=()=>{replaceWorkbench({setup:{...CalculatorModel.blank(),name:c.name,carRef:c.ref},reference:null},'Start a new setup for '+c.name+'?');navigate('telemetry');};
     q('#garage-trackday').onclick=()=>{TrackdayUI.useCar(c.name);navigate('trackday');};
     if(q('#garage-edit-car'))q('#garage-edit-car').onclick=()=>openEditor('car',view.local.data.cars.find(x=>x.id===c.id));
-    for(const b of box.querySelectorAll('[data-garage-run]'))b.onclick=()=>RaceUI.openRun(b.dataset.garageRun);
+    for(const b of box.querySelectorAll('[data-garage-run]'))b.onclick=()=>RaceUI.openRun(b.dataset.garageRun as string/* selected by [data-garage-run] */);
     for(const b of box.querySelectorAll('[data-library-action=load]'))b.onclick=()=>openLibraryTask('load',b.dataset.libraryId);
   }
   // One dialog for cars and tracks.
@@ -113,6 +113,6 @@ export const GarageUI=(()=>{
     fillCarSelect();load();
   }
   // Setup Binder: cars and tracks sit below the setups on the Library page; #library/garage scrolls to them.
-  function route(page,sub){const show=page==='library';q('#garage').hidden=!show;if(show){render();if(sub==='garage')requestAnimationFrame(()=>q('#garage').scrollIntoView({block:'start'}));}}
+  function route(page: string,sub: string){const show=page==='library';q('#garage').hidden=!show;if(show){render();if(sub==='garage')requestAnimationFrame(()=>q('#garage').scrollIntoView({block:'start'}));}}
   return {init,load,refresh,route,cars,tracks,byRef,runsOf,fillCarSelect};
 })();

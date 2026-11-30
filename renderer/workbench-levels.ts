@@ -14,12 +14,12 @@ export const WorkbenchLevels=(()=>{
   const FOLDERS={pinion:['setup'],ratedRpm:['setup'],tyreMode:['setup','measure'],totalWeight:['setup','measure'],chassisGuideSpan:['measure'],magneticReadings:['measure'],targetRollout:['plan'],trackLength:['plan'],workshop:['plan']};
   const RESULTS={drivetrain:['setup'],performance:['setup'],gears:['setup','plan'],weight:['setup','measure'],tyres:['setup','measure'],magnetic:['measure'],laps:['plan'],workshop:['plan']};
   let level='setup';
-  const shows=(map,key,at=level)=>at==='all'||!map[key]||map[key].includes(at);
+  const shows=(map: Record<string,string[]>,key: string|undefined,at=level)=>at==='all'||!map[key as string]||map[key as string].includes(at); // an element without the data attribute looks up "undefined": not listed, so shown
   function init(){
     try{const saved=localStorage.getItem(KEY);if(LEVELS.some(([k])=>k===saved))level=(saved as string);}catch{/* Default level. */} // some() matched it, so not null
     // A row of view tabs above inputs and results: each says what it shows.
     q('.calculator-layout').insertAdjacentHTML('beforebegin',`<div class="workbench-levels"><span class="levels-label" id="workbench-level-label">Show</span><div class="level-switch level-tabs" role="group" aria-labelledby="workbench-level-label">${LEVELS.map(([key,label,icon,,short])=>`<button type="button" data-workbench-level="${key}" aria-pressed="false">${sfIcon(icon)}<span class="level-text"><strong>${label}</strong><small>${short}</small></span></button>`).join('')}</div><p class="sr-only" id="workbench-level-hint" aria-live="polite"></p></div>`);
-    for(const b of document.querySelectorAll('[data-workbench-level]'))b.onclick=()=>set(b.dataset.workbenchLevel);
+    for(const b of document.querySelectorAll('[data-workbench-level]'))b.onclick=()=>set(b.dataset.workbenchLevel as string); // the selector guarantees the attribute
     apply();
   }
   function apply(){
@@ -32,12 +32,12 @@ export const WorkbenchLevels=(()=>{
     const visible=folders.filter(f=>!f.hidden);if(visible.length&&!visible.some(f=>f.open))visible[0].open=true;
     if(typeof WorkbenchPairs!=='undefined')WorkbenchPairs.sync();
   }
-  function set(next){
+  function set(next: string){
     if(!LEVELS.some(([k])=>k===next))return;level=next;
     try{localStorage.setItem(KEY,level);}catch{/* Works for this session. */}
     apply();
   }
   // Jumping to an input (help, Analyze, Driver Feedback) switches to a level that shows it.
-  function ensure(folderKey){if(shows(FOLDERS,folderKey))return;set(LEVELS.find(([k])=>k!=='all'&&shows(FOLDERS,folderKey,k))?.[0]||'all');}
+  function ensure(folderKey: string|undefined){if(shows(FOLDERS,folderKey))return;set(LEVELS.find(([k])=>k!=='all'&&shows(FOLDERS,folderKey,k))?.[0]||'all');}
   return {init,set,ensure,get:()=>level,LEVELS,FOLDERS,RESULTS};
 })();

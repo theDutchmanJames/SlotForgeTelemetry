@@ -5,10 +5,11 @@ import { esc, state } from './app.ts';
 import { sfIcon } from './paddock-icons.ts';
 import { performanceNumber } from './performance-view.ts';
 import { telemetryCard, telemetryValue } from './telemetry-view.ts';
+/** A calculated magnetic result, not the error-only one. */ type MagneticResult = Extract<ReturnType<typeof MagneticModel.calculate>,{points:unknown}>;
 export function initializeMagnetic(){
   const section=document.createElement('section');section.className='panel magnetic-inputs';section.dataset.category='motor';
-  const number=(name,label)=>`<label class="field">${label}<input name="${name}" type="number" min="0" max="${name==='magneticLimit'?100000:1000}" step="any" placeholder="Optional"></label>`;
-  const text=(name,label)=>`<label class="field">${label}<input name="${name}" maxlength="200" data-input-help="Saved test conditions only; these notes do not change the calculated pull."></label>`;
+  const number=(name: string,label: string)=>`<label class="field">${label}<input name="${name}" type="number" min="0" max="${name==='magneticLimit'?100000:1000}" step="any" placeholder="Optional"></label>`;
+  const text=(name: string,label: string)=>`<label class="field">${label}<input name="${name}" maxlength="200" data-input-help="Saved test conditions only; these notes do not change the calculated pull."></label>`;
   section.innerHTML=`<h2><i class="icon-tile">${sfIcon('short-can-motor')}</i>Magnetic downforce</h2>
     <p class="hint">Enter magnetic pull only, in gram-force (gf). Do not enter car weight or a combined weight + pull reading. This measures attraction to the tester rails, including any extra magnets fitted.</p>
     <label class="field">Repeated pull readings · gf<textarea name="magneticReadings" rows="2" maxlength="2000" data-input-example="19, 20, 21" aria-describedby="magnetic-reading-help"></textarea></label>
@@ -37,10 +38,10 @@ export function refreshMagneticInputs(){
     field.setAttribute('aria-invalid',String(invalid));field.setAttribute('aria-describedby',(name==='magneticReadings'?'magnetic-reading-help ':'')+'magnetic-input-error');
   }
 }
-export function magneticChart(m){
+export function magneticChart(m: MagneticResult){
   if(m.points.length<2)return '<p class="hint">Enter at least two distinct measured clearances to draw a curve. One point can only answer that exact clearance.</p>';
-  const lo=m.points[0].height,hi=m.points.at(-1).height,top=Math.max(1,...m.points.map(p=>p.pull));
-  const x=h=>55+(h-lo)/(hi-lo)*280,y=f=>150-f/top*120,fmt=performanceNumber;
+  const lo=m.points[0].height,hi=m.points.at(-1)!.height,top=Math.max(1,...m.points.map(p=>p.pull));// at(-1)!: two or more points here
+  const x=(h: number)=>55+(h-lo)/(hi-lo)*280,y=(f: number)=>150-f/top*120,fmt=performanceNumber;
   return `<figure class="performance-curve magnetic-chart"><figcaption>Magnetic pull versus clearance · measured points joined by straight lines</figcaption><svg viewBox="0 0 360 210" role="img" aria-label="Measured magnetic pull against motor clearance. Exact values and interval slopes are in the table below.">
     <path class="curve-grid" d="M55 30H335M55 90H335M55 150H335"/><path class="curve-axis" d="M55 30V150H335"/>
     <polyline class="curve-line torque" points="${m.points.map(p=>`${x(p.height)},${y(p.pull)}`).join(' ')}"/>
@@ -48,10 +49,10 @@ export function magneticChart(m){
     <text x="49" y="34" text-anchor="end">${fmt(top,1)}</text><text x="49" y="153" text-anchor="end">0</text><text x="55" y="17">Pull · gf</text>
     <text x="55" y="173">${fmt(lo,3)}</text><text x="335" y="173" text-anchor="end">${fmt(hi,3)}</text><text x="195" y="198" text-anchor="middle">Motor underside to rail top · mm</text></svg></figure>`;
 }
-export function magneticResults(input,full=false){
+export function magneticResults(input: Record<string,string>,full=false){
   const t=TelemetryModel.calculate(input),m=MagneticModel.calculate(input,t.massG,t.rideHeightChange),fmt=telemetryValue;
   if(m.error)return `<section class="panel" data-category="motor"><h3>Magnetic downforce</h3><p class="note">${esc(m.error)}</p></section>`;// below, m is a full result: no undefined fields
-  if(!full&&!m.count&&!m.points.length&&m.limit===null)return '<section class="panel" data-category="motor"><h3>Magnetic downforce</h3><p class="hint">Add measured pull readings in Magnetic downforce to see force, repeatability and support load. Save a clearance curve to explore it in Analyze.</p></section>';
+  if(!full&&!m.count&&!(m as MagneticResult).points.length&&m.limit===null)return '<section class="panel" data-category="motor"><h3>Magnetic downforce</h3><p class="hint">Add measured pull readings in Magnetic downforce to see force, repeatability and support load. Save a clearance curve to explore it in Analyze.</p></section>';
   const measured=`<div class="performance-stats">${telemetryCard('Mean measured magnetic pull',m.mean,'gf')}${telemetryCard('Magnetic force',m.forceN,'N',4)}${telemetryCard('Pull relative to car weight',m.loadPercent,'%')}${telemetryCard('Total static support load',m.supportN,'N',4)}</div>`;
   const wornReason=m.wornContact||m.wornHeight!==null&&(m.wornHeight as number)<=0?'Motor reaches or passes the rail-top plane; do not interpret this as usable running clearance.':m.wornHeight!==null&&m.wornEstimate===null?'Worn clearance is outside the measured curve range. No extrapolation is made.':'';
   return `<section class="panel magnetic-result" data-category="motor"><h3>${sfIcon('short-can-motor')}Magnetic downforce</h3>${measured}
@@ -66,6 +67,6 @@ export function magneticResults(input,full=false){
     ${m.height!==null&&(m.height as number)<=0?'<p class="note">Current clearance is zero: the motor is at the rail-top plane.</p>':''}
     ${m.height!==null&&m.estimate===null?'<p class="hint">No curve value at current clearance. Add measurements spanning this height.</p>':''}
     ${wornReason?`<p class="note">${wornReason}</p>`:''}${m.increasing?'<p class="note">Some readings rise as clearance increases. Check position, units and test conditions; the measured points are retained unchanged.</p>':''}
-    ${full?magneticChart(m)+`<div class="table-wrap"><table><caption>Measured points and local sensitivity</caption><thead><tr><th>Clearance · mm</th><th>Pull · gf</th><th>Slope from previous point · gf/mm</th></tr></thead><tbody>${m.points.map((p,i)=>`<tr><td>${fmt(p.height,'',3)}</td><td>${fmt(p.pull)}</td><td>${fmt(i?m.segments[i-1].slope:null)}</td></tr>`).join('')}</tbody></table></div><p class="hint">Slope = change in pull ÷ increase in clearance. A negative slope means pull falls as the gap grows. Linear interpolation is an estimate between adjacent points, not a universal magnetic-force law.</p>`:''}
+    ${full?magneticChart(m as MagneticResult)+`<div class="table-wrap"><table><caption>Measured points and local sensitivity</caption><thead><tr><th>Clearance · mm</th><th>Pull · gf</th><th>Slope from previous point · gf/mm</th></tr></thead><tbody>${(m as MagneticResult).points.map((p,i)=>`<tr><td>${fmt(p.height,'',3)}</td><td>${fmt(p.pull)}</td><td>${fmt(i?(m as MagneticResult).segments[i-1].slope:null)}</td></tr>`).join('')}</tbody></table></div><p class="hint">Slope = change in pull ÷ increase in clearance. A negative slope means pull falls as the gap grows. Linear interpolation is an estimate between adjacent points, not a universal magnetic-force law.</p>`:''}
     <a href="#settings/calculations/magnetic">Calculations and measurement guide →</a></section>`;
 }

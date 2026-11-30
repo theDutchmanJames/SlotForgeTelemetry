@@ -30,17 +30,17 @@ import { WorkbenchUI } from './workbench-view.ts';
 import { WorkshopUI } from './workshop-view.ts';
 
 export const $ = ((selector => document.querySelector(selector)) as (selector: string) => HTMLElement);
-export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]); // the pattern only matches these five keys
+export const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]); // the pattern only matches these five keys
 export const STORAGE = 'slotforge.calculator.workspace.v1';
 export const APPEARANCE = 'slotforge.calculator.appearance.v1';
 /**
  * The workbench: the setup being edited (every value as text, metric), the setup it is compared with, and the look.
  * */
 export const state: { setup: Record<string,string>; reference: Record<string,string>|null; theme: string; customColors: Record<string,string>; } = { setup: { ...CalculatorModel.EXAMPLE }, reference: null, theme: 'dark', customColors: { ...Theme.DEFAULT } };
-export let toastTimer;
-export let preferredThemes={light:'light',dark:'dark'};
-export const themeTone=theme=>(theme==='custom'?Theme.isLight(state.customColors.panel):['light','ocean'].includes(theme))?'light':'dark';
-export function toast(message) {
+export let toastTimer: ReturnType<typeof setTimeout> | undefined;
+export let preferredThemes: Record<string,string>={light:'light',dark:'dark'}; // tone (light/dark) → the theme last chosen for it
+export const themeTone=(theme: string)=>(theme==='custom'?Theme.isLight(state.customColors.panel):['light','ocean'].includes(theme))?'light':'dark';
+export function toast(message: string) {
   $('#toast').textContent = message; $('#toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 4500);
 }
@@ -50,7 +50,7 @@ export function calculationInput() { return CalculatorModel.inputOf(state.setup)
 export let persistTimer: ReturnType<typeof setTimeout> | -1 | null = null, persistSuspended = false; // -1: pending while suspended
 export function schedulePersist() { clearTimeout(persistTimer as ReturnType<typeof setTimeout>); persistTimer = setTimeout(persist, 400); }
 export function flushPersist() { if (persistTimer !== null) persist(); }
-export function suspendPersist(suspended) { persistSuspended = suspended; if (!suspended) flushPersist(); }
+export function suspendPersist(suspended: boolean) { persistSuspended = suspended; if (!suspended) flushPersist(); }
 export function persist() {
   clearTimeout(persistTimer as ReturnType<typeof setTimeout>); persistTimer = null; // the cast: clearTimeout ignores null and -1, but its type does not accept null
   if (persistSuspended) { persistTimer = -1; return; } // Kept pending: written when resumed, dropped if a restore replaces it.
@@ -106,7 +106,7 @@ export function refresh() {
   InputHelp.refresh();
   updateLibraryStatus();
 }
-export function renderCurves(input, model) {
+export function renderCurves(input: Record<string,string>, model: ReturnType<typeof PerformanceModel.calculate>) {
   $('#curve-results').innerHTML = model.curveReady
     ? `<div class="performance-curves">${performanceCurve(input, 'torque')}${performanceCurve(input, 'power')}</div><label class="field performance-slider">Explore motor speed · <span id="build-curve-percent">${buildCurvePercent}% of no-load RPM</span><input id="build-curve-speed" type="range" min="0" max="100" step="1" value="${buildCurvePercent}"></label><output id="build-curve-readout" class="performance-readout" aria-live="polite">${buildPerformanceReadout(input)}</output><p class="hint">Ideal brushed DC model. Stall is at zero speed; no-load RPM is at zero external torque. Test voltages must match.</p>`
     : `<div class="panel"><h3>Complete your motor ratings</h3><p class="muted tiny">${model.reasons.map(esc).join(' ')}</p><button class="btn small" id="edit-motor">Show torque & power inputs</button></div>`;
@@ -153,7 +153,8 @@ export function setupAppearance() {
   for(const button of document.querySelectorAll('[data-tone-choice]'))button.onclick=()=>{const tone=(button.dataset.toneChoice as string);state.theme=preferredThemes[tone];if(state.theme==='custom' && (Theme.isLight(state.customColors.panel)?'light':'dark')!==tone)state.theme=tone;applyTheme();}; // page markup: data-tone-choice is light/dark
   applyTheme();
 }
-export function replaceWorkbench(next,label) {
+/** What replaces the workbench: a setup and its reference, as state holds them. */ type Workbench = { setup: Record<string,string>; reference: Record<string,string>|null };
+export function replaceWorkbench(next: Workbench,label: string) {
   const saved=library.find(item=>item.id===activeLibraryId);
   let unchanged=false;
   try{const current=JSON.stringify(CalculatorModel.cleanSetup(state.setup));unchanged=[saved?.setup,CalculatorModel.blank(),CalculatorModel.EXAMPLE].filter(Boolean).some(s=>JSON.stringify(CalculatorModel.cleanSetup(s))===current);}catch{/* Invalid edits still need discard confirmation. */}
@@ -163,7 +164,7 @@ export function replaceWorkbench(next,label) {
   $('#library-editor-description').textContent='This replaces your current workbench draft, including changes that have not been saved to the library. Cancel to save or export them first.';
   $('#library-editor-confirm').textContent='Replace draft';
 }
-export function applyWorkbench(next){Object.assign(state,next);bindLibrary(null);fillInputs();persist();$('[name=name]').focus();}
+export function applyWorkbench(next: Workbench){Object.assign(state,next);bindLibrary(null);fillInputs();persist();$('[name=name]').focus();}
 
 // Start-up: listeners, buttons and every page part, in the order the app has always used. renderer/main.ts calls this
 // once every module has loaded.

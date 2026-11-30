@@ -25,7 +25,7 @@ export const ResultFolders=(()=>{
   const links={pinion:'performance',ratedRpm:'performance',tyreMode:'tyres',totalWeight:'weight',chassisGuideSpan:'weight',targetRollout:'gears',trackLength:'laps',magneticReadings:'magnetic',workshop:'workshop'};
   const groups=new Map();let followFn: ((key: string)=>boolean)|null=null,followToggle: ((key: string)=>void)|null=null,active=('drivetrain' as string|null),pinned=new Set(),initialized=false,scrollToken=0;
   function init(){
-    try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved){if(saved.active===null||definitions.some(([k])=>k===saved.active))active=saved.active;if(Array.isArray(saved.pinned))pinned=new Set(saved.pinned.filter(k=>definitions.some(([id])=>id===k)));}}catch{/* Defaults also work with unavailable storage. */}
+    try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved){if(saved.active===null||definitions.some(([k])=>k===saved.active))active=saved.active;if(Array.isArray(saved.pinned))pinned=new Set(saved.pinned.filter((k: unknown)=>definitions.some(([id])=>id===k)));}}catch{/* Defaults also work with unavailable storage. */}
     const stats=q('#stats');stats.removeAttribute('aria-live');
     const head=q('.preview-title');head.innerHTML='<div><h2>Live results</h2><p class="hint">Open an input folder to see its results. Pin a group to keep it open while you work elsewhere.</p></div><button class="text-button" id="results-collapse">Close unpinned</button>';
     for(const [key,title,category,icon] of definitions){
@@ -52,15 +52,15 @@ export const ResultFolders=(()=>{
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify({active,pinned:[...pinned]}));}catch{/* No effect on car data or calculations. */}}
   function sync(){for(const [key,g] of groups){g.details.open=followFn?followFn(key):active===key||pinned.has(key);g.pin.setAttribute('aria-pressed',String(pinned.has(key)));g.pin.textContent=pinned.has(key)?'Unpin':'Pin';g.pin.setAttribute('aria-label',(pinned.has(key)?'Unpin ':'Pin ')+g.title+(pinned.has(key)?'':' open'));}}
-  function open(key,{scroll=false}={}){
+  function open(key: string,{scroll=false}: {scroll?: boolean}={}){
     if(!initialized||!groups.has(key))return;if(followFn&&!followFn(key))followToggle!(key)/* follow() sets both together */;active=key;sync();save();if(key==='workshop'||key==='gears')refresh(calculationInput());const token=++scrollToken;
     if(scroll)requestAnimationFrame(()=>{const g=groups.get(key);if(token!==scrollToken||q('[data-page=telemetry]').hidden||!g.details.open)return;const rect=g.section.getBoundingClientRect();if(rect.top<0||rect.top>innerHeight-80)g.section.scrollIntoView({block:'nearest',behavior:'instant'});});
   }
-  function forInput(element,options?){const folder=element?.closest('.workbench-folder');if(folder){WorkbenchLevels.ensure(folder.dataset.folder);if(followFn)return; /* Paired Rows: the folder itself opens, and its results follow. */open(links[folder.dataset.folder],options);}}
-  function refresh(input){
+  function forInput(element: HTMLElement|null,options?: {scroll?: boolean}){const folder=element?.closest('.workbench-folder');if(folder){WorkbenchLevels.ensure(folder.dataset.folder);if(followFn)return; /* Paired Rows: the folder itself opens, and its results follow. */open(links[folder.dataset.folder as keyof typeof links],options);}} // an unknown folder reads undefined, which open() ignores
+  function refresh(input: Record<string,string>){
     if(!initialized)return;
     const m=TelemetryModel.calculate(input),c=ChassisModel.calculate(input),mag=MagneticModel.calculate(input,m.massG,m.rideHeightChange);
-    const number=(v,unit='',digits=2)=>Number.isFinite(v)?unitText(v,unit,digits):'Not available';
+    const number=(v: number|null|undefined,unit='',digits=2)=>Number.isFinite(v)?unitText(v as number,unit,digits):'Not available'; // isFinite ruled out null
     q('#live-performance').innerHTML=liveStats(input);
     const chart=TelemetryModel.gearChart(input);
     // Only redraw while visible: the grid can hold up to 1,800 cells.
@@ -85,6 +85,6 @@ export const ResultFolders=(()=>{
     groups.get('workshop').section.dataset.category=WorkshopModel.tools[tool].category;
   }
   // Paired Rows: a result group opens and closes with the input folder of its row.
-  function follow(isOpen,toggle){followFn=isOpen;followToggle=toggle;sync();}
+  function follow(isOpen: ((key: string)=>boolean)|null,toggle: ((key: string)=>void)|null){followFn=isOpen;followToggle=toggle;sync();}
   return {init,refresh,open,forInput,follow,syncFollow:()=>sync()};
 })();
