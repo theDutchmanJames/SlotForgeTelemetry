@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.1 — 1 December 2026 · TypeScript, fixes and a safer start from source
 
 ### TypeScript 7, full strict mode, and the tests in TypeScript too
 
@@ -11,8 +11,6 @@ Nothing changes in how Telemetry looks or works.
 - **The tests and scripts are TypeScript** (`.cts`), checked by a third project, `tsconfig.tools.json`, with the same strict rules. Node and Electron run them directly. With the types removed, every test and script does what it did before.
 - **The update check and update window are TypeScript too:** Telemetry now uses Circuit's TypeScript copies, which do the same, with one extra check: without a known repository, *Download* and *Show the release* say so instead of building a broken address (Telemetry always has one).
 - **Still JavaScript:** only the record of Paddock's old export code in `integration/`, which is not run here.
-
-## 0.15.1 — 30 November 2026 · TypeScript, fixes and a safer start from source
 
 ### Fixes: things done while Telemetry is still busy
 
