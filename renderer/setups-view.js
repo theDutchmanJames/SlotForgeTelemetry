@@ -2,7 +2,7 @@
 // click a setup to read it (its results, by topic), tick up to two more, or the workbench as it is now, to see what the
 // change does: what you changed, a plain verdict, only the results that moved, and one line each for the rest.
 const SetupsUI=(()=>{
- const S=ChangeSheetModel,$=id=>document.getElementById(id),MAX=2,WB='workbench';
+ const S=ChangeSheetModel,$=/** @type {(id: string) => HTMLElement} */ (id=>document.getElementById(id)),MAX=2,WB='workbench';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const dateFormat=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short'}),day=s=>{const d=new Date(s);return Number.isFinite(d.getTime())?dateFormat.format(d):'';};
  let others=[],comparing=false;
@@ -16,7 +16,7 @@ const SetupsUI=(()=>{
   rail.insertAdjacentHTML('afterbegin','<div id="setup-shelf" class="setup-shelf" aria-label="Your setups"></div>');
   // The topics of one setup move out of the old mode list, under the shelf.
   const topics=rail.querySelector('.analyze-topics');if(topics){const box=document.createElement('div');box.className='shelf-topics';box.innerHTML='<span class="nav-group-label">Topics</span>';$('setup-shelf').after(box);box.append(topics);}
-  document.querySelector('.analysis-toolbar').insertAdjacentHTML('afterbegin','<h2 id="setup-title" class="setup-title"></h2>');
+  /** @type {HTMLElement} */ (document.querySelector('.analysis-toolbar')).insertAdjacentHTML('afterbegin','<h2 id="setup-title" class="setup-title"></h2>'); // page markup
   $('analysis-compare').innerHTML='<div id="change-sheet" class="change-sheet"></div>';
   $('setup-shelf').addEventListener('click',e=>{
    const t=/** @type {HTMLElement} */ (e.target),tick=t.closest('[data-shelf-tick]'),pick=t.closest('[data-shelf-pick]');
@@ -80,7 +80,7 @@ const SetupsUI=(()=>{
   const head=`<div class="cs-grid cs-head" data-cols="${cols}"><span class="lw-label">Base, then each change</span>${[base,...list].map((e,i)=>`<div class="cs-who" data-slot="${i?LETTERS[i-1].toLowerCase():'a'}"><b>${esc(name(e))}</b><small>${i?`${LETTERS[i-1]} · ${s.pairs[i-1].changes.length} change${s.pairs[i-1].changes.length===1?'':'s'}`:'base'}${short(e.setup)?' · '+esc(short(e.setup)):''}</small></div>`).join('')}</div>`;
   const verdicts=`<div class="cs-grid cs-verdict" data-cols="${cols}"><span class="lw-label">In short</span><span class="cs-basecell">${esc(name(base))} is the base.</span>${s.pairs.map((p,i)=>sentence(S.verdict(p),name(list[i]),LETTERS[i])).join('')}</div>`;
   // What you changed: inputs the workbench knows, named as it names them.
-  const shown=s.changed.map(k=>({k,f:fieldName(k)})).filter(x=>x.f),hidden=s.changed.length-shown.length;
+  const shown=/** @type {{k:string,f:{label:string,group:string}}[]} */ (s.changed.map(k=>({k,f:fieldName(k)})).filter(x=>x.f)),hidden=s.changed.length-shown.length; // the filter keeps only named fields
   const changed=shown.length?shown.map(({k,f})=>`<div class="cs-grid cs-row" data-cols="${cols}"><span class="cs-lab">${esc(f.label)}<small>${esc(f.group)}</small></span><span class="cs-num">${inputValue(k,base.setup[k])}</span>${list.map(e=>same(base.setup[k],e.setup[k])?'<span class="cs-same">same</span>':`<span><span class="cs-chg">${inputValue(k,base.setup[k])} → ${inputValue(k,e.setup[k])}</span></span>`).join('')}</div>`).join(''):'<p class="hint">No inputs differ.</p>';
   const moved=s.moved.map(r=>`<div class="cs-grid cs-row" data-cols="${cols}" data-sheet-metric="${r.key}"><span class="cs-lab">${esc(r.label)}<small>${r.better?'higher is better':NEUTRAL[r.key]||'neutral: depends on the track'}</small></span><span class="cs-num">${value(r.base,r)}</span>${r.cells.map(c=>cellHtml(c,r)).join('')}</div>`).join('')||'<p class="hint">No calculated result moves.</p>';
   const basis=s.missing.filter(m=>m.reason==='basis'),needs=s.missing.filter(m=>m.reason==='missing');
@@ -91,7 +91,7 @@ const SetupsUI=(()=>{
    ${fold(false,`${needs.length} result${needs.length===1?'':'s'} need a value in each setup`,needs,'<p class="hint">Add the measurement on the workbench and save, then compare again.</p>')}
    ${fold(true,`${basis.length} result${basis.length===1?'':'s'} measured on a different basis`,basis,'<p class="hint">For example a motor rated at another test voltage, or magnetic pull measured under other conditions. These are not compared, so a difference here is never shown as better or worse.</p>')}</section>`;
   for(const e of $('change-sheet').querySelectorAll('[data-w]'))e.style.width=e.dataset.w+'%';
-  for(const e of $('change-sheet').querySelectorAll('[data-cols]'))e.style.setProperty('--cols',e.dataset.cols);
+  for(const e of $('change-sheet').querySelectorAll('[data-cols]'))e.style.setProperty('--cols',/** @type {string} */ (e.dataset.cols)); // selected by [data-cols]
  }
  const same=(x,y)=>String(x??'').trim()===String(y??'').trim();
  function render(){markup();if(!$('setup-shelf'))return;shelf();const base=entry(analysisId);$('setup-title').textContent=base?base.setup.name:'';if(comparing)sheet();}

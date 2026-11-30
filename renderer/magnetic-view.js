@@ -17,13 +17,13 @@ function initializeMagnetic(){
     ${number('magneticWornClearance','Measured worn motor-to-rail clearance · mm')}
     <p class="hint">The approximation adds half the rear tyre diameter change to current motor clearance. It assumes unchanged mounting and the motor follows the rear axle vertically; chassis pitch, pod movement and compression are excluded. Enter current and worn tyre diameters in Tyres & clearance.</p>
     <p id="magnetic-input-error" class="note" role="status" hidden></p><a class="help-link" href="#settings/calculations/magnetic">How magnetic calculations work →</a>`;
-  document.querySelector('[name=totalWeight]').closest('.panel').after(section);
-  document.querySelector('.tabs[aria-label="Analysis topics"]').insertAdjacentHTML('beforeend','<button data-analysis-topic="magnetic">Magnetic downforce</button>');
-  document.querySelector('[data-analysis-panel=laps]').insertAdjacentHTML('afterend','<section data-analysis-panel="magnetic" hidden><div id="magnetic-results"></div></section>');
+  /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (document.querySelector('[name=totalWeight]')).closest('.panel')).after(section);// page markup
+  /** @type {HTMLElement} */ (document.querySelector('.tabs[aria-label="Analysis topics"]')).insertAdjacentHTML('beforeend','<button data-analysis-topic="magnetic">Magnetic downforce</button>');// page markup
+  /** @type {HTMLElement} */ (document.querySelector('[data-analysis-panel=laps]')).insertAdjacentHTML('afterend','<section data-analysis-panel="magnetic" hidden><div id="magnetic-results"></div></section>');// page markup
 }
 function refreshMagneticInputs(){
   let error='';try{MagneticModel.clean(state.setup);}catch(e){error=e.message;}
-  const notice=document.querySelector('#magnetic-input-error');notice.textContent=error;notice.hidden=!error;
+  const notice=/** @type {HTMLElement} */ (document.querySelector('#magnetic-input-error'));notice.textContent=error;notice.hidden=!error;// page markup
   /** @type {[name: string, parse: (text: string) => unknown][]} */
   const lists=[['magneticReadings',MagneticModel.readings],['magneticCurve',MagneticModel.curve]];
   for(const [name,parse] of lists){
@@ -45,20 +45,20 @@ function magneticChart(m){
 }
 function magneticResults(input,full=false){
   const t=TelemetryModel.calculate(input),m=MagneticModel.calculate(input,t.massG,t.rideHeightChange),fmt=telemetryValue;
-  if(m.error)return `<section class="panel" data-category="motor"><h3>Magnetic downforce</h3><p class="note">${esc(m.error)}</p></section>`;
+  if(m.error)return `<section class="panel" data-category="motor"><h3>Magnetic downforce</h3><p class="note">${esc(m.error)}</p></section>`;// below, m is a full result: no undefined fields
   if(!full&&!m.count&&!m.points.length&&m.limit===null)return '<section class="panel" data-category="motor"><h3>Magnetic downforce</h3><p class="hint">Add measured pull readings in Magnetic downforce to see force, repeatability and support load. Save a clearance curve to explore it in Analyze.</p></section>';
   const measured=`<div class="performance-stats">${telemetryCard('Mean measured magnetic pull',m.mean,'gf')}${telemetryCard('Magnetic force',m.forceN,'N',4)}${telemetryCard('Pull relative to car weight',m.loadPercent,'%')}${telemetryCard('Total static support load',m.supportN,'N',4)}</div>`;
-  const wornReason=m.wornContact||m.wornHeight!==null&&m.wornHeight<=0?'Motor reaches or passes the rail-top plane; do not interpret this as usable running clearance.':m.wornHeight!==null&&m.wornEstimate===null?'Worn clearance is outside the measured curve range. No extrapolation is made.':'';
+  const wornReason=m.wornContact||m.wornHeight!==null&&/** @type {number} */ (m.wornHeight)<=0?'Motor reaches or passes the rail-top plane; do not interpret this as usable running clearance.':m.wornHeight!==null&&m.wornEstimate===null?'Worn clearance is outside the measured curve range. No extrapolation is made.':'';
   return `<section class="panel magnetic-result" data-category="motor"><h3>${sfIcon('short-can-motor')}Magnetic downforce</h3>${measured}
     <p class="hint">${m.count} reading${m.count===1?'':'s'} · min ${fmt(m.min,'gf')} · max ${fmt(m.max,'gf')} · range ${fmt(m.range,'gf')}. This is observed repeatability, not instrument accuracy.</p>
     <p class="hint">Support load: ${fmt(m.supportGf,'gf')} equivalent. Actual mass stays ${fmt(m.massG,'g')}; hypothetical added ballast is excluded. This is total support (tyres and guide), not rear-tyre load or a grip / lap-time prediction.</p>
-    ${m.limit!==null?`<p class="note" data-magnetic="limit">Limit ${fmt(m.limit,'gf')}: margin to mean ${fmt(m.margin,'gf')}; margin to highest reading ${fmt(m.minMargin,'gf')}. ${m.minMargin!==null&&m.minMargin<0?'At least one reading exceeds the entered limit.':'Positive margin means below the entered limit.'} Use your club’s tester and procedure; this is not a compliance certificate.</p>`:''}
+    ${m.limit!==null?`<p class="note" data-magnetic="limit">Limit ${fmt(m.limit,'gf')}: margin to mean ${fmt(m.margin,'gf')}; margin to highest reading ${fmt(m.minMargin,'gf')}. ${m.minMargin!==null&&/** @type {number} */ (m.minMargin)<0?'At least one reading exceeds the entered limit.':'Positive margin means below the entered limit.'} Use your club’s tester and procedure; this is not a compliance certificate.</p>`:''}
     ${full?`<p class="hint">Tester: ${esc(input.magneticTester||'Not recorded')} · rails: ${esc(input.magneticRails||'Not recorded')} · mounting: ${esc(input.magneticOrientation||'Not recorded')} · extra magnets: ${esc(input.magneticExtra||'unknown')} · motor: ${esc(input.magneticCondition||'unknown')}</p>`:''}
     <h3>Clearance-based estimates</h3><div class="table-wrap"><table><thead><tr><th>Scenario</th><th>Motor clearance</th><th>Pull from curve</th></tr></thead><tbody>
     <tr><th>Current</th><td>${fmt(m.height,'mm',3)}</td><td data-magnetic="current-estimate">${fmt(m.estimate,'gf')}</td></tr>
     <tr><th>Worn tyres · ${m.approximate?'rear-axle approximation':'entered clearance'}</th><td>${fmt(m.wornHeight,'mm',3)}</td><td data-magnetic="worn-estimate">${fmt(m.wornEstimate,'gf')}</td></tr>
     </tbody></table></div><p class="hint">Curve-estimated change: ${fmt(m.estimateChange,'gf')}. These estimates do not replace the mean measured pull above. ${m.approximate?'Assumes the motor follows the rear axle; chassis pitch and pod movement are excluded.':''}</p>
-    ${m.height!==null&&m.height<=0?'<p class="note">Current clearance is zero: the motor is at the rail-top plane.</p>':''}
+    ${m.height!==null&&/** @type {number} */ (m.height)<=0?'<p class="note">Current clearance is zero: the motor is at the rail-top plane.</p>':''}
     ${m.height!==null&&m.estimate===null?'<p class="hint">No curve value at current clearance. Add measurements spanning this height.</p>':''}
     ${wornReason?`<p class="note">${wornReason}</p>`:''}${m.increasing?'<p class="note">Some readings rise as clearance increases. Check position, units and test conditions; the measured points are retained unchanged.</p>':''}
     ${full?magneticChart(m)+`<div class="table-wrap"><table><caption>Measured points and local sensitivity</caption><thead><tr><th>Clearance · mm</th><th>Pull · gf</th><th>Slope from previous point · gf/mm</th></tr></thead><tbody>${m.points.map((p,i)=>`<tr><td>${fmt(p.height,'',3)}</td><td>${fmt(p.pull)}</td><td>${fmt(i?m.segments[i-1].slope:null)}</td></tr>`).join('')}</tbody></table></div><p class="hint">Slope = change in pull ÷ increase in clearance. A negative slope means pull falls as the gap grows. Linear interpolation is an estimate between adjacent points, not a universal magnetic-force law.</p>`:''}

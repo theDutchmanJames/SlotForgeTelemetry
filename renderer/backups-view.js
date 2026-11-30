@@ -1,6 +1,6 @@
 // Settings → Backups: automatic backups of all Telemetry data, an optional extra folder, and restore.
 const BackupsUI=(()=>{
-  const q=s=>document.querySelector(s),KIND={auto:'Automatic','manual':'Made by you','before-restore':'Before a restore'};
+  const q=/** @type {(selector: string) => HTMLElement} */ (s=>document.querySelector(s)),KIND={auto:'Automatic','manual':'Made by you','before-restore':'Before a restore'};
   let status=null,busy=false;
   const size=n=>n<1024*1024?Math.max(1,Math.round(n/1024))+' KB':(n/1024/1024).toFixed(1)+' MB';
   const when=iso=>iso?new Date(iso).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'never';
@@ -16,7 +16,7 @@ const BackupsUI=(()=>{
   }
   function render(){
     const box=q('#settings-backups');if(!box)return;
-    for(const b of box.querySelectorAll('button'))b.disabled=busy||!window.backups;
+    for(const b of /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll('button')))b.disabled=busy||!window.backups;
     if(!window.backups){q('#backup-summary').textContent='Backups are available in the desktop app.';return;}
     if(!status)return;
     q('#backup-summary').innerHTML=`Last automatic backup: <strong>${esc(when(status.lastAt))}</strong>. Made when your data changed: at start-up, every 12 hours and when you quit. The newest ${status.keep} are kept.`;SettingsUI.status('backups',status.lastAt?'Last '+when(status.lastAt):'No backup yet');
@@ -24,12 +24,12 @@ const BackupsUI=(()=>{
     q('#backup-extra').innerHTML=status.extraFolder?`Copied to <span class="ss-path">${esc(status.extraFolder)}</span>`:'No extra folder chosen.';
     q('#backup-clear').hidden=!status.extraFolder;
     q('#backup-list').innerHTML=status.backups.length?`<div class="table-wrap ss-table"><table><thead><tr><th>Made</th><th>Kind</th><th>Size</th><th></th></tr></thead><tbody>${status.backups.map(b=>`<tr><th>${esc(when(b.createdAt))}</th><td>${KIND[b.kind]||esc(b.kind)}</td><td>${size(b.size)}</td><td><button type="button" class="btn small" data-backup-restore="${esc(b.name)}">Restore</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No backups yet. The first automatic backup is made shortly after Telemetry starts.</p>';
-    for(const b of box.querySelectorAll('[data-backup-restore]')){b.disabled=busy;b.onclick=()=>act('restoreSaved',b.dataset.backupRestore,()=> 'Restored. Telemetry is restarting…');}
+    for(const b of /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll('[data-backup-restore]'))){b.disabled=busy;b.onclick=()=>act('restoreSaved',b.dataset.backupRestore,()=> 'Restored. Telemetry is restarting…');}
   }
   async function refresh(){if(!window.backups){render();return;}try{status=await call('status');}catch(e){message(e.message,true);}render();}
   function init(){
     q('.settings-nav').insertAdjacentHTML('beforeend','<a href="#settings/backups">Backups</a>');
-    q('#settings-appearance').parentElement.insertAdjacentHTML('beforeend',`<section class="panel" id="settings-backups" hidden>${SettingsUI.head('backups','Backups','One backup holds all your Telemetry data: saved setups and the workbench draft, manual and Track day laps, the garage, and races imported from Paddock.')}
+    /** @type {HTMLElement} */ (q('#settings-appearance').parentElement)/* page markup */.insertAdjacentHTML('beforeend',`<section class="panel" id="settings-backups" hidden>${SettingsUI.head('backups','Backups','One backup holds all your Telemetry data: saved setups and the workbench draft, manual and Track day laps, the garage, and races imported from Paddock.')}
      <p id="backup-error" class="note" role="alert" hidden></p><p id="backup-message" class="note" role="status" hidden></p>
      ${SettingsUI.group('Automatic backups')}<div class="ss-sheet">
       ${SettingsUI.row('Backups on this computer','<span id="backup-summary"></span>','<button type="button" class="btn primary" id="backup-now">Back up now</button>')}

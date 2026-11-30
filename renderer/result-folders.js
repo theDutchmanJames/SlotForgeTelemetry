@@ -1,6 +1,6 @@
 // Presentation state is separate from saved car data. Result bodies stay mounted.
 const ResultFolders=(()=>{
-  const KEY='slotforge.telemetry.result-folders.v1',q=s=>document.querySelector(s);
+  const KEY='slotforge.telemetry.result-folders.v1',q=/** @type {(selector: string) => HTMLElement} */ (s=>document.querySelector(s));
   const definitions=[
     ['drivetrain','Drivetrain overview','gearing','spur-gear'],
     ['performance','Performance','motor','short-can-motor'],
@@ -12,7 +12,7 @@ const ResultFolders=(()=>{
     ['workshop','Testing & planning','tyres','motor-tester']
   ];
   const links={pinion:'performance',ratedRpm:'performance',tyreMode:'tyres',totalWeight:'weight',chassisGuideSpan:'weight',targetRollout:'gears',trackLength:'laps',magneticReadings:'magnetic',workshop:'workshop'};
-  const groups=new Map();let followFn=null,followToggle=null,active='drivetrain',pinned=new Set(),initialized=false,scrollToken=0;
+  const groups=new Map();let followFn=null,followToggle=null,active=/** @type {string|null} */ ('drivetrain'),pinned=new Set(),initialized=false,scrollToken=0;
   function init(){
     try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved){if(saved.active===null||definitions.some(([k])=>k===saved.active))active=saved.active;if(Array.isArray(saved.pinned))pinned=new Set(saved.pinned.filter(k=>definitions.some(([id])=>id===k)));}}catch{/* Defaults also work with unavailable storage. */}
     const stats=q('#stats');stats.removeAttribute('aria-live');
@@ -20,7 +20,7 @@ const ResultFolders=(()=>{
     for(const [key,title,category,icon] of definitions){
       const section=document.createElement('section');section.className='result-group';section.dataset.resultGroup=key;section.dataset.category=category;
       section.innerHTML=`<details class="result-folder"><summary><span class="result-title">${sfIcon(icon)}${title}</span><span class="result-summary"></span></summary><div class="result-body" id="result-body-${key}"></div></details><button type="button" class="btn small result-pin" aria-pressed="false" aria-label="Pin ${title} open">Pin</button>`;
-      stats.append(section);const details=/** @type {HTMLDetailsElement} */ (section.querySelector('details')),summary=details.querySelector('summary'),pin=section.querySelector('.result-pin');
+      stats.append(section);const details=/** @type {HTMLDetailsElement} */ (section.querySelector('details')),summary=/** @type {HTMLElement} */ (details.querySelector('summary')),pin=/** @type {HTMLElement} */ (section.querySelector('.result-pin')); // built just above
       groups.set(key,{section,details,summary:summary.querySelector('.result-summary'),body:section.querySelector('.result-body'),pin,title});
       summary.onclick=e=>{e.preventDefault();if(followToggle){followToggle(key);return;}if(details.open){if(active===key)active=null;pinned.delete(key);sync();save();}else open(key);};
       pin.onclick=()=>{if(pinned.has(key))pinned.delete(key);else pinned.add(key);sync();save();if(key==='gears'&&pinned.has(key))refresh(calculationInput());};
@@ -35,7 +35,7 @@ const ResultFolders=(()=>{
     groups.get('tyres').body.innerHTML='<div id="live-tyres" aria-live="polite"></div>';
     groups.get('magnetic').body.innerHTML='<div id="live-magnetic" aria-live="polite"></div>';
     groups.get('laps').body.innerHTML='<div id="live-laps" aria-live="polite"></div>';
-    const workshop=q('#workshop-live'),old=workshop.parentElement;groups.get('workshop').body.append(workshop);old.remove();
+    const workshop=q('#workshop-live'),old=/** @type {HTMLElement} */ (workshop.parentElement);groups.get('workshop').body.append(workshop);old.remove(); // page markup
     q('#results-collapse').onclick=()=>{active=null;sync();save();};
     initialized=true;sync();
   }
@@ -59,7 +59,7 @@ const ResultFolders=(()=>{
     q('#live-magnetic').innerHTML=magneticResults(input);
     q('#live-laps').innerHTML=`<div class="performance-stats">${telemetryCard('Measured average speed',m.lapSpeed,'km/h')}${telemetryCard('Scale-equivalent average speed',m.scaleSpeed,'km/h')}</div><p class="hint">Enter the distance of the lane actually driven and a measured lap time. This is a lap average, not the motor’s no-load speed. Scale-equivalent speed multiplies that average by the scale denominator; it is not a prediction for a full-size car.</p>`;
     const fit=m.gearFit,clearance=fit.state==='interference'?`Gear protrudes ${number(fit.interference,'mm')} below tyre contact plane`:fit.state==='touching'?'Gear clearance: 0 mm · touching':fit.gap!==null?`Gear clearance: ${number(fit.gap,'mm')}`:'Enter tyre and gear diameters for clearance';
-    const tool=q('#workshop-tool').value,w=WorkshopModel.calculate(input,tool),metric=w.metrics?.find(v=>Number.isFinite(v.value));
+    const tool=/** @type {HTMLSelectElement} */ (q('#workshop-tool')).value,w=WorkshopModel.calculate(input,tool),metric=w.metrics?.find(v=>Number.isFinite(v.value));
     const summaries={
       drivetrain:`Ratio ${number(m.motor.ratio,':1',3)} · fitted tyre ${number(m.motor.rearDiameter,'mm')}`,
       performance:`No-load speed: ${number(m.motor.speedKmh,'km/h')} · rollout: ${number(m.motor.rollout,'mm/rev')}`,

@@ -2,7 +2,7 @@
 // a status line each, and the setup list's tools as one Control Strip. The links, buttons and fields are moved, not
 // recreated, so routing, handlers and ids stay as they were.
 const LibraryUI=(()=>{
-  const q=s=>document.querySelector(s);
+  const q=/** @type {(selector: string) => HTMLElement} */ (s=>document.querySelector(s));
   const ITEMS={'#library':['setup','Your setups'],'#library/garage':['car','Cars and tracks']};
   const statuses={};
   function status(key,text){statuses[key]=text;const s=document.querySelector(`.library-rail [data-rail-status="${key}"]`);if(s&&s.textContent!==text)s.textContent=text;}
@@ -15,7 +15,7 @@ const LibraryUI=(()=>{
     // The side list.
     nav.classList.remove('segmented');nav.classList.add('library-rail');nav.setAttribute('aria-label','Library');
     const group=document.createElement('div');group.className='rail-group';group.innerHTML='<span class="rail-label">Library</span>';
-    for(const a of [...nav.querySelectorAll('a')]){const [icon,line]=ITEMS[a.hash]||['library',''],key=keyOf(a.hash),name=a.textContent.trim();
+    for(const a of [.../** @type {NodeListOf<HTMLAnchorElement>} */ (nav.querySelectorAll('a'))]){const [icon,line]=ITEMS[a.hash]||['library',''],key=keyOf(a.hash),name=a.textContent.trim();
       a.className='rail-item';a.innerHTML=`${sfIcon(icon)}<span class="rail-text"><span>${esc(name)}</span><small data-rail-status="${key}">${esc(statuses[key]||line)}</small></span>`;group.append(a);}
     nav.append(group);
     // The page: everything after the head, beside the list.

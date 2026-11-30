@@ -17,7 +17,7 @@ function applyUnitLabels(){
  for(const el of document.querySelectorAll('[data-unit]'))el.textContent=Units.label(el.dataset.unit);
  for(const [name,token] of Object.entries(UnitSystem.INPUTS))for(const input of document.querySelectorAll(`input[name="${name}"]`)){
   // Remember the metric limits once, then express them in the chosen unit (slightly widened against rounding).
-  for(const k of ['min','max'])if(input.hasAttribute(k)&&!input.dataset['metric'+k])input.dataset['metric'+k]=input.getAttribute(k);
+  for(const k of ['min','max'])if(input.hasAttribute(k)&&!input.dataset['metric'+k])input.dataset['metric'+k]=/** @type {string} */ (input.getAttribute(k)); // hasAttribute checked
   for(const k of ['min','max'])if(input.dataset['metric'+k]){const v=Units.value(Number(input.dataset['metric'+k]),token);input.setAttribute(k,String(Number((v*(k==='min'?1-1e-9:1+1e-9)).toPrecision(12))));}
  }
  const note=document.querySelector('#units-note');if(note)note.hidden=Units.metric();
@@ -37,14 +37,14 @@ function renderUnitSettings(){
  box.innerHTML=SettingsUI.group('Unit system')+`<div class="ss-sheet">${SettingsUI.row('Units','Metric, imperial, or your own mix below.',seg('Unit system',[['metric','Metric'],['imperial','Imperial'],['custom','Custom']].map(([k,l])=>`<button type="button" data-unit-preset="${k}" aria-pressed="${preset===k}">${l}</button>`).join('')))}</div>`
   +SettingsUI.group('Each value')+`<div class="ss-sheet">${rows}</div>`;
  for(const b of box.querySelectorAll('[data-unit-preset]'))b.onclick=()=>{if(b.dataset.unitPreset!=='custom')setUnits(UnitSystem.PRESETS[b.dataset.unitPreset]);};
- for(const s of /** @type {NodeListOf<HTMLSelectElement>} */ (box.querySelectorAll('[data-unit-quantity]')))s.onchange=()=>setUnits({...Units.prefs,[s.dataset.unitQuantity]:s.value});
- for(const b of box.querySelectorAll('[data-unit-choice]'))b.onclick=()=>{const s=/** @type {HTMLSelectElement} */ (box.querySelector(`[data-unit-quantity="${b.dataset.unitChoice}"]`));if(s.value===b.dataset.value)return;s.value=b.dataset.value;s.dispatchEvent(new Event('change'));};
+ for(const s of /** @type {NodeListOf<HTMLSelectElement>} */ (box.querySelectorAll('[data-unit-quantity]')))s.onchange=()=>setUnits({...Units.prefs,[/** @type {string} */ (s.dataset.unitQuantity)]:s.value}); // the selector guarantees data-unit-quantity
+ for(const b of box.querySelectorAll('[data-unit-choice]'))b.onclick=()=>{const s=/** @type {HTMLSelectElement} */ (box.querySelector(`[data-unit-quantity="${b.dataset.unitChoice}"]`));if(s.value===b.dataset.value)return;s.value=/** @type {string} */ (b.dataset.value);s.dispatchEvent(new Event('change'));}; // every unit-choice button is built above with data-value and its select
  SettingsUI.status('units',preset==='metric'?'Metric':preset==='imperial'?'Imperial':'Custom mix');
 }
 function initializeUnits(){
- const appearance=document.querySelector('#settings-appearance');
- document.querySelector('.settings-nav').insertAdjacentHTML('beforeend','<a href="#settings/units">Units</a>');
+ const appearance=/** @type {HTMLElement} */ (document.querySelector('#settings-appearance')); // page markup
+ /** @type {HTMLElement} */ (document.querySelector('.settings-nav')).insertAdjacentHTML('beforeend','<a href="#settings/units">Units</a>'); // page markup
  appearance.insertAdjacentHTML('afterend',`<section class="panel" id="settings-units" hidden>${SettingsUI.head('units','Units','How speeds, weights, torque and lengths are shown and entered.')}<div id="unit-settings"></div><p class="ss-note">Saved setups, files and backups always store metric values, so they stay compatible with every SlotForge app. Specialist tools (chassis geometry, magnetic downforce, Testing &amp; planning, Driver Feedback) and Calculations explained stay metric for now.</p></section>`);
- document.querySelector('.input-column').insertAdjacentHTML('afterbegin','<p class="hint units-note" id="units-note" hidden>Specialist tools below the main inputs use metric units.</p>');
+ /** @type {HTMLElement} */ (document.querySelector('.input-column')).insertAdjacentHTML('afterbegin','<p class="hint units-note" id="units-note" hidden>Specialist tools below the main inputs use metric units.</p>'); // page markup
  renderUnitSettings();applyUnitLabels();
 }

@@ -102,7 +102,7 @@ Telemetry is still plain JavaScript, but TypeScript checks all of it without com
 
 `renderer/update-ui.js` and `src/update-check.cjs` are left out: they are the same files as in Circuit (and Timing), kept identical, so `types/pages.d.ts` and `src/update-check.d.cts` describe what Telemetry uses instead.
 
-**Null checks** (`strictNullChecks`) are on for the main process and the models: a value that may be `null` or `undefined` has to be checked before it is used. Where the code's own logic already guarantees a value, a JSDoc cast says so with a short comment. The page scripts follow next (`tsconfig.pages.json` still has them off).
+**Null checks** (`strictNullChecks`) are on everywhere: a value that may be `null` or `undefined` has to be checked before it is used. Where the code's own logic already guarantees a value, a JSDoc cast says so with a short comment. In the page scripts, each lookup helper (`q`, `$`, `byId`) is typed as always finding its element, because it is only used for the page's own markup; a direct `document.querySelector` that relies on the markup says `// page markup`.
 
 ## GitHub package builds
 

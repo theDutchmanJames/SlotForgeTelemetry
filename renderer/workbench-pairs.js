@@ -2,7 +2,7 @@
 // on the right. The input folders and the live result groups are moved, not recreated, so ids, handlers and calculations
 // stay as they were; a result group opens and closes with its input folder. Each row shows what changed since you saved.
 const WorkbenchPairs=(()=>{
-  const q=s=>document.querySelector(s);
+  const q=/** @type {(selector: string) => HTMLElement} */ (s=>document.querySelector(s));
   // Input folder → the result groups that show what it does.
   const PAIRS={pinion:['performance'],ratedRpm:['drivetrain'],tyreMode:['tyres'],totalWeight:['weight'],magneticReadings:['magnetic'],targetRollout:['gears'],trackLength:['laps'],workshop:['workshop']};
   // Results that belong to a row in "since saved".
@@ -16,18 +16,18 @@ const WorkbenchPairs=(()=>{
     const JOIN={chassisGuideSpan:'totalWeight'};
     for(const folder of [...column.querySelectorAll(':scope>.workbench-folder')]){
       const key=folder.dataset.folder;
-      if(JOIN[key]&&rows.has(JOIN[key])){const r=rows.get(JOIN[key]);r.row.querySelector('.wb-in').append(folder);r.folders.push(folder);folder.addEventListener('toggle',()=>{follow();if(folder.open)ResultFolders.refresh(calculationInput());});continue;}
+      if(JOIN[key]&&rows.has(JOIN[key])){const r=rows.get(JOIN[key]);r.row.querySelector('.wb-in').append(folder);r.folders.push(folder);folder.addEventListener('toggle',()=>{follow();if(/** @type {HTMLDetailsElement} */ (folder).open)ResultFolders.refresh(calculationInput());});continue;}
       const results=(PAIRS[key]||[]).map(k=>q(`[data-result-group="${k}"]`)).filter(Boolean);
       const row=document.createElement('section');row.className='wb-pair';row.dataset.pair=key;row.dataset.category=folder.dataset.category||'';
       const left=document.createElement('div');left.className='wb-in';left.append(folder);
       const right=document.createElement('div');right.className='wb-out';right.innerHTML='<div class="wb-out-head"><span class="wb-out-title">What it does</span><span class="wb-since" data-since></span></div>';
       for(const r of results)right.append(r);
             row.append(left,right);box.append(row);rows.set(key,{row,folder,folders:[folder],results});
-      folder.addEventListener('toggle',()=>{follow();if(folder.open)ResultFolders.refresh(calculationInput());});
+      folder.addEventListener('toggle',()=>{follow();if(/** @type {HTMLDetailsElement} */ (folder).open)ResultFolders.refresh(calculationInput());});
     }
     // Anything left in the results column without an input of its own (none today) stays reachable below the rows.
     const rest=[...q('#stats').querySelectorAll(':scope>[data-result-group]')];
-    if(rest.length){const extra=document.createElement('section');extra.className='wb-pair wb-extra';extra.innerHTML='<div class="wb-out wb-out-wide"></div>';rest.forEach(r=>extra.firstElementChild.append(r));box.append(extra);}
+    if(rest.length){const extra=document.createElement('section');extra.className='wb-pair wb-extra';extra.innerHTML='<div class="wb-out wb-out-wide"></div>';rest.forEach(r=>/** @type {Element} */ (extra.firstElementChild).append(r));box.append(extra);}
     // What to do next, with your own data, instead of the advert cards.
     box.insertAdjacentHTML('beforeend','<div class="wb-next" id="workbench-next" aria-live="polite"></div>');
     const help=q('.results-column .help-link');if(help)box.append(help);
@@ -59,7 +59,7 @@ const WorkbenchPairs=(()=>{
     else if(saved)compare=`<b>Saved as ${esc(saved.setup.name)}</b><span>Change something to see what it does against it, here and in Setups.</span><button type="button" class="text-button" data-next="setups">Open in Setups</button>`;
     else compare='<b>Save to compare later</b><span>A saved setup lets you see what each change does, here and in Setups.</span><button type="button" class="text-button" data-next="save">Save setup</button>';
     box.innerHTML=`<div>${compare}</div><div><b>Drive it</b><span>Take this setup to Track day for the next run and see the verdict there.</span><button type="button" class="text-button" data-next="trackday">Track day</button></div><div><b>Something feels off?</b><span>Pick what the car does; get checks and one thing to try.</span><button type="button" class="text-button" data-next="feedback">Driver Feedback</button></div>`;
-    box.onclick=e=>{const b=e.target.closest('[data-next]');if(!b)return;const a=b.dataset.next;
+    box.onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-next]');if(!b)return;const a=b.dataset.next;
       if(a==='compare'){const s=savedEntry();if(s)SetupsUI.compareSet([s.id,'workbench']);}
       else if(a==='setups'){const s=savedEntry();if(s)showSavedAnalysis(s.id);else navigate('analyze');}
       else if(a==='save')q('#save-library').click();

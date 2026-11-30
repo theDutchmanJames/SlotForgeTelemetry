@@ -1,6 +1,6 @@
 const ChassisUI=(()=>{
   const field=k=>{const f=ChassisModel.fields[k],a=`name="${k}" aria-describedby="chassis-measure-help"`;
-    return `<label class="field">${esc(f.label)}${f.type==='select'?`<select ${a}>${f.options.map(o=>{const [v,t]=o.split('|');return `<option value="${v}">${esc(t)}</option>`;}).join('')}</select>`:f.type==='textarea'?`<textarea ${a} rows="2" maxlength="${f.max}" data-input-example="20, 20.1, 19.9"></textarea>`:`<input ${a} type="${f.type}" ${f.type==='number'?`min="${f.min}" max="${f.max}" step="any"`:`maxlength="${f.max}"`} placeholder="Optional">`}</label>`;
+    return `<label class="field">${esc(f.label)}${f.type==='select'?`<select ${a}>${/** @type {string[]} */ (f.options).map(o=>{const [v,t]=o.split('|');return `<option value="${v}">${esc(t)}</option>`;}).join('')}</select>`:f.type==='textarea'?`<textarea ${a} rows="2" maxlength="${f.max}" data-input-example="20, 20.1, 19.9"></textarea>`:`<input ${a} type="${f.type}" ${f.type==='number'?`min="${f.min}" max="${f.max}" step="any"`:`maxlength="${f.max}"`} placeholder="Optional">`}</label>`;// select() always gives options
   };
   const group=keys=>`<div class="form-grid">${keys.map(field).join('')}</div>`;
   const fmt=(v,d=2)=>performanceNumber(v,d);
@@ -33,23 +33,23 @@ const ChassisUI=(()=>{
       <details><summary>Target rear share & mass limit</summary>${group(['chassisTarget','chassisTargetX','chassisTargetY','chassisMaxMass'])}<p class="hint">Choose your own target. The suggested additional mass is not inserted into the plan. It is separate from planned mass and never changes the main car weight.</p></details>
       <details><summary>Bring across an existing balance plan</summary><p class="hint">Copies the Testing & planning → Ballast planning readings and changes into this section, replacing its weighing inputs and ballast rows. Geometry is retained. Weighing conditions must be confirmed again.</p><button class="btn small" id="chassis-copy-balance">Replace with existing ballast plan</button></details>
       <p id="chassis-input-error" class="note" role="status" hidden></p><a class="help-link" href="#settings/calculations/chassis">Measurement guide & calculations →</a>`;
-    document.querySelector('[name=totalWeight]').closest('.panel').after(section);
-    document.querySelector('#stats').insertAdjacentHTML('afterend','<div id="chassis-live" aria-live="polite"></div>');
-    document.querySelector('.tabs[aria-label="Analysis topics"]').insertAdjacentHTML('beforeend','<button data-analysis-topic="chassis">Chassis geometry & balance</button>');
-    document.querySelector('[data-analysis-panel=laps]').insertAdjacentHTML('afterend','<section data-analysis-panel="chassis" hidden><div class="analysis-input-link"><span>Chassis geometry & balance · saved measurements</span><button class="btn small" data-edit-inputs="chassisGuideSpan">Edit these inputs</button></div><div id="chassis-analysis"></div></section>');
-    document.querySelector('#chassis-action').onchange=e=>document.querySelector('#chassis-move-fields').hidden=/** @type {HTMLSelectElement} */ (e.target).value!=='move';
-    document.querySelector('#chassis-add-part').onclick=addPart;
-    document.querySelector('#chassis-parts').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-remove-chassis]');if(!b)return;const rows=JSON.parse(state.setup.chassisChanges);rows.splice(Number(b.dataset.removeChassis),1);state.setup.chassisChanges=JSON.stringify(rows);window.refresh();persist();document.querySelector('#chassis-add-part').focus();};
-    document.querySelector('#chassis-copy-balance').onclick=copyBalance;
+    /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (document.querySelector('[name=totalWeight]')).closest('.panel')).after(section);// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#stats')).insertAdjacentHTML('afterend','<div id="chassis-live" aria-live="polite"></div>');// page markup
+    /** @type {HTMLElement} */ (document.querySelector('.tabs[aria-label="Analysis topics"]')).insertAdjacentHTML('beforeend','<button data-analysis-topic="chassis">Chassis geometry & balance</button>');// page markup
+    /** @type {HTMLElement} */ (document.querySelector('[data-analysis-panel=laps]')).insertAdjacentHTML('afterend','<section data-analysis-panel="chassis" hidden><div class="analysis-input-link"><span>Chassis geometry & balance · saved measurements</span><button class="btn small" data-edit-inputs="chassisGuideSpan">Edit these inputs</button></div><div id="chassis-analysis"></div></section>');// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-action')).onchange=e=>/** @type {HTMLElement} */ (document.querySelector('#chassis-move-fields')).hidden=/** @type {HTMLSelectElement} */ (e.target).value!=='move';// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-add-part')).onclick=addPart;// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-parts')).onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-remove-chassis]');if(!b)return;const rows=JSON.parse(state.setup.chassisChanges);rows.splice(Number(b.dataset.removeChassis),1);state.setup.chassisChanges=JSON.stringify(rows);window.refresh();persist();/** @type {HTMLElement} */ (document.querySelector('#chassis-add-part')).focus();};// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-copy-balance')).onclick=copyBalance;// page markup
   }
   function addPart(){
-    const status=document.querySelector('#chassis-edit-status');
+    const status=/** @type {HTMLElement} */ (document.querySelector('#chassis-edit-status'));// page markup
     try{
       const row={action:/** @type {HTMLSelectElement} */ (document.querySelector('#chassis-action')).value,name:/** @type {HTMLInputElement} */ (document.querySelector('#chassis-part')).value};
       for(const k of ['mass','x','y',...(row.action==='move'?['toX','toY']:[])])row[k]=/** @type {HTMLInputElement} */ (document.querySelector('#chassis-part-'+k)).value;
       const raw=JSON.stringify([...JSON.parse(state.setup.chassisChanges),row]);ChassisModel.changes(raw);
-      if(raw.length>ChassisModel.fields.chassisChanges.max)throw Error('This plan is too long. Shorten part names or remove rows.');
-      state.setup.chassisChanges=raw;window.refresh();persist();status.textContent='Part added to the plan. Review planned loads below; save the setup to keep this scenario in your library.';
+      if(raw.length>/** @type {number} */ (ChassisModel.fields.chassisChanges.max))throw Error('This plan is too long. Shorten part names or remove rows.');
+      state.setup.chassisChanges=raw;window.refresh();persist();status.textContent='Part added to the plan. Review planned loads below; save the setup to keep this scenario in your library.';// the hidden plan field is text() with a max
     }catch(e){status.textContent=e.message;}
   }
   function copyBalance(){
@@ -58,9 +58,10 @@ const ChassisUI=(()=>{
       const s=state.setup,rows=s.balanceChanges.trim()?s.balanceChanges.trim().split(/\r?\n/).filter(l=>l.trim()).map(l=>{const [name,m,x]=l.split('|').map(v=>v.trim());return {name,action:Number(m)<0?'remove':'add',mass:String(Math.abs(Number(m))),x,y:'0'};}).filter(r=>Number(r.mass)>0):[];
       const next={...s,chassisMode:s.balanceSupport==='guide'?'guide':'axle',chassisSupportReference:'measured',chassisSupportSpan:s.balanceSpan,chassisFront:s.balanceFront,chassisRear:s.balanceRear,chassisLeft:'',chassisRight:'',chassisConfirmed:'no',chassisChanges:JSON.stringify(rows),chassisTarget:s.balanceTarget,chassisTargetX:s.balanceTargetX,chassisTargetY:'0',chassisMaxMass:s.balanceMax,chassisBound:'',chassisCheckMass:'',chassisCheckBound:'',chassisNotes:'Copied from the independent two-support ballast plan; verify the support positions and weighing conditions.'};
       if(s.balanceSupport==='axle'&&Number(s.balanceSpan)!==Number(s.wheelbase))throw Error('The existing plan span differs from wheelbase. Check those measurements before copying an axle plan.');
-      ChassisModel.clean(next);state.setup=next;fillInputs();persist();document.querySelector('#chassis-edit-status').textContent='Copied. Confirm the weighing conditions before using the balance results.';
-    }catch(e){document.querySelector('#chassis-edit-status').textContent=e.message;}
+      ChassisModel.clean(next);state.setup=next;fillInputs();persist();/** @type {HTMLElement} */ (document.querySelector('#chassis-edit-status')).textContent='Copied. Confirm the weighing conditions before using the balance results.';// page markup
+    }catch(e){/** @type {HTMLElement} */ (document.querySelector('#chassis-edit-status')).textContent=e.message;}// page markup
   }
+  /** @param {number} length @param {number} track @param {ReturnType<typeof ChassisModel.calculate>['baseline']} [baseline] @param {ReturnType<typeof ChassisModel.calculate>['planned']} [planned] @param {ReturnType<typeof ChassisModel.calculate>['geometry']} [geometry] */
   function diagram(length,track,baseline=null,planned=null,geometry=null){
     const scale=Math.min(220/length,240/track),rear=45+length*scale,left=210-track*scale/2,right=210+track*scale/2;
     const dot=(b,cls,label)=>b?.x!=null&&b?.y!=null?`<circle class="${cls}" cx="${210+b.y*scale}" cy="${45+b.x*scale}" r="6"><title>${label}: x ${fmt(b.x)} mm, y ${fmt(b.y)} mm</title></circle>`:'';
@@ -90,9 +91,9 @@ const ChassisUI=(()=>{
       if(p)html+=`<h3>Planned scenario</h3><div class="performance-stats">${telemetryCard('Planned total mass',p.mass,'g')}${telemetryCard('Planned CG behind support',p.x,'mm')}${telemetryCard('Planned CG right of centre',p.y,'mm')}${telemetryCard('Mass margin against entered limit',r.massMargin,'g')}</div><p class="hint">Plan only: main car mass and measured readings remain unchanged. ${r.changes.length} part change(s). Positive mass margin is below the entered maximum; it is not a compliance certificate.</p>`;
       if(r.target)html+=`<h3>Target suggestion · additional to plan</h3><div class="performance-stats">${telemetryCard('Additional ballast for target',r.target.addedMass,'g')}${telemetryCard('Total with target ballast',r.target.mass,'g')}${telemetryCard('Rear share with target',r.target.rearShare,'%')}${telemetryCard('Mass margin with target',r.target.massMargin,'g')}</div><p class="hint">Suggested support loads: ${r.target.loads.map(v=>fmt(v)+' g').join(' / ')} (front, then rear or left/right). Not inserted into your plan.</p>`;
       if(full){
-        html+=`<h3>Measurement quality</h3><p class="hint">Repeat readings: ${r.repeats.map((s,i)=>`${i===0?'Front':r.mode==='tripod'?(i===1?'Left rear':'Right rear'):'Rear'} · ${s.count} reading(s), min ${fmt(s.min)} g, max ${fmt(s.max)} g, range ${fmt(s.max-s.min)} g`).join('; ')}. Repeatability is not accuracy.</p>`;
+        html+=`<h3>Measurement quality</h3><p class="hint">Repeat readings: ${/** @type {NonNullable<ReturnType<typeof ChassisModel.calculate>['repeats'][number]>[]} */ (r.repeats).map((s,i)=>`${i===0?'Front':r.mode==='tripod'?(i===1?'Left rear':'Right rear'):'Rear'} · ${s.count} reading(s), min ${fmt(s.min)} g, max ${fmt(s.max)} g, range ${fmt(s.max-s.min)} g`).join('; ')}. Repeatability is not accuracy.</p>`;// a baseline exists only when every selected support has readings
         if(r.massDifference!==null)html+=`<p>Support total − independent mass: ${fmt(r.massDifference)} g. Combined bound: ${fmt(r.massTolerance)} g.</p>`;
-        if(r.bounds)html+=`<div class="table-wrap"><table><caption>Bounds from support readings · geometry treated as exact; not statistical confidence</caption><thead><tr><th>Quantity</th><th>Lower</th><th>Upper</th></tr></thead><tbody>${[['mass','Mass · g'],['frontShare','Front share · %'],['rearShare','Rear share · %'],['x','CG x · mm'],['y','CG y · mm']].filter(([k])=>r.bounds[k]).map(([k,l])=>`<tr><th>${l}</th><td>${fmt(r.bounds[k][0])}</td><td>${fmt(r.bounds[k][1])}</td></tr>`).join('')}</tbody></table></div>`;
+        if(r.bounds)html+=`<div class="table-wrap"><table><caption>Bounds from support readings · geometry treated as exact; not statistical confidence</caption><thead><tr><th>Quantity</th><th>Lower</th><th>Upper</th></tr></thead><tbody>${[['mass','Mass · g'],['frontShare','Front share · %'],['rearShare','Rear share · %'],['x','CG x · mm'],['y','CG y · mm']].filter(([k])=>/** @type {Record<string,number[]>} */ (r.bounds)[k]).map(([k,l])=>`<tr><th>${l}</th><td>${fmt(/** @type {Record<string,number[]>} */ (r.bounds)[k][0])}</td><td>${fmt(/** @type {Record<string,number[]>} */ (r.bounds)[k][1])}</td></tr>`).join('')}</tbody></table></div>`;// inside if(r.bounds); the filter keeps only bounds that are set
         if(r.changes.length)html+=parts(r.changes,false);
       }
     }
@@ -105,15 +106,15 @@ const ChassisUI=(()=>{
   function refresh(){
     const s=state.setup,mode=s.chassisMode;
     for(const e of document.querySelectorAll('[data-chassis-width]'))e.hidden=e.dataset.chassisWidth!==s.chassisTrackMethod;
-    document.querySelector('#chassis-weigh-fields').hidden=['none','mixed'].includes(mode);
-    document.querySelector('#chassis-support-fields').hidden=mode==='axle';document.querySelector('#chassis-axle-hint').hidden=mode!=='axle';
-    document.querySelector('#chassis-span-field').hidden=s.chassisSupportReference!=='measured';
-    document.querySelector('#chassis-rear-field').hidden=mode==='tripod';document.querySelector('#chassis-split-fields').hidden=mode!=='tripod';
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-weigh-fields')).hidden=['none','mixed'].includes(mode);// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-support-fields')).hidden=mode==='axle';/** @type {HTMLElement} */ (document.querySelector('#chassis-axle-hint')).hidden=mode!=='axle';// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-span-field')).hidden=s.chassisSupportReference!=='measured';// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-rear-field')).hidden=mode==='tripod';/** @type {HTMLElement} */ (document.querySelector('#chassis-split-fields')).hidden=mode!=='tripod';// page markup
     /** @type {HTMLInputElement} */ (document.querySelector('[name=chassisTargetY]')).disabled=mode!=='tripod';
-    const r=ChassisModel.calculate(s),error=document.querySelector('#chassis-input-error');error.textContent=r.error;error.hidden=!r.error;
-    document.querySelector('#chassis-live').innerHTML=results(s);
-    try{document.querySelector('#chassis-parts').innerHTML=parts(ChassisModel.changes(s.chassisChanges),true);}catch{document.querySelector('#chassis-parts').textContent='The ballast plan could not be read.';}
+    const r=ChassisModel.calculate(s),error=/** @type {HTMLElement} */ (document.querySelector('#chassis-input-error'));error.textContent=r.error;error.hidden=!r.error;// page markup
+    /** @type {HTMLElement} */ (document.querySelector('#chassis-live')).innerHTML=results(s);// page markup
+    try{/** @type {HTMLElement} */ (document.querySelector('#chassis-parts')).innerHTML=parts(ChassisModel.changes(s.chassisChanges),true);}catch{/** @type {HTMLElement} */ (document.querySelector('#chassis-parts')).textContent='The ballast plan could not be read.';}// page markup
   }
-  function renderSaved(){const item=library.find(e=>e.id===analysisId);if(item)document.querySelector('#chassis-analysis').innerHTML=results(item.setup,true);}
+  function renderSaved(){const item=library.find(e=>e.id===analysisId);if(item)/** @type {HTMLElement} */ (document.querySelector('#chassis-analysis')).innerHTML=results(item.setup,true);}// page markup
   return {init,refresh,renderSaved,results};
 })();

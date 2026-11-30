@@ -1,5 +1,5 @@
 'use strict';
-const $ = selector => document.querySelector(selector);
+const $ = /** @type {(selector: string) => HTMLElement} */ (selector => document.querySelector(selector));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STORAGE = 'slotforge.calculator.workspace.v1';
 const APPEARANCE = 'slotforge.calculator.appearance.v1';
@@ -121,9 +121,9 @@ function applyTheme() {
 function setupAppearance() {
   $('#theme-grid').innerHTML = Theme.THEMES.map(([key, label]) => `<button class="theme-tile" data-theme="${key}" data-theme-choice="${key}" aria-pressed="false"><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${esc(label)}</button>`).join('');
   $('#color-grid').innerHTML = Theme.COLORS.map(([key, label, hint]) => `<label class="color-row"><input type="color" data-color="${key}" value="${state.customColors[key]}"><span>${label}<small>${hint}</small></span></label>`).join('');
-  for (const button of document.querySelectorAll('[data-theme-choice]')) button.onclick = () => { state.theme = button.dataset.themeChoice; applyTheme(); };
-  for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-color]'))) input.oninput = () => { state.customColors[input.dataset.color] = Theme.hex6(input.value); applyTheme(); };
-  for(const button of document.querySelectorAll('[data-tone-choice]'))button.onclick=()=>{const tone=button.dataset.toneChoice;state.theme=preferredThemes[tone];if(state.theme==='custom' && (Theme.isLight(state.customColors.panel)?'light':'dark')!==tone)state.theme=tone;applyTheme();};
+  for (const button of document.querySelectorAll('[data-theme-choice]')) button.onclick = () => { state.theme = /** @type {string} */ (button.dataset.themeChoice); applyTheme(); }; // built just above with data-theme-choice
+  for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-color]'))) input.oninput = () => { state.customColors[/** @type {string} */ (input.dataset.color)] = Theme.hex6(input.value); applyTheme(); }; // built just above with data-color
+  for(const button of document.querySelectorAll('[data-tone-choice]'))button.onclick=()=>{const tone=/** @type {string} */ (button.dataset.toneChoice);state.theme=preferredThemes[tone];if(state.theme==='custom' && (Theme.isLight(state.customColors.panel)?'light':'dark')!==tone)state.theme=tone;applyTheme();}; // page markup: data-tone-choice is light/dark
   applyTheme();
 }
 document.addEventListener('input', event => {
@@ -153,13 +153,13 @@ $('#save-setup').onclick = downloadSetup;
 $('#setup-sheet').onclick = () => { try { SetupSheet.download(state.setup, { units: Units.prefs }); toast('Setup sheet downloaded. Open it and print, or save as PDF.'); } catch (error) { toast('Could not create setup sheet: ' + error.message); } };
 $('#open-setup').onclick = () => $('#setup-file').click();
 $('#setup-file').onchange = async event => {
-  const file = event.target.files[0]; if (!file) return;
+  const file = /** @type {FileList} */ (/** @type {HTMLInputElement} */ (event.target).files)[0]; if (!file) return;
   try {
     if (file.size > 100000) throw Error('Choose a setup file smaller than 100 KB.');
     const next = CalculatorModel.decode(await file.text());
     replaceWorkbench(next,'Open this setup file?');
   } catch (error) { toast('Could not open setup: ' + error.message); }
-  finally { event.target.value = ''; }
+  finally { /** @type {HTMLInputElement} */ (event.target).value = ''; }
 };
 LapsUI.init(); RaceUI.init(); initializeMagnetic(); WorkshopUI.init(); ChassisUI.init(); ChassisTestUI.init(); PredictionUI.init(); InputHelp.init(); TrackdayUI.init(); GarageUI.init(); LibraryUI.build(); BackupsUI.init(); UpdatesUI.init(); initializeDesign(); AnalyzeNav.init(); WorkbenchUI.init(); ResultFolders.init(); WorkbenchLevels.init(); WorkbenchPairs.init(); initializeUnits(); SettingsUI.build(); CalcMapUI.init(); readWorkspace(); setupAppearance(); fillInputs(); initializeLibrary(); initializePages();
 $('#save-copy').onclick=()=>{openLibraryTask('save',activeLibraryId);libraryTask.asCopy=true;$('#library-editor-title').textContent='Save a new copy';$('#library-editor-confirm').textContent='Save new copy';$('#library-save-copy').hidden=true;};

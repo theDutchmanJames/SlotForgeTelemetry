@@ -4,7 +4,7 @@
 // copy in Downloads; people install it themselves. This file only gives it a page: the title, the side-list link
 // and its status line. The browser edition has no update check, so the page says so.
 const UpdatesUI=(()=>{
-  const q=s=>document.querySelector(s),desktop=window.slotforgeDesktop;
+  const q=/** @type {(selector: string) => HTMLElement} */ (s=>document.querySelector(s)),desktop=window.slotforgeDesktop;
   async function status(){
     if(!desktop?.updateCheck)return;
     try{const r=await desktop.updateCheck('status');const s=r?.value;if(!s)return;
@@ -13,7 +13,7 @@ const UpdatesUI=(()=>{
   }
   function init(){
     q('.settings-nav').insertAdjacentHTML('beforeend','<a href="#settings/updates">Updates</a>');
-    q('#settings-appearance').parentElement.insertAdjacentHTML('beforeend',`<section class="panel" id="settings-updates" hidden>${SettingsUI.head('updates','Updates','Telemetry looks for a new version when it starts and shows what is new. It downloads only when you ask, and never installs anything by itself.')}</section>`);
+    /** @type {HTMLElement} */ (q('#settings-appearance').parentElement).insertAdjacentHTML('beforeend',`<section class="panel" id="settings-updates" hidden>${SettingsUI.head('updates','Updates','Telemetry looks for a new version when it starts and shows what is new. It downloads only when you ask, and never installs anything by itself.')}</section>`); // page markup
     const box=q('#settings-updates');
     if(!desktop?.updateCheck){box.insertAdjacentHTML('beforeend','<p class="ss-note">Update checks are available in the desktop app.</p>');return;}
     UpdateUI.start({settings:box,say:message=>toast(message),appName:'Telemetry',keeps:'your setups, laps, cars and backups stay where they are'});

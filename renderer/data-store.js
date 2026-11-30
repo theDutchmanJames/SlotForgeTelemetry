@@ -5,7 +5,7 @@ const DataStore=(()=>{
   const FILES={'slotforge.telemetry.library.v1':'library','slotforge.telemetry.library.active.v1':'active','slotforge.calculator.workspace.v1':'workspace','slotforge.telemetry.runnotes.v1':'runnotes'};
   const bridge=typeof window!=='undefined'&&window.dataFiles?window.dataFiles:null;
   let migrated=false;
-  function call(name,...args){const r=bridge[name](...args);if(!r?.ok){const e=Error(r?.error||'Could not use the data file.');e.name='DataFileError';throw e;}return r.value;}
+  function call(name,...args){const r=/** @type {NonNullable<typeof bridge>} */ (bridge)[name](...args);if(!r?.ok){const e=Error(r?.error||'Could not use the data file.');e.name='DataFileError';throw e;}return r.value;} // only called once bridge is checked
   // One-time copy from localStorage. Copied as-is (even unreadable data, so recovery can still offer it);
   // the localStorage copy is left in place as a safety net for older Telemetry versions.
   const MIGRATED='slotforge.telemetry.files-migrated.v1';

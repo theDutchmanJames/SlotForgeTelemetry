@@ -8,6 +8,7 @@
 - The types live in JSDoc comments and in `types/`: the models on the page's globals, the form field description and the extra facts errors carry.
 - **The page scripts are checked too** (`tsconfig.pages.json`): every view, `app.js`, `pages.js` and `library.js`, as the plain scripts sharing one scope that the page loads. The calls into the main process, form fields, dialogs and `<details>` are typed. `update-ui.js` stays identical to Circuit's copy and is left out.
 - **Null checks for the main process and the models:** a value that may be missing has to be checked before it is used. 277 places were looked at; each one was already safe, and is now typed or marked with the reason it is safe. The old and new models gave identical results in about 1.8 million calls on random setups.
+- **Null checks for the page scripts too:** about 530 more places, mostly the page's own elements, now typed (form fields, dialogs, the Garage's cars and tracks) or marked as part of the page. None was a bug; every setup field was checked to sit in its panel, so "Change it on the workbench" always scrolls to it.
 - The first run reported 155 problems. They were missing type information, not bugs, and are now described. One small tidy-up: a Driver Feedback check list that cannot be read now has the same shape as an empty one.
 
 ## 0.15.0 — 22 November 2026 · Laps, Setups and the new look

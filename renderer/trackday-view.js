@@ -3,7 +3,7 @@
 // column: change the setup with steppers, type laps one box at a time (or paste), see the verdict as you type.
 // When a change wins, "Keep this change" writes it to the workbench setup.
 const TrackdayUI=(()=>{
-  const KEY='slotforge.telemetry.trackday.v1',q=s=>document.querySelector(s),M=()=>TrackdayModel;
+  const KEY='slotforge.telemetry.trackday.v1',q=/** @type {(selector: string) => HTMLElement} */ (s=>document.querySelector(s)),M=()=>TrackdayModel;
   let ctx={car:'',track:'',lane:1,driver:'',sequence:false},busy=false,laps=[],dismissed='',extra='',pasteOpen=false;
   const time=ms=>Number.isFinite(ms)?(ms/1000).toFixed(3):'—';
   const clock=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
@@ -25,32 +25,32 @@ const TrackdayUI=(()=>{
      <p class="hint td-lane-info" id="trackday-lane-info"></p></section>
     <div class="td-board" id="trackday-board" aria-live="polite"></div>
     <div class="td-keep" id="trackday-keep" hidden></div></section>`);
-    q('#trackday-car').value=ctx.car;q('#trackday-track').value=ctx.track;q('#trackday-lane').value=ctx.lane;q('#trackday-driver').value=ctx.driver;
-    for(const id of ['car','track','lane','driver'])q('#trackday-'+id).addEventListener('input',()=>{ctx={...ctx,car:q('#trackday-car').value,track:q('#trackday-track').value,lane:Number(q('#trackday-lane').value),driver:q('#trackday-driver').value};save();render();});
-    q('#trackday-lanes').onclick=e=>{const b=e.target.closest('[data-lane]');if(!b)return;ctx.lane=Number(b.dataset.lane);q('#trackday-lane').value=ctx.lane;save();render();};
+    /** @type {HTMLInputElement} */ (q('#trackday-car')).value=ctx.car;/** @type {HTMLInputElement} */ (q('#trackday-track')).value=ctx.track;/** @type {HTMLInputElement} */ (q('#trackday-lane')).value=String(ctx.lane);/** @type {HTMLInputElement} */ (q('#trackday-driver')).value=ctx.driver;
+    for(const id of ['car','track','lane','driver'])q('#trackday-'+id).addEventListener('input',()=>{ctx={...ctx,car:/** @type {HTMLInputElement} */ (q('#trackday-car')).value,track:/** @type {HTMLInputElement} */ (q('#trackday-track')).value,lane:Number(/** @type {HTMLInputElement} */ (q('#trackday-lane')).value),driver:/** @type {HTMLInputElement} */ (q('#trackday-driver')).value};save();render();});
+    q('#trackday-lanes').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lane]');if(!b)return;ctx.lane=Number(b.dataset.lane);/** @type {HTMLInputElement} */ (q('#trackday-lane')).value=String(ctx.lane);save();render();};
     q('#trackday-sheet').onclick=()=>{try{SetupSheet.download(state.setup,{units:Units.prefs});toast('Setup sheet downloaded.');}catch(e){toast('Could not create setup sheet: '+e.message);}};
     q('#trackday-wall').onclick=e=>{const last=valid()?M().previous(RaceUI.runs(),context()):null;if(last){e.preventDefault();RaceUI.openRun(last.id);}};
     // The board is rebuilt often; its controls are handled here once.
     const board=q('#trackday-board');
     board.addEventListener('click',e=>{
-      const step=e.target.closest('[data-step]');if(step){stepField(step.dataset.step,Number(step.dataset.dir));return;}
-      const open=e.target.closest('[data-trackday-open]');if(open){RaceUI.openRun(open.dataset.trackdayOpen);return;}
-      if(e.target.closest('#trackday-save'))saveRun();
-      if(e.target.closest('#trackday-paste-toggle')){pasteOpen=!pasteOpen;const box=q('#trackday-paste');box.hidden=!pasteOpen;if(pasteOpen)q('#trackday-laps').focus();}
+      const step=/** @type {HTMLElement} */ (e.target).closest('[data-step]');if(step){stepField(step.dataset.step,Number(step.dataset.dir));return;}
+      const open=/** @type {HTMLElement} */ (e.target).closest('[data-trackday-open]');if(open){RaceUI.openRun(open.dataset.trackdayOpen);return;}
+      if(/** @type {HTMLElement} */ (e.target).closest('#trackday-save'))saveRun();
+      if(/** @type {HTMLElement} */ (e.target).closest('#trackday-paste-toggle')){pasteOpen=!pasteOpen;const box=q('#trackday-paste');box.hidden=!pasteOpen;if(pasteOpen)q('#trackday-laps').focus();}
     });
     board.addEventListener('input',e=>{
-      const box=e.target.closest('[data-lap]');
+      const box=/** @type {HTMLInputElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-lap]'));
       if(box){const i=Number(box.dataset.lap),parts=box.value.split(/[\s;]+/).filter(Boolean);
         if(parts.length>1){laps.splice(i,parts.length,...parts);render();focusLap(i+parts.length);return;}
-        laps[i]=box.value;while(laps.length&&!String(laps.at(-1)).trim())laps.pop();q('#trackday-laps').value=laps.join('\n');live();return;}
-      if(e.target.id==='trackday-laps'){const area=e.target,caret=area.selectionEnd,text=area.value;laps=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);render();const again=q('#trackday-laps');if(again){again.value=text;again.focus();again.setSelectionRange(caret,caret);}return;}
-      if(e.target.id==='trackday-change'){extra=e.target.value;live();}
+        laps[i]=box.value;while(laps.length&&!String(laps.at(-1)).trim())laps.pop();/** @type {HTMLTextAreaElement} */ (q('#trackday-laps')).value=laps.join('\n');live();return;}
+      if(/** @type {HTMLElement} */ (e.target).id==='trackday-laps'){const area=/** @type {HTMLTextAreaElement} */ (e.target),caret=area.selectionEnd,text=area.value;laps=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);render();const again=/** @type {HTMLTextAreaElement} */ (q('#trackday-laps'));if(again){again.value=text;again.focus();again.setSelectionRange(caret,caret);}return;}
+      if(/** @type {HTMLElement} */ (e.target).id==='trackday-change'){extra=/** @type {HTMLInputElement} */ (e.target).value;live();}
     });
-    board.addEventListener('change',e=>{if(e.target.id==='trackday-sequence'){ctx.sequence=e.target.checked;save();live();}});
-    board.addEventListener('keydown',e=>{const box=e.target.closest('[data-lap]');if(!box)return;const i=Number(box.dataset.lap);
+    board.addEventListener('change',e=>{if(/** @type {HTMLElement} */ (e.target).id==='trackday-sequence'){ctx.sequence=/** @type {HTMLInputElement} */ (e.target).checked;save();live();}});
+    board.addEventListener('keydown',e=>{const box=/** @type {HTMLInputElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-lap]'));if(!box)return;const i=Number(box.dataset.lap);
       if(e.key==='Enter'){e.preventDefault();if(!q(`[data-lap="${i+1}"]`))render();focusLap(i+1);}
       else if(e.key==='Backspace'&&!box.value&&i>0){e.preventDefault();focusLap(i-1);}});
-    q('#trackday-keep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.keep==='no'){dismissed=b.dataset.run;render();}else keepChange(b.dataset.run);});
+    q('#trackday-keep').addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest('button');if(!b)return;if(b.dataset.keep==='no'){dismissed=/** @type {string} */ (b.dataset.run);render();}else keepChange(b.dataset.run);});
   }
   const context=()=>({car:ctx.car.trim(),track:ctx.track.trim(),lane:ctx.lane,driver:ctx.driver.trim()});
   const valid=()=>M().validContext(context());
@@ -60,11 +60,11 @@ const TrackdayUI=(()=>{
     if(!q('#trackday-car-list')||typeof GarageUI==='undefined')return;
     const opt=v=>`<option value="${esc(v)}"></option>`;
     q('#trackday-car-list').innerHTML=GarageUI.cars().filter(c=>!c.archived).map(c=>opt(c.name)).join('');q('#trackday-track-list').innerHTML=GarageUI.tracks().map(t=>opt(t.name)).join('');
-    const car=GarageUI.byRef(state.setup.carRef||'');if(!ctx.car.trim()&&car){ctx.car=car.name;q('#trackday-car').value=car.name;save();}
+    const car=GarageUI.byRef(state.setup.carRef||'');if(!ctx.car.trim()&&car){ctx.car=car.name;/** @type {HTMLInputElement} */ (q('#trackday-car')).value=car.name;save();}
     render();
   }
-  function useCar(name){ctx.car=name;q('#trackday-car').value=name;save();render();}
-  function focusLap(i){const box=q(`[data-lap="${i}"]`);if(box){box.focus();box.select?.();}}
+  function useCar(name){ctx.car=name;/** @type {HTMLInputElement} */ (q('#trackday-car')).value=name;save();render();}
+  function focusLap(i){const box=/** @type {HTMLInputElement} */ (q(`[data-lap="${i}"]`));if(box){box.focus();box.select?.();}}
   // Typed laps, or null with a message when they cannot be read yet.
   function typed(){const text=laps.map(s=>String(s).trim()).filter(Boolean).join('\n');if(!text)return {laps:null,error:''};try{return {laps:ManualLapsModel.parse(text),error:''};}catch(e){return {laps:null,error:e.message};}}
   // A stepper writes to the workbench setup, exactly as typing in its field would.
@@ -90,13 +90,13 @@ const TrackdayUI=(()=>{
   }
   function verdictChip(run,before){
     if(!before)return '<div class="td-verdict base">The baseline</div>';
-    const m=M().compare(run,before).find(r=>r.key==='median');
+    const m=/** @type {ReturnType<typeof TrackdayModel.compare>[number]} */ (M().compare(run,before).find(r=>r.key==='median')); // compare() always has a median row
     if(m.verdict==='unavailable')return '<div class="td-verdict base">No typical lap to compare</div>';
     if(m.verdict==='same')return `<div class="td-verdict base">About the same as ${esc(before.sessionName.split(' · ')[0])}</div>`;
-    return `<div class="td-verdict ${m.verdict==='better'?'good':'bad'}">${m.verdict==='better'?'▲':'▼'} ${time(Math.abs(m.delta))} s ${m.verdict==='better'?'quicker':'slower'} than ${esc(before.sessionName.split(' · ')[0].toLowerCase())}</div>`;
+    return `<div class="td-verdict ${m.verdict==='better'?'good':'bad'}">${m.verdict==='better'?'▲':'▼'} ${time(Math.abs(/** @type {number} */ (m.delta)))} s ${m.verdict==='better'?'quicker':'slower'} than ${esc(before.sessionName.split(' · ')[0].toLowerCase())}</div>`;
   }
   function runColumn(run,before,best,label){
-    const st=RaceModel.statistics(run),change=M().changeOf(run),tone=before?M().compare(run,before).find(r=>r.key==='median').verdict:'';
+    const st=RaceModel.statistics(run),change=M().changeOf(run),tone=before?/** @type {{verdict:string}} */ (M().compare(run,before).find(r=>r.key==='median')).verdict:''; // compare() always has a median row
     return `<section class="panel td-run${run===best?' quickest':''}" data-run="${esc(run.id)}">${run===best?'<span class="td-crown">Quickest</span>':''}
      <div class="td-run-head"><b>${esc(label||run.sessionName.split(' · ')[0])}</b><small>${esc(label?new Date(run.startedAt).toLocaleDateString():clock(run.startedAt))} · ${st.count} lap${st.count===1?'':'s'}</small></div>
      <span class="${change&&change!=='No change'?'td-chg':'td-chg none'}">${esc(change||'no change noted')}</span>
@@ -126,12 +126,12 @@ const TrackdayUI=(()=>{
     if(!q('#trackday-preview'))return;
     const entry=typed(),c=context(),prior=valid()?M().previous(RaceUI.runs(),c):null;
     q('#trackday-error').textContent=entry.error;q('#trackday-error').hidden=!entry.error;
-    q('#trackday-save').disabled=busy||!valid()||!entry.laps;
+    /** @type {HTMLButtonElement} */ (q('#trackday-save')).disabled=busy||!valid()||!entry.laps;
     const live=q('#trackday-preview');live.className='td-live';
     if(!entry.laps){live.textContent=valid()?'Type or paste this run’s lap times.':'Choose the car, track and lane above.';return;}
     const cur=M().preview(entry.laps,ctx.sequence),st=RaceModel.statistics(cur);
     let text=`So far: ${entry.laps.length} lap${entry.laps.length===1?'':'s'} · typical ${time(st.median)} · best ${time(st.best)}`;
-    if(prior){const m=M().compare(cur,prior).find(r=>r.key==='median');if(m.verdict==='better'||m.verdict==='worse'){text+=` · ${m.verdict==='better'?'▲':'▼'} ${time(Math.abs(m.delta))} s vs ${prior.sessionName.split(' · ')[0].toLowerCase()}`;live.classList.add(m.verdict==='better'?'good':'bad');}else if(m.verdict==='same')text+=' · about the same as the last run';}
+    if(prior){const m=/** @type {ReturnType<typeof TrackdayModel.compare>[number]} */ (M().compare(cur,prior).find(r=>r.key==='median'));if(m.verdict==='better'||m.verdict==='worse'){text+=` · ${m.verdict==='better'?'▲':'▼'} ${time(Math.abs(/** @type {number} */ (m.delta)))} s vs ${prior.sessionName.split(' · ')[0].toLowerCase()}`;live.classList.add(m.verdict==='better'?'good':'bad');}else if(m.verdict==='same')text+=' · about the same as the last run';}
     live.textContent=text;
   }
   function render(){
@@ -158,19 +158,19 @@ const TrackdayUI=(()=>{
     const keep=q('#trackday-keep'),changes=best?M().keepable(best,s):[];
     keep.hidden=!changes.length||dismissed===best?.id;
     if(!keep.hidden){const st=RaceModel.statistics(best),first=list[0],gain=first&&first!==best?RaceModel.statistics(first).median-st.median:null;
-      keep.innerHTML=`<span class="td-keep-tick">✓</span><div><b>${esc(best.sessionName.split(' · ')[0])} is your quickest today</b><small>Typical ${time(st.median)} s${gain>0?`, ${time(gain)} s quicker than ${esc(first.sessionName.split(' · ')[0].toLowerCase())}`:''}. The workbench has ${changes.map(c=>`${c.label} ${esc(c.from==='—'?'—':shown(c.field,c.from))}`).join(', ')}; that run had ${changes.map(c=>`${c.label} ${esc(shown(c.field,c.to))}`).join(', ')}.</small></div><span class="td-grow"></span><button type="button" class="btn" data-keep="no" data-run="${esc(best.id)}">Not now</button><button type="button" class="btn primary" data-keep="yes" data-run="${esc(best.id)}">Keep this change</button>`;}
+      keep.innerHTML=`<span class="td-keep-tick">✓</span><div><b>${esc(best.sessionName.split(' · ')[0])} is your quickest today</b><small>Typical ${time(st.median)} s${gain!==null&&gain>0?`, ${time(gain)} s quicker than ${esc(first.sessionName.split(' · ')[0].toLowerCase())}`:''}. The workbench has ${changes.map(c=>`${c.label} ${esc(c.from==='—'?'—':shown(c.field,c.from))}`).join(', ')}; that run had ${changes.map(c=>`${c.label} ${esc(shown(c.field,c.to))}`).join(', ')}.</small></div><span class="td-grow"></span><button type="button" class="btn" data-keep="no" data-run="${esc(best.id)}">Not now</button><button type="button" class="btn primary" data-keep="yes" data-run="${esc(best.id)}">Keep this change</button>`;}
   }
   async function saveRun(){
     const c=context(),entry=typed();if(busy||!M().validContext(c)||!entry.laps)return;
     if(!window.manualLaps){q('#trackday-error').textContent='Saving runs requires the desktop app.';q('#trackday-error').hidden=false;return;}
-    busy=true;q('#trackday-save').disabled=true;
+    busy=true;/** @type {HTMLButtonElement} */ (q('#trackday-save')).disabled=true;
     try{
       const runs=RaceUI.runs(),runNumber=M().today(runs,c).length+1,prior=M().previous(runs,c);
       const note=[...M().autoChange(prior,state.setup),extra.trim()].filter(Boolean).join(', ');
       const values=M().session({ctx:c,setup:state.setup,note,laps:entry.laps,sequenceConfirmed:ctx.sequence,runNumber,laneLengthM:laneLength()});
       const response=await window.manualLaps.save({values});if(!response?.ok)throw Error(response?.error||'The run could not be saved.');
       laps=[];extra='';busy=false;ManualLapsUI.apply(response.value);toast(`Run ${runNumber} saved. It is also on the Laps wall.`);
-    }catch(e){busy=false;q('#trackday-error').textContent=e.message;q('#trackday-error').hidden=false;q('#trackday-save').disabled=false;return;}
+    }catch(e){busy=false;q('#trackday-error').textContent=e.message;q('#trackday-error').hidden=false;/** @type {HTMLButtonElement} */ (q('#trackday-save')).disabled=false;return;}
     render();focusLap(0);
   }
   // From Driver Feedback: the suggestion to test becomes the note of the next run.

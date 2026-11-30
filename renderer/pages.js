@@ -1,6 +1,6 @@
 // A form field the browser rejects (a pinion of 9.5, say) inside a closed section would silently block its form: the
 // browser cannot show the message on a field it cannot see. Open every section around it first.
-document.addEventListener('invalid',e=>{for(let d=/** @type {HTMLDetailsElement} */ (/** @type {HTMLElement} */ (e.target).closest?.('details'));d;d=d.parentElement?.closest('details'))d.open=true;},true);
+document.addEventListener('invalid',e=>{for(let d=/** @type {HTMLDetailsElement|null|undefined} */ (/** @type {HTMLElement} */ (e.target).closest?.('details'));d;d=d.parentElement?.closest('details'))d.open=true;},true);
 let analysisId=null,analysisTopic='performance',selectedLibraryId=null;
 function liveStats(input){
   const m=TelemetryModel.calculate(input);
@@ -38,7 +38,7 @@ function renderRoute(){
   PredictionUI.route(page);
 }
 function setupOptions(id,selected){
-  const select=$('#'+id);select.innerHTML=library.map(item=>`<option value="${item.id}">${esc(item.setup.name)}</option>`).join('');select.value=selected||'';
+  const select=/** @type {HTMLSelectElement} */ ($('#'+id));select.innerHTML=library.map(item=>`<option value="${item.id}">${esc(item.setup.name)}</option>`).join('');select.value=selected||'';
 }
 function renderAnalysis(){
   const available=!libraryError&&library.length>0;
@@ -63,13 +63,13 @@ function focusSetupInput(name){
   if(name==='rearDiameter'&&state.setup.tyreMode==='rim')name='rimDiameter';
   const field=$('[name="'+name+'"]');if(!field)return;
   ResultFolders.forInput(field);
-  for(let parent=field.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
-  field.focus({preventScroll:true});field.closest('.panel').scrollIntoView({block:'start'});
+  for(let parent=field.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')/** @type {HTMLDetailsElement} */ (parent).open=true;
+  field.focus({preventScroll:true});/** @type {HTMLElement} */ (field.closest('.panel')).scrollIntoView({block:'start'}); // every setup field sits in a .panel (checked for all of them)
 }
 function initializePages(){
   window.addEventListener('hashchange',hashChanged);
   $('.next-step a').onclick=event=>{event.preventDefault();if(activeLibraryId&&library.some(e=>e.id===activeLibraryId))showSavedAnalysis(activeLibraryId);else navigate('analyze');};
-  $('#analysis-setup').onchange=e=>{analysisId=e.target.value;renderAnalysis();};
+  $('#analysis-setup').onchange=e=>{analysisId=/** @type {HTMLSelectElement} */ (e.target).value;renderAnalysis();};
   $('#analysis-edit').onclick=()=>openLibraryTask('load',analysisId);
   for(const button of document.querySelectorAll('[data-edit-inputs]'))button.onclick=()=>{openLibraryTask('load',analysisId);libraryTask.focus=button.dataset.editInputs;};
   for(const button of document.querySelectorAll('[data-analysis-topic]'))button.onclick=()=>selectAnalysisTopic(button.dataset.analysisTopic);

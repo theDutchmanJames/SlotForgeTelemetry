@@ -17,6 +17,9 @@ interface Window {
 
 // The page's own markup: elements found by a selector are HTML elements (dataset, hidden, onclick…).
 // Form controls, dialogs and the like are named with a JSDoc cast where their own properties are used.
+// Each script's lookup helper (q, $, byId) is typed as always finding its element: it is only used for the page's
+// own markup (renderer/index.html and what the scripts build at start). A lookup that may find nothing uses
+// document.querySelector directly and checks the result.
 interface ParentNode {
   querySelector<E extends Element = HTMLElement>(selectors: string): E | null;
   querySelectorAll<E extends Element = HTMLElement>(selectors: string): NodeListOf<E>;

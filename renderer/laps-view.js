@@ -2,7 +2,7 @@
 // as a wall of squares coloured by how close it came to the record, which setup change moved the pace, and the
 // selected run in a side panel. The detailed lap analysis and run comparison open from here (#laps/run, #laps/compare).
 const LapsUI=(()=>{
- const M=PaceWallModel,$=id=>document.getElementById(id);
+ const M=PaceWallModel,$=/** @type {(id: string) => HTMLElement} */ (id=>document.getElementById(id));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const sec=ms=>ms===null||ms===undefined||!Number.isFinite(ms)?'—':(ms/1000).toFixed(3);
  const signed=ms=>ms===null||!Number.isFinite(ms)?'—':(ms<0?'−':ms>0?'+':'±')+(Math.abs(ms)/1000).toFixed(3);
@@ -24,8 +24,8 @@ const LapsUI=(()=>{
  function readNotes(){try{notes=RunNotesModel.decode(DataStore.getItem(STORE));notesError='';}catch(e){notes=RunNotesModel.empty();notesError='Your notes could not be read: '+e.message+' Restore a backup in Settings → Backups.';}}
  function saveNote(id,changes){if(notesError)return;try{const next=RunNotesModel.set(notes,id,changes);DataStore.setItem(STORE,JSON.stringify(next));notes=next;}catch(e){toast('Could not save the note: '+e.message);}}
  function markup(){
-  document.querySelector('[data-route=analyze]').insertAdjacentHTML('beforebegin','<a href="#laps" data-route="laps">Laps</a>');
-  document.querySelector('[data-page=analyze]').insertAdjacentHTML('beforebegin',`<section data-page="laps" hidden>
+  /** @type {HTMLElement} */ (document.querySelector('[data-route=analyze]')).insertAdjacentHTML('beforebegin','<a href="#laps" data-route="laps">Laps</a>'); // page markup (this line and the next)
+  /** @type {HTMLElement} */ (document.querySelector('[data-page=analyze]')).insertAdjacentHTML('beforebegin',`<section data-page="laps" hidden>
    <div class="page-head lw-head"><div><p class="eyebrow" id="lw-eyebrow">PACE BY CAR</p><h1>Laps</h1><nav class="lw-crumb" id="lw-crumb" hidden><a href="#laps">← Back to the wall</a><span id="lw-crumb-run"></span></nav></div>
     <div class="actions"><details class="lw-more"><summary class="btn ghost">More</summary><div class="lw-menu" id="lw-menu"><a class="btn ghost" href="#settings/paddock">${sfIcon('transfer')}Connect to Paddock</a><button class="btn ghost" id="race-export">${sfIcon('upload')}Export imported races</button><div id="lw-manual-tools"></div></div></details><button class="btn" data-race-sync>${sfIcon('history')}Refresh from Paddock</button><button class="btn primary" data-manual-add>${sfIcon('plus')}Add laps</button></div></div>
    <p class="note" id="race-error" role="alert" hidden></p><p class="note" id="race-quarantine" role="status" hidden></p><p class="note" id="lw-notes-error" role="alert" hidden></p>
@@ -149,11 +149,11 @@ const LapsUI=(()=>{
  }
  function init(){
   readNotes();markup();
-  $('lw-cars').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-car]');if(!b)return;car=b.dataset.lwCar;line='';runId='';showAll=false;render();};
-  $('lw-lines').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-line]');if(!b)return;line=b.dataset.lwLine;runId='';showAll=false;render();};
-  $('lw-wall').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-run]');if(!b)return;runId=b.dataset.lwRun;render();};
+  $('lw-cars').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-car]');if(!b)return;car=/** @type {string} */ (b.dataset.lwCar);line='';runId='';showAll=false;render();}; // b matched [data-lw-car]
+  $('lw-lines').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-line]');if(!b)return;line=/** @type {string} */ (b.dataset.lwLine);runId='';showAll=false;render();}; // b matched [data-lw-line]
+  $('lw-wall').onclick=e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-run]');if(!b)return;runId=/** @type {string} */ (b.dataset.lwRun);render();}; // b matched [data-lw-run]
   $('lw-older').onclick=()=>{showAll=!showAll;render();};
-  for(const b of document.querySelectorAll('[data-lw-mode]'))b.onclick=()=>{mode=b.dataset.lwMode;render();};
+  for(const b of document.querySelectorAll('[data-lw-mode]'))b.onclick=()=>{mode=/** @type {string} */ (b.dataset.lwMode);render();}; // selected by [data-lw-mode]
   $('lw-drawer').addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest('[data-lw-tag]');if(!b||!runId)return;saveNote(runId,{tag:b.dataset.lwTag});render();});
   // More: a link closes the menu, a click outside it too. Backup and restore keep it open to show their message.
   const more=/** @type {HTMLDetailsElement} */ (document.querySelector('.lw-more'));more.addEventListener('click',e=>{if(/** @type {HTMLElement} */ (e.target).closest('.lw-menu a'))more.open=false;});

@@ -2,7 +2,7 @@
 // your workbench values on every box. Click a box: the path to it lights up and its formula shows with your numbers.
 // Below, every explanation grouped by area with a search. A ? next to a number elsewhere opens the map at that number.
 const CalcMapUI=(()=>{
- const M=CalcMapModel,$=id=>document.getElementById(id),W=900,ROW=58,COLS=[{x:10,w:205},{x:335,w:200},{x:655,w:235}];
+ const M=CalcMapModel,$=/** @type {(id: string) => HTMLElement} */ (id=>document.getElementById(id)),W=900,ROW=58,COLS=[{x:10,w:205},{x:335,w:200},{x:655,w:235}];
  let selected='rollout',ready=false;
  // In metric, like the formulas: mixing units inside one formula would read wrong.
  const show=(v,n)=>v===null?'—':n.unit===':1'?performanceNumber(v,3)+':1':performanceNumber(v,['RPM','teeth'].includes(n.unit)?0:2)+(n.unit==='teeth'?'':' '+n.unit);
@@ -14,7 +14,7 @@ const CalcMapUI=(()=>{
   const section=$('settings-calculations');if(!section||$('calc-map'))return;
   $('help-topics').insertAdjacentHTML('beforebegin',`<section class="cm-card" id="calc-map"><div class="cm-head"><h3 class="cm-h">How your numbers are made</h3><p class="hint">Your inputs on the left, the results on the right, with the values from your workbench (in metric, like the formulas). Click any box: the path to it lights up.</p></div><div class="cm-scroll"><svg id="cm-svg" viewBox="0 0 ${W} 400" role="group" aria-label="How your numbers are made"></svg></div><div class="cm-detail" id="cm-detail" aria-live="polite"></div></section>
    <section class="cm-card cm-index"><h3 class="cm-h">Every explanation</h3><label class="field cm-search"><span class="sr-only">Search the explanations</span><input id="help-search" type="search" maxlength="60" placeholder="Search: rollout, clearance, magnet…"></label></section>`);
-  section.querySelector('.cm-index').append($('help-topics'));
+  /** @type {HTMLElement} */ (section.querySelector('.cm-index')).append($('help-topics')); // inserted just above
   const svg=$('cm-svg');
   svg.addEventListener('click',e=>{const g=/** @type {HTMLElement} */ (e.target).closest('[data-node]');if(g)select(g.dataset.node);});
   svg.addEventListener('keydown',e=>{const g=/** @type {HTMLElement} */ (e.target).closest('[data-node]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(g.dataset.node);}});

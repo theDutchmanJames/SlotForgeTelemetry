@@ -1,7 +1,7 @@
 // Groups the workbench into levels, so the first screen shows only the essentials.
 // Presentation only: hidden folders keep their values, and calculations always use every input.
 const WorkbenchLevels=(()=>{
-  const KEY='slotforge.telemetry.workbench-level.v1',q=s=>document.querySelector(s);
+  const KEY='slotforge.telemetry.workbench-level.v1',q=/** @type {(selector: string) => HTMLElement} */ (s=>document.querySelector(s));
   const LEVELS=[
     ['setup','Quick setup','setup','The essentials: gearing, motor, tyres and weight. Everything else is optional.','Gearing, motor, tyres, weight'],
     ['measure','Measure the car','scales','Optional measurements: tyre wear and clearance, axle loads, chassis geometry and magnetic downforce.','Wear, axle loads, chassis, magnets'],
@@ -14,7 +14,7 @@ const WorkbenchLevels=(()=>{
   let level='setup';
   const shows=(map,key,at=level)=>at==='all'||!map[key]||map[key].includes(at);
   function init(){
-    try{const saved=localStorage.getItem(KEY);if(LEVELS.some(([k])=>k===saved))level=saved;}catch{/* Default level. */}
+    try{const saved=localStorage.getItem(KEY);if(LEVELS.some(([k])=>k===saved))level=/** @type {string} */ (saved);}catch{/* Default level. */} // some() matched it, so not null
     // A row of view tabs above inputs and results: each says what it shows.
     q('.calculator-layout').insertAdjacentHTML('beforebegin',`<div class="workbench-levels"><span class="levels-label" id="workbench-level-label">Show</span><div class="level-switch level-tabs" role="group" aria-labelledby="workbench-level-label">${LEVELS.map(([key,label,icon,,short])=>`<button type="button" data-workbench-level="${key}" aria-pressed="false">${sfIcon(icon)}<span class="level-text"><strong>${label}</strong><small>${short}</small></span></button>`).join('')}</div><p class="sr-only" id="workbench-level-hint" aria-live="polite"></p></div>`);
     for(const b of document.querySelectorAll('[data-workbench-level]'))b.onclick=()=>set(b.dataset.workbenchLevel);
@@ -22,7 +22,7 @@ const WorkbenchLevels=(()=>{
   }
   function apply(){
     for(const b of document.querySelectorAll('[data-workbench-level]'))b.setAttribute('aria-pressed',String(b.dataset.workbenchLevel===level));
-    q('#workbench-level-hint').textContent=LEVELS.find(([k])=>k===level)[3];
+    q('#workbench-level-hint').textContent=/** @type {string[]} */ (LEVELS.find(([k])=>k===level))[3]; // level is always a LEVELS key (set() checks it)
     const folders=[.../** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('.workbench-folder'))];
     for(const f of folders)f.hidden=!shows(FOLDERS,f.dataset.folder);
     for(const g of document.querySelectorAll('[data-result-group]'))g.hidden=!shows(RESULTS,g.dataset.resultGroup);

@@ -18,13 +18,13 @@ function gearChartHtml(input,scope) {
 function useSavedGearing(pinion,gear){openLibraryTask('load',analysisId);libraryTask.gearing={pinion,gear};$('#library-editor-description').textContent='Open this saved setup in Telemetry and apply '+pinion+' / '+gear+' gearing? This replaces the current draft. The saved setup stays unchanged until you save.';}
 document.addEventListener('click',event=>{
   const target=/** @type {HTMLElement} */ (event.target),metric=target.closest('[data-gear-chart-metric]');
-  if(metric){gearChartMetric=metric.dataset.gearChartMetric;for(const box of document.querySelectorAll('[data-gear-chart]'))if(gearChartInputs[box.dataset.gearChart])box.innerHTML=gearChartHtml(gearChartInputs[box.dataset.gearChart],box.dataset.gearChart);return;}
+  if(metric){gearChartMetric=/** @type {string} */ (metric.dataset.gearChartMetric);for(const box of document.querySelectorAll('[data-gear-chart]'))if(gearChartInputs[box.dataset.gearChart])box.innerHTML=gearChartHtml(gearChartInputs[box.dataset.gearChart],box.dataset.gearChart);return;}// matched by [data-gear-chart-metric]
   const cell=target.closest('[data-gear-cell]');if(!cell)return;
   const {pinion,gear}=cell.dataset;
   if(cell.dataset.gearCell==='saved'){useSavedGearing(pinion,gear);return;}
   // Live: change the draft directly, like typing the values. Undo by clicking the previous cell.
   const before=state.setup.pinion+' / '+state.setup.gear;
-  state.setup.pinion=pinion;state.setup.gear=gear;fillInputs();persist();toast(`Gearing set to ${pinion} / ${gear} (was ${before}). Save setup to keep it.`);
+  state.setup.pinion=/** @type {string} */ (pinion);state.setup.gear=/** @type {string} */ (gear);fillInputs();persist();toast(`Gearing set to ${pinion} / ${gear} (was ${before}). Save setup to keep it.`);// every gear cell is built with data-pinion and data-gear
 });
 function telemetryFields(keys) {
   return '<div class="form-grid">'+keys.map(key=>{
@@ -44,13 +44,13 @@ for(const [id,title,keys,note] of [
   section.className='setup-input-group';
   section.innerHTML=`<h3>${sfIcon(topicStyle[id][1])}${title}</h3>${telemetryFields(keys)}<p class="hint">${note}</p>`;
   if(id==='weight') {
-    section.querySelector('h3').remove();
-    document.querySelector('[name=totalWeight]').closest('.panel').append(section);
+    /** @type {HTMLElement} */ (section.querySelector('h3')).remove();// built just above
+    /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (document.querySelector('[name=totalWeight]')).closest('.panel')).append(section);// page markup
   } else if(id==='wear') {
-    document.querySelector('[name=tyreMode]').closest('.panel').append(section);
+    /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (document.querySelector('[name=tyreMode]')).closest('.panel')).append(section);// page markup
   } else {
     section.classList.add('panel');
-    document.querySelector('.input-column').append(section);
+    /** @type {HTMLElement} */ (document.querySelector('.input-column')).append(section);// page markup
   }
 }
 // Both helpers follow the chosen display units; values stay metric everywhere else.
@@ -80,7 +80,7 @@ function accelerationCurve(input,m) {
   const start=TelemetryModel.calculate({...input,motorPercent:'0'}),max=start.acceleration;
   if(!(max>0))return '';
   const line=(mass)=>Array.from({length:21},(_,i)=>{
-    const p=PerformanceModel.point(input,i*5),a=p.forceN*(m.efficiency/100)/(mass/1000);
+    const p=/** @type {NonNullable<ReturnType<typeof PerformanceModel.point>>} */ (PerformanceModel.point(input,i*5)),a=p.forceN*(m.efficiency/100)/(mass/1000);// acceleration is only a number when the saved operating point exists, so the motor curve is ready and 0–100 % gives a point
     return `${50+i*14},${154-a/max*130}`;
   }).join(' ');
   return `<figure class="performance-curve acceleration-curve"><figcaption>Ideal acceleration · grip and inertia excluded · current (teal) / with ballast (amber)</figcaption><svg viewBox="0 0 350 200" role="img" aria-label="Ideal acceleration decreases to zero at no-load RPM. Added ballast reduces acceleration."><path class="curve-grid" d="M50 24H330M50 89H330M50 154H330"/><path class="curve-axis" d="M50 24V154H330"/><polyline class="curve-line torque" points="${line(m.massG)}"/>${m.loadedG>0?`<polyline class="curve-line power" points="${line(m.loadedG)}"/>`:''}<text x="44" y="28" text-anchor="end">${performanceNumber(max,1)}</text><text x="44" y="157" text-anchor="end">0</text><text x="50" y="175">0</text><text x="330" y="175" text-anchor="end">${performanceNumber(m.motor.ratedRpm,0)}</text><text x="190" y="194" text-anchor="middle">Motor RPM · acceleration in m/s²</text></svg></figure>`;
@@ -103,6 +103,6 @@ function renderTelemetry(input) {
   const candidates=TelemetryModel.gears(input);
   $('#gears-results').innerHTML=`<p class="hint">Target: ${fmt(candidates.target,'mm/motor rev')} · showing ${candidates.rows.length} of ${candidates.count} combinations, ordered by ${candidates.target!==null&&m.motor.rearDiameter!==null?'closest rollout':'gear ratio'}. Mechanical compatibility must be checked separately.</p><div class="table-wrap gear-table"><table><thead><tr><th>Pinion / gear</th><th>Ratio</th><th>Rollout</th><th>Target error</th><th>No-load speed</th><th></th></tr></thead><tbody>${candidates.rows.map(r=>`<tr><td>${r.pinion} / ${r.gear}</td><td>${fmt(r.ratio,':1',3)}</td><td>${fmt(r.rollout,'mm/motor rev')}</td><td>${fmt(r.error,'mm/motor rev')}</td><td>${fmt(r.speedKmh,'km/h')}</td><td><button class="btn small" data-gearing="${r.pinion},${r.gear}" aria-label="Use ${r.pinion} tooth pinion and ${r.gear} tooth gear">Use</button></td></tr>`).join('')}</tbody></table></div>`;
   $('#gears-results').insertAdjacentHTML('beforeend',`<section class="panel calculation-detail" data-category="gearing"><h3>${sfIcon('spur-gear')}Gear chart</h3><div data-gear-chart="saved">${gearChartHtml(input,'saved')}</div></section>`);
-  for(const button of document.querySelectorAll('[data-gearing]'))button.onclick=()=>{const [pinion,gear]=button.dataset.gearing.split(',');useSavedGearing(pinion,gear);};
+  for(const button of document.querySelectorAll('[data-gearing]'))button.onclick=()=>{const [pinion,gear]=/** @type {string} */ (button.dataset.gearing).split(',');useSavedGearing(pinion,gear);};// matched by [data-gearing]
   $('#laps-results').innerHTML=`<div class="performance-stats">${telemetryCard('Measured average speed',m.lapSpeed,'km/h')}${telemetryCard('Scale-equivalent average speed',m.scaleSpeed,'km/h')}</div><p class="hint">Average speed = lap distance ÷ lap time × 3.6. Scale speed = average speed × scale denominator. These are measured lap averages, separate from the motor’s theoretical no-load ceiling.</p>`;
 }

@@ -20,8 +20,8 @@ function updateLibraryStatus() {
   if(item)try{changed=JSON.stringify(CalculatorModel.cleanSetup(state.setup))!==JSON.stringify(item.setup);}catch{changed=true;}
   $('#library-workspace-status').textContent=libraryError?'Library unavailable':item?`${item.setup.name} · ${changed?'unsaved library changes':'saved in library'}`:'Workbench draft · not linked to a library setup';
   $('#library-workspace-status').dataset.saveStatus=libraryError?'error':item&&!changed?'saved':'draft';
-  $('#library-count').textContent=library.length;if(typeof WorkbenchPairs!=='undefined')WorkbenchPairs.refresh();
-  for(const id of ['save-library','save-copy'])$('#'+id).disabled=!!libraryError||!$('#input-error').hidden;
+  $('#library-count').textContent=String(library.length);if(typeof WorkbenchPairs!=='undefined')WorkbenchPairs.refresh();
+  for(const id of ['save-library','save-copy'])/** @type {HTMLButtonElement} */ ($('#'+id)).disabled=!!libraryError||!$('#input-error').hidden;
 }
 function commitLibrary(next,{recover=false}={}) {
   if(libraryError&&!recover)throw Error(libraryError);
@@ -50,7 +50,7 @@ function renderLibraryTable(entries){
   for(const id of [...binderTicks])if(!library.some(e=>e.id===id))binderTicks.delete(id);
   if(!shown.some(e=>e.id===selectedLibraryId))selectedLibraryId=shown[0]?.id||null;
   for(const b of document.querySelectorAll('[data-binder-filter]'))b.setAttribute('aria-pressed',String(b.dataset.binderFilter===binderFilter));
-  const searching=!!$('#library-search').value.trim()||binderFilter!=='all',groups=BinderModel.groups(shown,searching?[]:binderCars());
+  const searching=!!/** @type {HTMLInputElement} */ ($('#library-search')).value.trim()||binderFilter!=='all',groups=BinderModel.groups(shown,searching?[]:binderCars());
   const row=item=>{const s=item.setup,m=binderFigures(item),d=driven.get(item.id),on=item.id===selectedLibraryId,ticked=binderTicks.has(item.id);
     return `<div class="binder-row${on?' selected':''}" role="row"><button class="binder-tick" data-library-action="tick" data-library-id="${item.id}" role="checkbox" aria-checked="${ticked}" aria-label="Tick ${esc(s.name)}"></button><button class="select-setup binder-name" data-library-action="select" data-library-id="${item.id}" aria-pressed="${on}"><b>${esc(s.name)}${item.id===activeLibraryId?'<span class="binder-pill">workbench</span>':''}</b><small>${esc(new Date(item.updatedAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}${item.notes?' · '+esc(item.notes.split('\n')[0].slice(0,60)):''}</small></button><span class="binder-num">${esc(s.pinion||'—')}/${esc(s.gear||'—')}</span><span class="binder-num">${unitText(m.motor.rearDiameter,'mm')}</span><span class="binder-num">${unitText(m.massG,'g',1)}</span><span class="binder-num">${unitValue(m.motor.speedKmh,'km/h')}</span><span class="binder-num${d?'':' quiet'}" title="${d?`Best lap with ${esc(s.pinion)}/${esc(s.gear)}: ${esc(d.run.track)} lane ${d.run.lane}`:'Not driven with this gearing yet'}">${d?.ms?(d.ms/1000).toFixed(3):'—'}</span><button class="binder-star" data-library-action="star" data-library-id="${item.id}" aria-pressed="${!!item.favourite}" aria-label="${item.favourite?'Remove from':'Add to'} favourites">${item.favourite?'★':'☆'}</button></div>`;};
   $('#library-list').innerHTML=shown.length||(!searching&&binderCars().length)?`<div class="panel binder" role="table" aria-label="Your setups"><div class="binder-row binder-head" role="row"><span></span><span>Setup</span><span>Gearing</span><span>Tyre</span><span>Weight</span><span>Top speed · ${esc(Units.label('km/h'))}</span><span>Best lap</span><span></span></div>${groups.map(g=>`<div class="binder-group">${binderCarArt(g.car)}<b>${esc(g.car?.name||'Without a car')}</b><small>${esc([g.car?.maker,g.car?.source==='paddock'?'Paddock':''].filter(Boolean).join(' · '))}${g.car?.maker||g.car?.source==='paddock'?' · ':''}${g.entries.length?g.entries.length+' setup'+(g.entries.length===1?'':'s'):'no setups yet'}</small>${g.car?`<button class="btn small ghost" data-binder-new="${esc(g.car.ref)}">New setup</button>`:''}</div>${g.entries.map(row).join('')}`).join('')}</div>`:`<div class="library-empty"><h3>${library.length?'No matching setups':'Your setup library starts here.'}</h3><p>${library.length?(binderFilter==='favourites'?'Star a setup to keep it here.':binderFilter==='driven'?'Setups appear here once a run is driven with their car and gearing.':'Try another name or a word from your notes.'):'Save a setup from Telemetry to keep its inputs together.'}</p></div>`;
@@ -64,16 +64,16 @@ function renderLibraryTable(entries){
 }
 function renderLibrary() {
   $('#library-error').textContent=libraryError;$('#library-error').hidden=!libraryError;
-  $('#library-backup').disabled=!!libraryError||!library.length;
-  $('#library-import').disabled=!!libraryError&&libraryRaw===null;
+  /** @type {HTMLButtonElement} */ ($('#library-backup')).disabled=!!libraryError||!library.length;
+  /** @type {HTMLButtonElement} */ ($('#library-import')).disabled=!!libraryError&&libraryRaw===null;
   $('#library-import').innerHTML=sfIcon('download')+(libraryError?'Restore library backup':'Import library');
   $('#library-recover-export').hidden=!libraryError||libraryRaw===null;
-  const entries=LibraryModel.search(library,$('#library-search').value,$('#library-sort').value);
+  const entries=LibraryModel.search(library,/** @type {HTMLInputElement} */ ($('#library-search')).value,/** @type {HTMLSelectElement} */ ($('#library-sort')).value);
   renderLibraryTable(entries);
   if(typeof LibraryUI!=='undefined')LibraryUI.status('setups',libraryError?'Needs attention':library.length===1?'1 saved setup':library.length?library.length+' saved setups':'No setups yet');
   $('#library-undo').hidden=!deletedEntry;
 }
-function openLibraryTask(kind,id=null) {
+function openLibraryTask(kind,/** @type {string|null|undefined} */ id=null) {
   const item=id?library.find(e=>e.id===id):null;
   if(id&&!item)return toast('This saved setup no longer exists.');
   libraryTask={kind,id,raw:libraryRaw};
@@ -81,24 +81,24 @@ function openLibraryTask(kind,id=null) {
   $('#library-editor-title').textContent=save?(item?'Save changes to library':'Save a setup'):rename?'Rename saved setup':deleting?'Delete saved setup?':'Load saved setup?';
   $('#library-editor-description').textContent=save?'Library entries change only when you save them. Analyze and comparisons use these saved snapshots.':rename?'This changes the library name. Current workbench inputs stay as they are.':['restore','replace-workbench'].includes(kind)?'':deleting?`Delete “${item.setup.name}” from the library? The current workbench will stay open. You can undo this deletion here.`:`Load “${item.setup.name}”? This replaces the current workbench inputs. Save any changes you want to keep first.`;
   $('#library-name-field').hidden=!(save||rename);$('#library-notes-field').hidden=!save;
-  $('#library-entry-name').value=save?state.setup.name:item?.setup.name||'';
-  $('#library-entry-notes').value=save?(item?.notes||''):'';
+  /** @type {HTMLInputElement} */ ($('#library-entry-name')).value=save?state.setup.name:item?.setup.name||'';
+  /** @type {HTMLTextAreaElement} */ ($('#library-entry-notes')).value=save?(item?.notes||''):'';
   $('#library-editor-error').textContent='';$('#library-save-copy').hidden=!(save&&item);
   $('#library-editor-confirm').textContent=save?(item?'Update saved setup':'Save to library'):rename?'Rename':deleting?'Delete setup':'Load setup';
-  $('#library-editor').showModal();if(save||rename)$('#library-entry-name').focus();
+  /** @type {HTMLDialogElement} */ ($('#library-editor')).showModal();if(save||rename)$('#library-entry-name').focus();
 }
 function completeLibraryTask(asCopy=false) {
   const task=libraryTask;if(!task)return;
   try {
-    if(task.kind==='replace-workbench'){applyWorkbench(task.next);$('#library-editor').close();if(task.afterRoute)navigate(task.afterRoute);if(task.focus)focusSetupInput(task.focus);return;}
+    if(task.kind==='replace-workbench'){applyWorkbench(task.next);/** @type {HTMLDialogElement} */ ($('#library-editor')).close();if(task.afterRoute)navigate(task.afterRoute);if(task.focus)focusSetupInput(task.focus);return;}
     if(task.raw!==libraryRaw||DataStore.getItem(LIBRARY_KEY)!==task.raw){readLibrary();renderLibrary();throw Error('The library changed. Close this dialog and try again.');}
     const now=new Date().toISOString(),item=library.find(e=>e.id===task.id);
     if(task.kind==='save') {
-      const setup=CalculatorModel.cleanSetup({...state.setup,name:LibraryModel.name($('#library-entry-name').value)}),id=asCopy||task.asCopy?null:task.id,newId=crypto.randomUUID();
-      commitLibrary(LibraryModel.save(library,{id,setup,notes:$('#library-entry-notes').value,now,newId}));
+      const setup=CalculatorModel.cleanSetup({...state.setup,name:LibraryModel.name(/** @type {HTMLInputElement} */ ($('#library-entry-name')).value)}),id=asCopy||task.asCopy?null:task.id,newId=crypto.randomUUID();
+      commitLibrary(LibraryModel.save(library,{id,setup,notes:/** @type {HTMLTextAreaElement} */ ($('#library-entry-notes')).value,now,newId}));
       state.setup.name=setup.name;bindLibrary(id||newId);analysisId=id||newId;fillInputs();persist();libraryNotice('Setup saved to your library.');toast('Setup saved to library.');
     } else if(task.kind==='rename') {
-      commitLibrary(LibraryModel.rename(library,task.id,$('#library-entry-name').value,now));libraryNotice('Saved setup renamed.');
+      commitLibrary(LibraryModel.rename(library,task.id,/** @type {HTMLInputElement} */ ($('#library-entry-name')).value,now));libraryNotice('Saved setup renamed.');
     } else if(task.kind==='delete') {
       commitLibrary(LibraryModel.remove(library,task.id));deletedEntry=[item];binderTicks.delete(task.id);
       if(activeLibraryId===task.id)bindLibrary(null);libraryNotice('Setup deleted. Undo is available until another deletion or app restart.');
@@ -111,7 +111,7 @@ function completeLibraryTask(asCopy=false) {
       if(!item)throw Error('This saved setup no longer exists.');
       state.setup=CalculatorModel.cleanSetup({...item.setup,...task.gearing});if(task.feedbackInclude)state.setup.adviceUseSetup='yes';state.reference=null;bindLibrary(item.id);fillInputs();persist();navigate('telemetry');toast('Loaded '+item.setup.name+'.');
     }
-      renderLibrary();$('#library-editor').close();
+      renderLibrary();/** @type {HTMLDialogElement} */ ($('#library-editor')).close();
       if(task.feedbackNext){task.feedbackNext.setup.name=state.setup.name;applyWorkbench(task.feedbackNext);}
       if(task.afterRoute)navigate(task.afterRoute);
     if(task.focus)focusSetupInput(task.focus);
@@ -123,11 +123,11 @@ function initializeLibrary() {
   $('#library-button').onclick=()=>navigate('library');
   $('#save-library').onclick=()=>openLibraryTask('save',activeLibraryId);
   $('#library-search').oninput=renderLibrary;$('#library-sort').onchange=renderLibrary;
-  $('#library-editor-cancel').onclick=()=>$('#library-editor').close();
+  $('#library-editor-cancel').onclick=()=>/** @type {HTMLDialogElement} */ ($('#library-editor')).close();
   $('#library-editor-confirm').onclick=()=>completeLibraryTask();$('#library-save-copy').onclick=()=>completeLibraryTask(true);
   $('#library-entry-name').onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();completeLibraryTask();}};
   for(const container of [$('#library-list'),$('#library-detail')])container.onclick=event=>{
-    const button=event.target.closest('[data-library-action]');if(!button)return;
+    const button=/** @type {HTMLElement} */ (event.target).closest('[data-library-action]');if(!button)return;
     const {libraryAction:action,libraryId:id}=button.dataset,item=library.find(e=>e.id===id);if(!item)return;
     try {
       if(action==='select'){selectedLibraryId=id;renderLibrary();}
@@ -141,20 +141,20 @@ function initializeLibrary() {
     }catch(error){libraryNotice(libraryFailure(error));}
   };
   // The binder: filters, a new setup for a car, and the action bar.
-  for(const b of document.querySelectorAll('[data-binder-filter]'))b.onclick=()=>{binderFilter=b.dataset.binderFilter;renderLibrary();};
-  $('#library-list').addEventListener('click',event=>{const b=event.target.closest('[data-binder-new]');if(!b)return;const car=binderCars().find(c=>c.ref===b.dataset.binderNew);if(car){replaceWorkbench({setup:{...CalculatorModel.blank(),name:car.name,carRef:car.ref},reference:null},'Start a new setup for '+car.name+'?');navigate('telemetry');}});
-  $('#binder-actions').onclick=event=>{const b=event.target.closest('button');if(!b)return;const ids=[...binderTicks].filter(id=>library.some(e=>e.id===id)); // In the order ticked: the first is the base.
+  for(const b of document.querySelectorAll('[data-binder-filter]'))b.onclick=()=>{binderFilter=/** @type {string} */ (b.dataset.binderFilter);renderLibrary();}; // the selector guarantees data-binder-filter
+  $('#library-list').addEventListener('click',event=>{const b=/** @type {HTMLElement} */ (event.target).closest('[data-binder-new]');if(!b)return;const car=binderCars().find(c=>c.ref===b.dataset.binderNew);if(car){replaceWorkbench({setup:{...CalculatorModel.blank(),name:car.name,carRef:car.ref},reference:null},'Start a new setup for '+car.name+'?');navigate('telemetry');}});
+  $('#binder-actions').onclick=event=>{const b=/** @type {HTMLElement} */ (event.target).closest('button');if(!b)return;const ids=[...binderTicks].filter(id=>library.some(e=>e.id===id)); // In the order ticked: the first is the base.
     if(b.id==='binder-clear'){binderTicks.clear();renderLibrary();}
     else if(b.id==='binder-compare'&&ids.length>=2&&ids.length<=3)SetupsUI.compareSet(ids);
     else if(b.id==='binder-export'){for(const id of ids)binderDownload(library.find(e=>e.id===id));libraryNotice(ids.length===1?'Setup file saved.':ids.length+' setup files saved.');}
-    else if(b.id==='binder-delete'&&ids.length){libraryTask={kind:'delete-many',ids,raw:libraryRaw};$('#library-editor-title').textContent=`Delete ${ids.length} saved setup${ids.length===1?'':'s'}?`;$('#library-editor-description').textContent=`Delete ${library.filter(e=>ids.includes(e.id)).map(e=>'“'+e.setup.name+'”').join(', ')} from the library? The current workbench stays open. You can undo this here.`;$('#library-name-field').hidden=true;$('#library-notes-field').hidden=true;$('#library-save-copy').hidden=true;$('#library-editor-error').textContent='';$('#library-editor-confirm').textContent='Delete setups';$('#library-editor').showModal();}
+    else if(b.id==='binder-delete'&&ids.length){libraryTask={kind:'delete-many',ids,raw:libraryRaw};$('#library-editor-title').textContent=`Delete ${ids.length} saved setup${ids.length===1?'':'s'}?`;$('#library-editor-description').textContent=`Delete ${library.filter(e=>ids.includes(e.id)).map(e=>'“'+e.setup.name+'”').join(', ')} from the library? The current workbench stays open. You can undo this here.`;$('#library-name-field').hidden=true;$('#library-notes-field').hidden=true;$('#library-save-copy').hidden=true;$('#library-editor-error').textContent='';$('#library-editor-confirm').textContent='Delete setups';/** @type {HTMLDialogElement} */ ($('#library-editor')).showModal();}
   };
   $('#library-undo').onclick=()=>{try{if(deletedEntry){commitLibrary(LibraryModel.clean([...library,...deletedEntry]));deletedEntry=null;renderLibrary();libraryNotice('Deleted setup restored.');}}catch(error){libraryNotice(libraryFailure(error));}};
   $('#library-backup').onclick=()=>{try{const url=URL.createObjectURL(new Blob([LibraryModel.encode(library)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='SlotForge-Telemetry-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){libraryNotice(error.message);}};
   $('#library-recover-export').onclick=()=>{try{if(libraryRaw===null)return;const url=URL.createObjectURL(new Blob([libraryRaw],{type:'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download='SlotForge-Telemetry-unreadable-library.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){libraryNotice(error.message);}};
   $('#library-import').onclick=()=>$('#library-file').click();
   $('#library-file').onchange=async event=>{
-    const file=event.target.files[0];if(!file)return;
+    const file=/** @type {FileList} */ (/** @type {HTMLInputElement} */ (event.target).files)[0];if(!file)return;
     try{
       if(file.size>LibraryModel.MAX_BYTES)throw Error('Choose a library backup smaller than 4 MB.');
       const incoming=LibraryModel.decode(await file.text());
@@ -165,7 +165,7 @@ function initializeLibrary() {
         $('#library-editor-confirm').textContent='Replace unreadable library';
       }else{commitLibrary(LibraryModel.merge(library,incoming,()=>crypto.randomUUID()));libraryNotice(`Imported ${incoming.length} setups as new copies. Existing entries were kept.`);}
     }
-    catch(error){libraryNotice(libraryFailure(error));}finally{event.target.value='';}
+    catch(error){libraryNotice(libraryFailure(error));}finally{/** @type {HTMLInputElement} */ (event.target).value='';}
   };
   window.addEventListener('storage',event=>{if(event.key===LIBRARY_KEY||event.key===null){readLibrary();renderLibrary();updateLibraryStatus();if(location.hash.startsWith('#analyze'))renderAnalysis();}});
   renderLibrary();updateLibraryStatus();

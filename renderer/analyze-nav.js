@@ -2,7 +2,7 @@
 // and topics without saved data dimmed for the selected setup. The existing links and
 // buttons are moved, not recreated, so routing and handlers stay exactly as they were.
 const AnalyzeNav=(()=>{
-  const q=s=>document.querySelector(s);
+  const q=/** @type {(selector: string) => HTMLElement} */ (s=>document.querySelector(s));
   /** @type {[label: string, items: [key: string, label: string][]][]} */
   const MODES=[['Setups',[['overview','Analysis'],['compare','Compare']]]];
   /** @type {[label: string, keys: string[]][]} */
@@ -56,7 +56,7 @@ const AnalyzeNav=(()=>{
   // Which topics hold saved values for this setup. Dimmed topics remain clickable.
   function availability(setup){
     const input=CalculatorModel.inputOf(setup),t=TelemetryModel.calculate(input),c=ChassisModel.calculate(setup);
-    let workshop=false;try{workshop=Object.keys(WorkshopModel.tools).some(k=>{const r=WorkshopModel.calculate(input,k);return r.metrics?.some(m=>Number.isFinite(m.value))||r.rows?.length>0;});}catch{/* Treat as no data. */}
+    let workshop=false;try{workshop=Object.keys(WorkshopModel.tools).some(k=>{const r=WorkshopModel.calculate(input,k);return r.metrics?.some(m=>Number.isFinite(m.value))||(r.rows?.length??0)>0;});}catch{/* Treat as no data. */}
     let changes=[];try{changes=JSON.parse(setup.chassisChanges||'[]');}catch{/* No plan. */}
     return {performance:true,gears:true,weight:t.massG!==null||t.axleTotal!==null,wear:t.wornDiameter!==null||t.gearDiameter!==null,laps:t.lapSpeed!==null,
       magnetic:!!String(setup.magneticReadings||'').trim(),chassis:!c.error&&(!!c.geometry||!!c.baseline||changes.length>0),workshop};

@@ -32,9 +32,9 @@ const SettingsUI=(()=>{
         box.append(a);}
       nav.append(box);
     }
-    for(const a of links.values())nav.lastElementChild.append(a);
+    for(const a of links.values())/** @type {Element} */ (nav.lastElementChild).append(a); // GROUPS is never empty, so a group was just appended
     // Sections written in index.html name their head; the modules' sections write theirs with head().
-    for(const s of document.querySelectorAll('[data-ss-head]')){const [key,title,lead]=s.dataset.ssHead.split('|');s.insertAdjacentHTML('afterbegin',head(key,esc(title),esc(lead)));s.removeAttribute('data-ss-head');}
+    for(const s of document.querySelectorAll('[data-ss-head]')){const [key,title,lead]=/** @type {string} */ (s.dataset.ssHead).split('|');s.insertAdjacentHTML('afterbegin',head(key,esc(title),esc(lead)));s.removeAttribute('data-ss-head');} // the selector guarantees data-ss-head
     refresh();
   }
   // One section at a time: the one the address names.
