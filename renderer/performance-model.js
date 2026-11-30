@@ -30,8 +30,13 @@
     return out;
   }
   const finite=value=>Number.isFinite(value)?value:null;
+  /**
+   * The motor and tyre figures as numbers: null when blank or not accepted.
+   * @typedef {{ratedRpm: number|null, ratedVoltage: number|null, motorTorque: number|null, torqueVoltage: number|null, rearDiameter: number|null}} MotorNumbers
+   */
+  /** @param {Record<string,string>} [input] The setup's values, as text. */
   function calculate(input={}){
-    const v=Object.fromEntries(Object.entries(numbers).map(([k,[,max]])=>[k,positive(input[k],max)]));
+    const v=/** @type {MotorNumbers} */(Object.fromEntries(Object.entries(numbers).map(([k,[,max]])=>[k,positive(input[k],max)])));
     v.rearDiameter=Fit.diameter(v.rearDiameter);
     const p=teeth(input.pinion),g=teeth(input.gear),ratio=p&&g?g/p:null;
     const rpm=v.ratedRpm,torqueNm=v.motorTorque===null?null:v.motorTorque*0.0000980665,radius=v.rearDiameter===null?null:v.rearDiameter/2000;

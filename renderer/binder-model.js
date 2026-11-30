@@ -33,4 +33,4 @@
  }
  const api={groups,driven,index,lookup,filter};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.BinderModel=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

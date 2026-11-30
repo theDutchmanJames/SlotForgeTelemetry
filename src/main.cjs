@@ -37,12 +37,14 @@ app.whenReady().then(() => {
   app.on('before-quit',()=>{paddock.disconnect();updates.dispose();});
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(process.platform === 'darwin' ? [{role:'appMenu'}] : []),
+  /** @type {Electron.MenuItemConstructorOptions[]} */
+  const menu=[
+    ...(process.platform === 'darwin' ? [/** @type {Electron.MenuItemConstructorOptions} */ ({role:'appMenu'})] : []),
     { label: 'File', submenu: [{ role: 'quit' }] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] }
-  ]));
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

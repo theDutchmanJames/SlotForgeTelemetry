@@ -18,4 +18,4 @@
     result.averageLapMs=result.validLaps?result.measuredTimeMs/result.validLaps:null;return result;
   }
   const api={statistics,summaries,aggregate,requiresCorrection};if(typeof module==='object'&&module.exports)module.exports=api;else root.TimingResultsModel=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

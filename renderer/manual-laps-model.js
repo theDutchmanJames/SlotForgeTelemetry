@@ -41,4 +41,4 @@
   }).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));
  }
  const api={parse,duration,normalize,runs,MAX_LAPS};if(typeof module==='object'&&module.exports)module.exports=api;else root.ManualLapsModel=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

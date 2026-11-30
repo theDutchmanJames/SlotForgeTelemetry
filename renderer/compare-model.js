@@ -4,6 +4,7 @@
   const T=node?require('./telemetry-model.js'):root.TelemetryModel;
   const M=node?require('./magnetic-model.js'):root.MagneticModel;
   const H=node?require('./chassis-model.js'):root.ChassisModel;
+  /** @type {[key: string, label: string, unit: string, digits: number][]} */
   const metrics=[['speedKmh','No-load speed','km/h',2],['forceN','Ideal force at rated torque (before losses)','N',2],['rollout','Rollout','mm/motor rev',2],['ratio','Gear ratio',':1',3],['peakPowerW','Estimated peak mechanical power','W',2],['powerToWeight','Estimated peak motor power / mass','W/kg',2],['massG','Car weight','g',1],['lapSpeed','Measured average speed','km/h',2],['magneticMean','Measured magnetic pull','gf',2],['magneticPercent','Magnetic pull / car weight','%',2],['magneticClearance','Motor-to-rail clearance','mm',3]];
   function compare(a,b,goal='speed'){
     const av=T.calculate(C.inputOf(a)),bv=T.calculate(C.inputOf(b));
@@ -23,7 +24,7 @@
     const ha=H.calculate(a),hb=H.calculate(b);
     const basis=ha.mode===hb.mode&&ha.span!==null&&ha.span===hb.span&&
       (ha.mode==='axle'||a.chassisSupportReference===b.chassisSupportReference);
-    const extra=[
+    const extra=/** @type {[key: string, label: string, unit: string, get: (h: any) => number|undefined, needsBasis: boolean][]} */([
       ['chassisAngle','Guide triangle angle','°',h=>h.geometry?.angle,false],
       ['chassisRatio','Guide span / rear spacing',':1',h=>h.geometry?.ratio,false],
       ['chassisTrack','Rear contact centre spacing','mm',h=>h.track,false],
@@ -33,7 +34,7 @@
       ['chassisCgX','Measured CG behind front support','mm',h=>h.baseline?.x,true],
       ['chassisCgY','Measured CG right of centreline','mm',h=>h.baseline?.y,true],
       ['chassisPlanMass','Planned mass (independent scenario)','g',h=>h.planned?.mass,true]
-    ].map(([key,label,unit,get,needsBasis])=>{
+    ]).map(([key,label,unit,get,needsBasis])=>{
       const x=ha.error?null:get(ha)??null,y=hb.error?null:get(hb)??null,supported=x!==null&&y!==null,sameBasis=!supported||!needsBasis||basis;
       const delta=supported&&sameBasis?y-x:null;
       return {key,label,unit,deltaUnit:unit==='%'?'percentage points':unit,digits:2,a:x,b:y,delta,percent:null,sameBasis,tone:'neutral'};

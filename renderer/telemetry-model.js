@@ -27,7 +27,7 @@
     return out;
   }
   function calculate(input) {
-    const n=Object.fromEntries(Object.entries(fields).map(([k,[,max,zero]])=>[k,number(input[k],max,zero)]));
+    const n=/** @type {{[K in keyof typeof fields]: number|null}} */(Object.fromEntries(Object.entries(fields).map(([k,[,max,zero]])=>[k,number(input[k],max,zero)])));
     const motor=P.calculate(input),point=P.point(input,n.motorPercent);
     const axleTotal=n.frontWeight!==null&&n.rearWeight!==null&&n.frontWeight+n.rearWeight>0?n.frontWeight+n.rearWeight:null;
     const massG=n.totalWeight??axleTotal,loadedG=massG!==null&&n.ballast!==null?massG+n.ballast:null;

@@ -36,6 +36,7 @@
     for(const k of ['adviceUseSetup','adviceCheckLog','adviceChecks','adviceBody','adviceTrack','adviceTyres','adviceController','adviceRules','adviceParts','adviceSystem'])next[k]=defaults[k];
     return next;
   }
+  /** @param {Record<string, any>} [input] The setup's values. */
   function analyze(input={}){
     const route=Routes.resolve(input),effective={...input};
     // Stored answers remain editable; inactive branches do not steer the current investigation.

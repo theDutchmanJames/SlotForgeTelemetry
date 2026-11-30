@@ -70,4 +70,4 @@
   return {technical,componentsChanged:JSON.stringify(components(a))!==JSON.stringify(components(b))};
  }
  const api={runs,statistics,records,comparable,sameDriver,quantile,unsafe,quarantined,chartPoints,continuousSections,stintAnalysis,progressKey,progressGroups,progressEntries,configurationChanges};if(typeof module==='object'&&module.exports)module.exports=api;else root.RaceModel=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

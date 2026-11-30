@@ -7,6 +7,7 @@
   const text=(label,max=500)=>({label,type:'text',max});
   const lines=(label,example)=>({label,type:'textarea',max:6000,example});
   const choice=(label,options)=>({label,type:'select',options});
+  /** @type {Record<string, ModelField>} */
   const fields={
     tyreSet:{...text('Tyre set / compound / track / conditions'),help:'Saved notes only; these words do not change the calculations or assign a grip value.'},
     tyreMinimum:{...num('Minimum usable tyre diameter · mm',1000,false),inputMin:8,inputMax:30,help:'Smallest usable fitted diameter for this tyre and class. Leave blank if unknown. The current gear clearance is calculated separately from your fitted tyre and gear.'},

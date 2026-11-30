@@ -5,6 +5,7 @@
   const select=(label,options)=>({label,type:'select',options});
   const text=(label,max=1000)=>({label,type:'text',max});
   const readings=label=>({label,type:'textarea',max:1000});
+  /** @type {Record<string, ModelField>} */
   const fields={
     chassisGuideSpan:number('Guide pivot to rear axle · mm',0.001),
     chassisTrackMethod:select('Rear width measurement',['centres|Tyre contact centres','outside|Outside width and individual tyre widths']),

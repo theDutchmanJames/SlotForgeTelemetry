@@ -41,4 +41,4 @@
  }
  const api={NODES,LIMITS,byId,edges,path,usedBy,values};
  if(node)module.exports=api;else root.CalcMapModel=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

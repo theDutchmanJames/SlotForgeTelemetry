@@ -7,6 +7,7 @@ const {GarageStore}=require('./garage-store.cjs');
 const discovery=require('./paddock-discovery.cjs');
 const {ManualLapsStore,readBackup}=require('./manual-laps-store.cjs');
 // localFolder exists for tests only: the app always uses Paddock's per-user discovery folder.
+/** @param {string} profile @param {{localFolder?: string}} [options] */
 function registerPaddock(profile,{localFolder}={}){
  const client=new PaddockClient(path.join(profile,'paddock-results-v1.json'));let scanning=null;
  const local=new LocalHistoryClient(path.join(profile,'paddock-shared-history-v1.json'),{folder:localFolder});

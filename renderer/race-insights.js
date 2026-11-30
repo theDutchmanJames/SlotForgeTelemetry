@@ -61,4 +61,4 @@ body{font:15px/1.6 system-ui,sans-serif;background:#edf1f5;color:#202733;margin:
   const url=URL.createObjectURL(new Blob([report(a,b,options)],{type:'text/html;charset=utf-8'})),anchor=document.createElement('a');anchor.href=url;anchor.download='SlotForge-Telemetry-run-comparison.html';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
  }
  const api={delta,run,comparison,compatible,markup,render,report,downloadReport};if(typeof module==='object'&&module.exports)module.exports=api;else root.RaceInsights=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

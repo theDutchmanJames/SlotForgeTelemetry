@@ -118,6 +118,10 @@ function networkError(e){
  const err=Error(code==='ECONNREFUSED'?'Paddock is not answering on this computer. Start Paddock (or reopen it from the tray) and try again.':'Could not reach Paddock on this computer'+(code?' ('+code+')':'')+'.');err.rediscover=true;return err;
 }
 class LocalHistoryClient{
+ /**
+  * @param {string} file Where the imported races are kept.
+  * @param {{folder?: string, scanner?: typeof scan, requestTimeout?: number, transferTimeout?: number}} [options] folder: Paddock's discovery folder (tests only).
+  */
  constructor(file,{folder,scanner=scan,requestTimeout=15000,transferTimeout=600000}={}){
   this.file=file;this.settingsFile=path.join(path.dirname(file),'paddock-local-v1.json');this.folder=folder;this.scanner=scanner;
   this.timeout=requestTimeout;this.transferTimeout=transferTimeout;this.connection=null;this.busy=false;this.abort=new AbortController();this.generation=0;

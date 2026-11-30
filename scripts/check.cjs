@@ -6,3 +6,6 @@ for (const dir of ['src', 'renderer', 'scripts', 'tests']) {
   }
 }
 console.log('JavaScript syntax checks passed.');
+// Type check (tsconfig.json): the main process and the calculation models.
+execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', '.'], { stdio: 'inherit' });
+console.log('Type checks passed.');

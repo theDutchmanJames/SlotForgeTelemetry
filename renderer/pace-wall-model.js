@@ -51,4 +51,4 @@
  function defaultTag(run){return run.entryKind==='manual'&&/track day/i.test(run.sourceName||'')?'test':TAGS[run.type]?run.type:'practice';}
  const api={carKey,lineKey,cars,lines,changes,summary,ledger,shade,scaleMs,TAGS,defaultTag,eligible};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PaceWallModel=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

@@ -22,4 +22,4 @@
  }
  const api={decode,set,empty,TAGS,MAX_NOTE};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.RunNotesModel=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

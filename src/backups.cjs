@@ -47,7 +47,7 @@ class Backups{
   try{
    const now=this.now(),current=this.snapshot().hash;
    if(current===this.settings.lastHash)return {skipped:'unchanged'};
-   if(minHours&&this.settings.lastAt&&now-new Date(this.settings.lastAt)<minHours*3600000)return {skipped:'recent'};
+   if(minHours&&this.settings.lastAt&&now.getTime()-Date.parse(this.settings.lastAt)<minHours*3600000)return {skipped:'recent'};
    const {file}=this.write(this.dir,'auto','automatic');
    let copied=null;if(this.settings.extraFolder){try{if(!fs.statSync(this.settings.extraFolder).isDirectory())throw Error();fs.copyFileSync(file,path.join(this.settings.extraFolder,path.basename(file).replace(/^auto/,'SlotForge-Telemetry-auto')));copied=this.settings.extraFolder;}catch{this.settings.lastError='The extra backup folder is not available. Backups are still kept on this computer.';}}
    if(copied)this.settings.lastError='';

@@ -1,0 +1,48 @@
+{
+  // Type-checks the JavaScript as it is; nothing is compiled or bundled (npm run typecheck).
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "node16",
+    "moduleResolution": "node16",
+    "types": ["node"],
+    "strict": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "include": [
+    "types/**/*.d.ts",
+    "src/**/*.cjs",
+    // The models: plain calculations, loaded by the page and by Node.
+    "renderer/ballast-map-model.js",
+    "renderer/binder-model.js",
+    "renderer/calc-map-model.js",
+    "renderer/change-sheet-model.js",
+    "renderer/chassis-model.js",
+    "renderer/chassis-test-model.js",
+    "renderer/compare-model.js",
+    "renderer/driver-feedback-model.js",
+    "renderer/feedback-checks.js",
+    "renderer/feedback-engine.js",
+    "renderer/feedback-routes.js",
+    "renderer/fit-model.js",
+    "renderer/handling-knowledge.js",
+    "renderer/library-model.js",
+    "renderer/magnetic-model.js",
+    "renderer/manual-laps-model.js",
+    "renderer/pace-wall-model.js",
+    "renderer/performance-model.js",
+    "renderer/prediction-model.js",
+    "renderer/race-insights.js",
+    "renderer/race-model.js",
+    "renderer/run-notes-model.js",
+    "renderer/setup-sheet.js",
+    "renderer/telemetry-model.js",
+    "renderer/trackday-model.js",
+    "renderer/units.js",
+    "renderer/workshop-model.js"
+  ]
+}

@@ -1,0 +1,30 @@
+// The page loads the models as plain scripts; each one puts its functions on the page's globals under these names.
+// In Node (tests and the main process) the same files are loaded with require() instead.
+declare var BallastMapModel: typeof import('../renderer/ballast-map-model.js');
+declare var BinderModel: typeof import('../renderer/binder-model.js');
+declare var CalcMapModel: typeof import('../renderer/calc-map-model.js');
+declare var ChangeSheetModel: typeof import('../renderer/change-sheet-model.js');
+declare var ChassisModel: typeof import('../renderer/chassis-model.js');
+declare var ChassisTestModel: typeof import('../renderer/chassis-test-model.js');
+declare var CompareModel: typeof import('../renderer/compare-model.js');
+declare var DriverFeedbackModel: typeof import('../renderer/driver-feedback-model.js');
+declare var FeedbackChecks: typeof import('../renderer/feedback-checks.js');
+declare var FeedbackEngine: typeof import('../renderer/feedback-engine.js');
+declare var FeedbackRoutes: typeof import('../renderer/feedback-routes.js');
+declare var FitModel: typeof import('../renderer/fit-model.js');
+declare var HandlingKnowledge: typeof import('../renderer/handling-knowledge.js');
+declare var LibraryModel: typeof import('../renderer/library-model.js');
+declare var MagneticModel: typeof import('../renderer/magnetic-model.js');
+declare var ManualLapsModel: typeof import('../renderer/manual-laps-model.js');
+declare var PaceWallModel: typeof import('../renderer/pace-wall-model.js');
+declare var PerformanceModel: typeof import('../renderer/performance-model.js');
+declare var PredictionModel: typeof import('../renderer/prediction-model.js');
+declare var RaceInsights: typeof import('../renderer/race-insights.js');
+declare var RaceModel: typeof import('../renderer/race-model.js');
+declare var RunNotesModel: typeof import('../renderer/run-notes-model.js');
+declare var SetupSheet: typeof import('../renderer/setup-sheet.js');
+declare var TelemetryModel: typeof import('../renderer/telemetry-model.js');
+declare var TrackdayModel: typeof import('../renderer/trackday-model.js');
+declare var UnitSystem: typeof import('../renderer/units.js');
+declare var WorkshopModel: typeof import('../renderer/workshop-model.js');
+declare var TimingResultsModel: typeof import('../src/paddock-statistics.cjs');

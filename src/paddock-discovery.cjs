@@ -12,7 +12,7 @@ function advertisement(bytes,peer,nonce){
 }
 async function advertise(info){
   const socket=dgram.createSocket({type:'udp4',reuseAddr:true});
-  try{await new Promise((resolve,reject)=>{socket.once('error',reject);socket.bind(PORT,'0.0.0.0',resolve);});
+  try{await new Promise((resolve,reject)=>{socket.once('error',reject);socket.bind(PORT,'0.0.0.0',()=>resolve());});
     let joined=0;for(const ip of interfaces())try{socket.addMembership(GROUP,ip);joined++;}catch{/* Some adapters do not support multicast. */}
     if(!joined)socket.addMembership(GROUP);
     socket.setMulticastTTL(1);socket.on('error',()=>{});
@@ -25,6 +25,7 @@ async function advertise(info){
     });return socket;
   }catch(e){try{socket.close();}catch{}throw e;}
 }
+/** @param {{duration?: number, signal?: AbortSignal}} [options] */
 async function scan({duration=1800,signal}={}){
   const socket=dgram.createSocket('udp4'),nonce=crypto.randomBytes(16).toString('hex'),found=new Map();let timer,abort;
   try{return await new Promise((resolve,reject)=>{

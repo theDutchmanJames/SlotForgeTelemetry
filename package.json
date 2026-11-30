@@ -19,6 +19,7 @@
     "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=tests/** tests/*.test.cjs",
     "test:long": "node scripts/long-tests.cjs",
     "check": "node scripts/check.cjs",
+    "typecheck": "tsc -p .",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win",
     "dist:linux": "electron-builder --linux --config.directories.output=dist/linux",
@@ -46,8 +47,10 @@
     "test:result-folders-ui": "electron tests/result-folders-ui.cjs"
   },
   "devDependencies": {
+    "@types/node": "24.19.4",
     "electron": "45.1.0",
-    "electron-builder": "26.18.1"
+    "electron-builder": "26.18.1",
+    "typescript": "5.9.3"
   },
   "build": {
     "appId": "nl.slotforge.calculator",

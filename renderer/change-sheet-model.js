@@ -49,4 +49,4 @@
  }
  const api={sheet,rows,inputChanges,verdict,BETTER};
  if(node)module.exports=api;else root.ChangeSheetModel=api;
-})(typeof globalThis!=='undefined'?globalThis:this);
+})(globalThis);

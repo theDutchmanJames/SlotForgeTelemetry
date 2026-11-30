@@ -23,6 +23,7 @@
     const cell=(pp,gg)=>{const r=P.calculate({...input,pinion:String(pp),gear:String(gg)});return `<td${pp===p&&gg===g?' class="current"':''}>${num(U.value(r.rollout,'mm/motor rev'),U.digits('mm/motor rev',1))??'—'}<small>${num(U.value(r.speedKmh,'km/h'),1)??'—'}</small></td>`;};
     return `<section class="chart"><h2>Nearby gearing</h2><p class="hint">Rollout in ${U.label('mm/motor rev')}, with no-load ${U.label('km/h')} below. Rows: pinion · columns: driven gear. Current setup outlined.</p><table><thead><tr><th>P \\ G</th>${gears.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${pins.map(pp=>`<tr><th>${pp}</th>${gears.map(gg=>cell(pp,gg)).join('')}</tr>`).join('')}</tbody></table></section>`;
   }
+  /** @param {Record<string, any>} setup @param {{notes?: string, savedAt?: string|null, exportedAt?: Date, units?: any}} [options] */
   function html(setup,{notes='',savedAt=null,exportedAt=new Date(),units}={}) {
     U=UnitSystemRef.create(units);
     const s=C.cleanSetup(setup),input=C.inputOf(s),m=T.calculate(input),mo=m.motor;
@@ -30,6 +31,7 @@
     const row=(label,value)=>`<tr><th>${esc(label)}</th><td>${value}</td></tr>`;
     const tyre=s.tyreMode==='rim'?`${raw(s.rimDiameter,'mm')} seat + 2 × ${raw(s.tyreThickness,'mm')} = ${val(mo.rearDiameter,'mm',3)}`:raw(s.rearDiameter,'mm');
     const clearance=m.gearFit.state==='interference'?`Gear protrudes ${val(m.gearFit.interference,'mm',2)}`:m.gearFit.state==='touching'?'0 mm · touching':val(m.gearFit.gap,'mm',2);
+    /** @type {[title: string, rows: [label: string, value: string][]][]} */
     const inputs=[
       ['Gearing',[['Pinion',raw(s.pinion,'teeth')],['Driven gear',raw(s.gear,'teeth')]]],
       ['Motor',[['No-load speed',s.ratedRpm?`${raw(s.ratedRpm,'RPM')} at ${raw(s.ratedVoltage,'V')}`:'—'],['Torque',s.motorTorque?`${raw(s.motorTorque,'gf·cm')} at ${raw(s.torqueVoltage,'V')} · ${esc(s.torqueType)}`:'—'],['Motor type',esc(s.motorType||'Unknown')]]],
