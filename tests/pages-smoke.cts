@@ -31,6 +31,11 @@ app.whenReady().then(async()=>{
     assert.equal(await run(`document.querySelector('[data-route][aria-current=page]')?.dataset.route??null`),place,hash);
   }
   await route('telemetry');
+  // The Bench summary: a stepper changes the real input, the results and the saved draft, as typing would.
+  assert.match(await text('#bench-summary'),/27.02/);
+  await click('[data-bench-step="pinion:+"]');
+  assert.equal(await run("document.querySelector('[data-page=telemetry] [name=pinion]').value"),'10');assert.match(await text('#bench-summary'),/30.02/);
+  await click('[data-bench-step="pinion:-"]');assert.equal(await run('state.setup.pinion'),'9');
   assert.equal(await run(`!!document.querySelector('.app-header .status-lights #paddock-global-status')&&!!document.querySelector('.app-header .status-lights #save-state')`),true);
   assert.equal(await run(`!!document.querySelector('.workspace-bar')`),false,'the old grey line under the menu is gone');
   assert.equal(await run(`document.querySelectorAll('[data-input-jump]').length`),9);
