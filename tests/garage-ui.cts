@@ -58,7 +58,7 @@ app.whenReady().then(async()=>{
   assert.deepEqual(await run("[...document.querySelectorAll('#car-menu [data-car-ref] .car-menu-name')].map(s=>s.textContent)"),cards);
   await run("document.querySelector('#car-menu').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
   assert.equal(await run("document.querySelector('#car-menu').hidden"),true);assert.equal(await run("document.activeElement.id"),'car-switcher');
-  assert.deepEqual(await run("[...document.querySelectorAll('.control-strip .strip-tools .btn')].map(b=>b.id||b.textContent.trim())"),['Open workbench','library-import','library-backup']);
+  assert.deepEqual(await run("[...document.querySelectorAll('.control-strip .strip-tools .btn')].map(b=>b.id||b.textContent.trim())"),['Open the Bench','library-import','library-backup']);
   assert.equal(await run("!!document.querySelector('.control-strip .strip-controls #library-search')&&!!document.querySelector('.control-strip .strip-controls #library-sort')"),true);
   assert.equal(await run("document.querySelector('#library-search').labels[0].textContent.trim()"),'Search names & notes','search keeps its name for screen readers');
   win.setSize(390,1000);await pause();assert.equal(await run('document.documentElement.scrollWidth>innerWidth'),false);await shot('narrow');

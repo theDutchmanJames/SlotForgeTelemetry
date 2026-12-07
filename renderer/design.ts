@@ -27,11 +27,11 @@ export function pitWall(){
   settings.insertAdjacentHTML('afterbegin',sfIcon('settings'));tone.after(settings);
   // Everything in the old grey line under the menu now lives in the bar (the version is in the footer).
   bar?.remove();
-  logbookTabs();
 }
-// The Logbook is the Laps page and the Setups page; one row of tabs on both says where you are.
+// The Logbook is the Laps page and the Setups page; one row of tabs on both says where you are. Added once every page
+// has its final layout (startApp), so the Setups shell (AnalyzeNav) does not carry the tabs into its main column.
 export const LOGBOOK_TABS: [route: string,label: string,page: string][]=[['logbook','Laps','laps'],['logbook/setups','Setups','analyze']];
-function logbookTabs(){
+export function logbookTabs(){
   for(const page of ['laps','analyze']){
     const section=document.querySelector(`[data-page="${page}"]`);if(!section)continue;
     section.insertAdjacentHTML('afterbegin',`<nav class="logbook-tabs" aria-label="Logbook">${LOGBOOK_TABS.map(([route,label,p])=>`<a href="#${route}" data-logbook-tab="${p}"${p===page?' aria-current="page"':''}>${label}</a>`).join('')}</nav>`);
@@ -51,7 +51,7 @@ export function initializeDesign(){
   if(carField){
     const row=document.createElement('div');row.className='setup-car-row';carField.replaceWith(row);row.append(carField);
     const hint=carField.querySelector('small');if(hint)hint.remove();
-    row.insertAdjacentHTML('beforeend','<a class="text-button setup-car-link" href="#library/garage" title="Paddock cars and cars added in Library → Cars &amp; tracks">Manage cars</a>');
+    row.insertAdjacentHTML('beforeend','<a class="text-button setup-car-link" href="#garage/cars" title="Paddock cars and cars added in Garage → Cars &amp; tracks">Manage cars</a>');
   }
   if(tools){
     example.className='btn ghost';

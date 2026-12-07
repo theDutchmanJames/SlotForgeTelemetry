@@ -8,7 +8,7 @@ import { CalcMapUI } from './calc-map.ts';
 import { ChassisTestUI } from './chassis-test-view.ts';
 import { ChassisUI } from './chassis-view.ts';
 import { DataStore } from './data-store.ts';
-import { initializeDesign } from './design.ts';
+import { initializeDesign, logbookTabs } from './design.ts';
 import { PredictionUI } from './driver-feedback-view.ts';
 import { GarageUI } from './garage-view.ts';
 import { InputHelp } from './input-help.ts';
@@ -224,6 +224,7 @@ export function startApp() {
   initializeUnits();
   SettingsUI.build();
   CalcMapUI.init();
+  logbookTabs();
   readWorkspace();
   setupAppearance();
   fillInputs();

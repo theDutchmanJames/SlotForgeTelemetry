@@ -41,7 +41,7 @@ The original motor/gearing engine and vector icons come from Paddock. The colour
 *Screenshots from the app using example setups and sample lap data, made with `npm run screenshots`. Click any image for a closer look.*
 
 <details>
-  <summary><strong>Explore Track day, the garage, comparisons, the Laps wall, lap analysis and the setup library</strong></summary>
+  <summary><strong>Explore Track, the Garage, comparisons, the Logbook, lap analysis and the setup library</strong></summary>
 
 <table>
   <tr><th width="50%">Track day · change one thing, see what it did</th><th width="50%">Your cars and tracks in the garage</th></tr>
@@ -63,7 +63,7 @@ The original motor/gearing engine and vector icons come from Paddock. The colour
   <tr><th width="50%">Analyse manually entered laps</th><th width="50%">Follow performance across sessions</th></tr>
   <tr>
     <td><a href="docs/screenshots/lap-analysis.png"><img src="docs/screenshots/lap-analysis.png" alt="Manual lap analysis with pace, consistency and individual lap details" width="100%"></a></td>
-    <td><a href="docs/screenshots/laps.png"><img src="docs/screenshots/laps.png" alt="Laps page: every lap of every run of one car on one track and lane, coloured by how close it came to the record, with the setup changes that moved the pace" width="100%"></a></td>
+    <td><a href="docs/screenshots/laps.png"><img src="docs/screenshots/laps.png" alt="Logbook: every lap of every run of one car on one track and lane, coloured by how close it came to the record, with the setup changes that moved the pace" width="100%"></a></td>
   </tr>
 </table>
 
@@ -81,9 +81,19 @@ The original motor/gearing engine and vector icons come from Paddock. The colour
 
 ## Features and functionality
 
+### Finding your way: one car, three places
+
+Telemetry is built around the car you are working on. Its name is at the top left; click it to switch to another car (its latest saved setup opens, after asking) or to see **all cars and setups** in the **Garage**. Next to it are the car's three places:
+
+- **Bench**: change the car and see what it does. Top speed and pull out of a corner sit at the top with what changed against the saved setup, plus quick − / + for pinion, gear, rear tyre and weight; every input and result follows below.
+- **Track**: today's runs on the slot lane, one column per run, and the next run being typed in. **How did it feel?** on a run opens Driver Feedback for that run.
+- **Logbook**: everything the car has done. **Laps** shows every run on one wall with what the car gained and which changes moved the pace; **Setups** reads a saved setup in depth and compares setups.
+
+The cog at the top right opens **Settings**. Old links and bookmarks to the former pages still open the right place.
+
 ### Get help with how your car behaves
 
-Open **Driver Feedback** from the main menu, or choose **Help me with my car** on the workbench. **Your car** is one page that grows as you answer: pick a picture card for what the car does (tipping, rear sliding, sudden catching, guide escape, hopping, lack of power, braking, gets worse during a run, inconsistent, or not sure), answer the follow-up questions with buttons, mark the quick checks as *Looks OK* or *Problem found*, and choose one of the things to try. *Try on Track day* takes a suggestion straight to the next run on Track day. **Every input is optional; no saved setup or measuring equipment is required.**
+Open **Driver Feedback** with **How did it feel?** on a run on Track, or choose **Help me with my car** on the Bench. **Your car** is one page that grows as you answer: pick a picture card for what the car does (tipping, rear sliding, sudden catching, guide escape, hopping, lack of power, braking, gets worse during a run, inconsistent, or not sure), answer the follow-up questions with buttons, mark the quick checks as *Looks OK* or *Problem found*, and choose one of the things to try. *Try on Track day* takes a suggestion straight to the next run on Track day. **Every input is optional; no saved setup or measuring equipment is required.**
 
 - Get practical checks, possible explanations, changes to explore, trade-offs and a suggested test. Optional questions distinguish corner entry/exit, braking/coasting and one-corner or left/right problems.
 - Include workbench numbers only when you choose. Go further when you like: Your setup, Look deeper (optional measurements), and Try & learn (record the outcome). Shared workbench inputs never need re-entry.
@@ -109,7 +119,7 @@ Choose front/rear axle weighing, guide/rear axle weighing, or **guide plus indiv
 
 **Plan ballast before moving it.** Add, remove or relocate parts with longitudinal and lateral positions. Compare measured and planned support loads, CG movement and mass-limit margins. An optional rear-share target suggests additional ballast at a chosen position. Plans remain separate from measured car mass.
 
-Save the setup for **Setups → Chassis geometry & balance**, with diagrams, load charts and detailed tables. Setup comparison keeps geometry and balance differences neutral. In **Testing & planning → Controlled A–B–A tests**, attach a frozen copy of a saved chassis setup to manually entered or imported lap runs. Later library edits cannot change those captured inputs; edited run rows mark their previous evidence as detached.
+Save the setup for **Logbook › Setups → Chassis geometry & balance**, with diagrams, load charts and detailed tables. Setup comparison keeps geometry and balance differences neutral. In **Testing & planning → Controlled A–B–A tests**, attach a frozen copy of a saved chassis setup to manually entered or imported lap runs. Later library edits cannot change those captured inputs; edited run rows mark their previous evidence as detached.
 
 These are static geometry and balance tools, not predictions of grip, cornering speed or deslot limits. [Read the measurement guide and worked examples](docs/chassis-geometry.md).
 
@@ -117,7 +127,7 @@ These are static geometry and balance tools, not predictions of grip, cornering 
 
 Record motor magnetic pull in gram-force (gf), including repeated measurements and the tester, rails and motor mounting used. Telemetry calculates mean pull, force in newtons, observed range, pull relative to actual car weight and total static support load. Optional club limits show margins to both the mean and the highest reading.
 
-Build a measured clearance curve in **Setups → Magnetic downforce**, with a graph, exact values and sensitivity between points. Connect it to tyre wear using measured worn clearance or an explicitly selected rear-axle approximation. Estimates stay within the measured range; actual mass, power-to-weight and acceleration remain unchanged. All measurements travel with saved setups and library backups.
+Build a measured clearance curve in **Logbook › Setups → Magnetic downforce**, with a graph, exact values and sensitivity between points. Connect it to tyre wear using measured worn clearance or an explicitly selected rear-axle approximation. Estimates stay within the measured range; actual mass, power-to-weight and acceleration remain unchanged. All measurements travel with saved setups and library backups.
 
 [Read the measurement and calculation guide](docs/MAGNETIC-DOWNFORCE.md).
 
@@ -150,9 +160,9 @@ Motor torque is entered in **gf·cm**—gram-force centimetres. Power curves req
 
 ### Explore motor performance and compare setups
 
-**Setups** holds your saved setups, grouped by car in a list beside the page. Click one to read its results by topic; tick one or two more, or *the workbench now*, to see what a change does. Laps you drove have their own page, **Laps**. Setup topics are grouped as Essentials, Measurements and Planning. Topics with nothing saved yet are dimmed.
+**Logbook › Setups** holds your saved setups, grouped by car in a list beside the page. Click one to read its results by topic; tick one or two more, or *the workbench now*, to see what a change does. Laps you drove have their own page, **Laps**. Setup topics are grouped as Essentials, Measurements and Planning. Topics with nothing saved yet are dimmed.
 
-Save a setup, then open **Setups** and click it. Torque and power curves show how the ideal motor model changes with speed. Move the motor-speed slider to explore torque, power, axle RPM, vehicle speed and driving force at the same operating point.
+Save a setup, then open **Logbook › Setups** and click it. Torque and power curves show how the ideal motor model changes with speed. Move the motor-speed slider to explore torque, power, axle RPM, vehicle speed and driving force at the same operating point.
 
 **Compare setups:** tick up to three. The Change Sheet starts with **what you changed** (the inputs that differ), then a plain verdict per setup ("quicker on the straight (+11.1% no-load speed) and pulls less out of a corner"), then **what it does**: only the results that moved, each with a bar that is green when better, red when worse. Results that did not change, need a value in each setup, or were measured on a different basis fold away into one line each. Tick *the workbench now* to compare before you save. Gearing, rollout, mass and measured lap averages remain neutral tradeoffs: a higher theoretical top speed does not automatically mean a faster car around your track.
 
@@ -174,7 +184,7 @@ Open **Testing & planning** from Telemetry's setup-input navigation for eleven o
 - **Braking & coast-down:** analyse measured speed/time traces, distance and deceleration.
 - **Measurement ranges:** see how entered measurement bounds affect calculated outputs.
 
-Save the inputs with a setup, then open **Setups → Testing & planning** for tables and available graphs. Every tool has a formula guide and worked example under Settings. Unknown values stay blank; estimates are labelled and do not claim to predict grip or lap times. See the [measurement guide](docs/TESTING-AND-PLANNING.md) for input formats and assumptions.
+Save the inputs with a setup, then open **Logbook › Setups → Testing & planning** for tables and available graphs. Every tool has a formula guide and worked example under Settings. Unknown values stay blank; estimates are labelled and do not claim to predict grip or lap times. See the [measurement guide](docs/TESTING-AND-PLANNING.md) for input formats and assumptions.
 
 ### Plan ballast, tyre wear and gear choices
 
@@ -186,17 +196,17 @@ Save the inputs with a setup, then open **Setups → Testing & planning** for ta
 
 ### Garage: cars and tracks
 
-**Library → Cars & tracks** (below your setups) brings your cars and tracks together:
+**Garage → Cars & tracks** (below your setups) brings your cars and tracks together:
 
 - **Paddock cars** arrive with each import from Paddock on this computer, with their photo and current configuration. They are read-only: edit them in Paddock.
 - **Telemetry cars** can be added for cars that are not in Paddock.
 - **Tracks** store their lanes and lane lengths.
 
-Choose a **Car** for each setup on the workbench: the Library groups your setups by it. Selecting a car shows its setups and best laps per track and lane. Track day suggests your garage cars and tracks and fills in the lane length.
+Choose a **Car** for each setup on the Bench: the Garage groups your setups by it. Selecting a car shows its setups and best laps per track and lane. Track day suggests your garage cars and tracks and fills in the lane length.
 
 ### Track day
 
-Open **Track day** at the track:
+Open **Track** at the track:
 
 1. Pick the car, track and lane from your garage once; a garage track shows its lanes with their lengths.
 2. Every run of the day is a **column** on the Pit Board: what changed, the typical lap in big figures, best lap, spread, its laps, and the verdict against the run before. The quickest run is marked.
@@ -229,7 +239,7 @@ The connection is read-only: Telemetry does not change Paddock's cars or Timing'
 
 ### Every run on one wall
 
-**Laps** puts every run of a car on the same track and lane on one wall, whether it came from Paddock, Track day or was typed in. Pick the car, then the track and lane.
+**Logbook › Laps** puts every run of a car on the same track and lane on one wall, whether it came from Paddock, Track day or was typed in. Pick the car, then the track and lane.
 
 - **Scoreboard:** the record, the pace now (typical lap of the last three runs), how much you gained since the first run, and how consistent the last run was.
 - **The wall:** one row per run and one square per lap, coloured from green at the record to red at 6% slower. The record lap is purple, each run's best lap is outlined, excluded and pit laps are hatched. Switch the colours to compare each lap with its own run's typical lap.
@@ -261,9 +271,9 @@ Use **Export comparison report** when comparing two runs to save a self-containe
 
 ### Keep setups and lap libraries organised
 
-**Library** is one list of every setup, in a section per car, with gearing, tyre, weight, top speed and the **best lap driven with that gearing** as columns. Star your favourites and filter by *Favourites*, *Driven* or *Not driven yet*. Select a setup for its spec card (open on the workbench, compare, setup sheet, rename, duplicate, export file, delete), or tick several to compare up to three, export them or delete them at once (with Undo). Share individual configurations through **Export file / Open file**.
+The **Garage** has a card per car and one list of every setup, in a section per car, with gearing, tyre, weight, top speed and the **best lap driven with that gearing** as columns. Star your favourites and filter by *Favourites*, *Driven* or *Not driven yet*. Select a setup for its spec card (open on the workbench, compare, setup sheet, rename, duplicate, export file, delete), or tick several to compare up to three, export them or delete them at once (with Undo). Share individual configurations through **Export file / Open file**.
 
-The working draft is saved automatically on this computer. **Setups reads saved setups** (or *the workbench now* when comparing), so choose **Save setup** after changes you want to analyse. **Save as copy** preserves the original for comparison.
+The working draft is saved automatically on this computer. **Logbook › Setups reads saved setups** (or *the workbench now* when comparing), so choose **Save setup** after changes you want to analyse. **Save as copy** preserves the original for comparison.
 
 <a id="keep-your-setups-safe"></a>
 
@@ -281,7 +291,7 @@ You can still export each kind of data on its own:
 
 | Data | Backup and recovery |
 | --- | --- |
-| **Saved calculator setups** | **Library → Export library** saves your entries and notes. **Import library** adds copies, keeping existing entries. Save a working draft first to include it; appearance settings are not included. |
+| **Saved calculator setups** | **Garage → Export library** saves your entries and notes. **Import library** adds copies, keeping existing entries. Save a working draft first to include it; appearance settings are not included. |
 | **Manual lap sessions** | **Laps → More → Back up typed-in laps**. **Restore backup** merges new entries and skips unchanged ones; conflicting revisions stop the restore rather than overwrite edits. |
 | **Imported Paddock results** | **Laps → More → Export imported races** saves evidence for inspection or a separate copy. That export cannot currently be restored into Telemetry; reconnect to Paddock and import again for recovery. |
 
@@ -347,7 +357,7 @@ Some distributions need FUSE support for AppImages or have additional Electron s
 1. Open **Telemetry** and try the included example, or choose **Load example**.
 2. Name your setup and enter the pinion, driven gear and fitted rear tyre diameter.
 3. Add motor RPM and its test voltage; add torque and weight if known.
-4. Choose **Save setup**, add notes and open **Setups** to explore the saved configuration.
+4. Choose **Save setup**, add notes and open **Logbook › Setups** to explore the saved configuration.
 5. Make one change, choose **Save as copy** and compare the two setups. For actual track results, use **Add lap data** or connect to Paddock.
 
 ### Updating and moving to another computer
