@@ -104,3 +104,7 @@
 @media(max-width:1100px){.df-symptoms{grid-template-columns:repeat(3,minmax(0,1fr))}.df-tries{grid-template-columns:1fr}}
 @media(max-width:560px){.df-symptoms{grid-template-columns:repeat(2,minmax(0,1fr))}.df-todo .df-check-row>div{grid-template-columns:1fr}.df-todo .df-check-actions{grid-column:1;grid-row:auto;justify-self:start}.df-tabs .help-link{margin-left:0}}
 .df-conversation .df-next{border:0;padding:0;background:none;box-shadow:none}
+
+/* Opened from a run on Track: the way back to the day's runs, under the heading. */
+.df-run-back{display:inline-block;margin-top:6px;color:var(--muted);font-size:13px}
+.df-run-back:hover{color:var(--ink)}

@@ -37,6 +37,13 @@ app.whenReady().then(async()=>{
   await click('#trackday-save');await wait("document.querySelectorAll('.td-run[data-run]').length===2",'second run');
   assert.match(await text('.td-run[data-run]:nth-child(2)'),/pinion 9 → 10, cleaned the tyres/);assert.match(await text('.td-run[data-run]:nth-child(2) .td-verdict'),/▲ 0\.2\d\d s quicker than run 1/);
   assert.equal(await run("document.querySelector('.td-run.quickest .td-run-head b').textContent"),'Run 2');
+  // How did it feel? opens Driver Feedback about that run; leaving Driver Feedback forgets the run.
+  await click('.td-run.quickest [data-trackday-feel]');await pause();
+  assert.equal(await run('location.hash'),'#feedback');assert.equal(await text('#feedback-title'),'How did run 2 feel?');
+  assert.match(await text('#feedback-eyebrow'),/^RUN 2 · PINION 9 → 10/);assert.equal(await run("document.getElementById('feedback-run-back').hidden"),false);
+  await run("location.hash='trackday';void 0");await pause();await run("location.hash='feedback';void 0");await pause();
+  assert.equal(await text('#feedback-title'),'Driver Feedback');assert.equal(await run("document.getElementById('feedback-run-back').hidden"),true);
+  await run("location.hash='trackday';void 0");await pause();
   // Up again and slower: run 2 stays the quickest, and the workbench is offered its pinion back.
   await click('[data-step=pinion][data-dir="1"]');await type('#trackday-laps','10.10\n10.05\n10.20\n10.08\n10.12');await click('#trackday-save');await wait("document.querySelectorAll('.td-run[data-run]').length===3",'third run');
   assert.match(await text('.td-run[data-run]:nth-child(3) .td-verdict'),/▼ .* slower than run 2/);

@@ -12,6 +12,7 @@ import { calculationInput, esc, fillInputs, persist, schedulePersist, state, toa
 import { GarageUI } from './garage-view.ts';
 import { updateLibraryStatus } from './library.ts';
 import { ManualLapsUI } from './manual-laps-ui.ts';
+import { PredictionUI } from './driver-feedback-view.ts';
 import { RaceUI } from './race-ui.ts';
 import type { UiRun } from './race-ui.ts';
 import { Units, displayInput, unitText } from './units-ui.ts';
@@ -47,6 +48,8 @@ export const TrackdayUI=(()=>{
     const board=q('#trackday-board');
     board.addEventListener('click',e=>{
       const step=(e.target as HTMLElement).closest('[data-step]');if(step){stepField(step.dataset.step as string/* selected by [data-step] */,Number(step.dataset.dir));return;}
+      const feel=(e.target as HTMLElement).closest('[data-trackday-feel]') as HTMLElement|null;
+      if(feel){const run=RaceUI.runs().find(r=>r.id===feel.dataset.trackdayFeel);if(run)PredictionUI.fromRun({name:run.sessionName.split(' · ')[0],change:M().changeOf(run)||'',typical:time(RaceModel.statistics(run).median)});return;}
       const open=(e.target as HTMLElement).closest('[data-trackday-open]');if(open){RaceUI.openRun(open.dataset.trackdayOpen as string/* selected by [data-trackday-open] */);return;}
       if((e.target as HTMLElement).closest('#trackday-save'))saveRun();
       if((e.target as HTMLElement).closest('#trackday-paste-toggle')){pasteOpen=!pasteOpen;const box=q('#trackday-paste');box.hidden=!pasteOpen;if(pasteOpen)q('#trackday-laps').focus();}
