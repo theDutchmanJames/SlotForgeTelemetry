@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 — 7 December 2026 · One car, three places
 
 ### One car, three places
 
