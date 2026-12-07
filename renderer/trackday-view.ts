@@ -27,7 +27,7 @@ export const TrackdayUI=(()=>{
   function init(){
     try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)ctx={car:String(v.car||''),track:String(v.track||''),lane:Number.isInteger(v.lane)&&v.lane>=1&&v.lane<=64?v.lane:1,driver:String(v.driver||''),sequence:v.sequence===true};}catch{/* Defaults. */}
     q('[data-route=telemetry]').insertAdjacentHTML('afterend','<a href="#trackday" data-route="trackday">Track day</a>');
-    q('[data-page=telemetry]').insertAdjacentHTML('afterend',`<section data-page="trackday" hidden><div class="page-head"><div><p class="eyebrow" id="trackday-eyebrow">AT THE TRACK</p><h1>Track day</h1></div><div class="actions"><button type="button" class="btn ghost" id="trackday-sheet">Setup sheet</button><a class="btn" href="#laps" id="trackday-wall">Open on the Laps wall</a></div></div>
+    q('[data-page=telemetry]').insertAdjacentHTML('afterend',`<section data-page="trackday" hidden><div class="page-head"><div><p class="eyebrow" id="trackday-eyebrow">AT THE TRACK</p><h1>Today at the track</h1></div><div class="actions"><button type="button" class="btn ghost" id="trackday-sheet">Setup sheet</button><a class="btn" href="#laps" id="trackday-wall">Open in the Logbook</a></div></div>
     <section class="panel td-session" aria-label="Session">
      <label class="td-pick"><span>Car</span><input id="trackday-car" maxlength="200" autocomplete="off" list="trackday-car-list" placeholder="Choose a car"></label>
      <label class="td-pick"><span>Track</span><input id="trackday-track" maxlength="200" autocomplete="off" list="trackday-track-list" placeholder="Choose a track"></label>
@@ -36,7 +36,7 @@ export const TrackdayUI=(()=>{
      <label class="td-pick"><span>Driver</span><input id="trackday-driver" maxlength="200" autocomplete="off" placeholder="optional"></label>
      <span class="td-grow"></span><span class="td-setup" id="trackday-setup"></span>
      <p class="hint td-lane-info" id="trackday-lane-info"></p></section>
-    <div class="td-board" id="trackday-board" aria-live="polite"></div>
+    <div class="td-board td-slot" id="trackday-board" aria-live="polite"></div>
     <div class="td-keep" id="trackday-keep" hidden></div></section>`);
     (q('#trackday-car') as HTMLInputElement).value=ctx.car;(q('#trackday-track') as HTMLInputElement).value=ctx.track;(q('#trackday-lane') as HTMLInputElement).value=String(ctx.lane);(q('#trackday-driver') as HTMLInputElement).value=ctx.driver;
     for(const id of ['car','track','lane','driver'])q('#trackday-'+id).addEventListener('input',()=>{ctx={...ctx,car:(q('#trackday-car') as HTMLInputElement).value,track:(q('#trackday-track') as HTMLInputElement).value,lane:Number((q('#trackday-lane') as HTMLInputElement).value),driver:(q('#trackday-driver') as HTMLInputElement).value};save();render();});
@@ -115,7 +115,7 @@ export const TrackdayUI=(()=>{
      <span class="${change&&change!=='No change'?'td-chg':'td-chg none'}">${esc(change||'no change noted')}</span>
      <div><span class="td-label">Typical lap</span><strong class="td-big${tone==='better'?' good':tone==='worse'?' bad':''}">${time(st.median)}</strong></div>
      <div class="td-pair"><span>Best<b>${time(st.best)}</b></span><span>Spread<b>${time(st.spread)}</b></span></div>
-     ${bars(run)}${verdictChip(run,before)}<button type="button" class="btn small ghost" data-trackday-open="${esc(run.id)}">Analyze</button></section>`;
+     ${bars(run)}${verdictChip(run,before)}<div class="td-run-actions"><button type="button" class="btn small ghost" data-trackday-open="${esc(run.id)}">Analyze</button><a class="btn small ghost" href="#feedback" data-trackday-feel="${esc(run.id)}">How did it feel?</a></div></section>`;
   }
   function nextColumn(number: number,prior: UiRun|null){
     const s=state.setup,autoParts=M().autoChanges(prior,s),auto=autoParts.map(changeText),rim=s.tyreMode==='rim';
@@ -182,7 +182,7 @@ export const TrackdayUI=(()=>{
       const note=[...M().autoChange(prior,state.setup),extra.trim()].filter(Boolean).join(', ');
       const values=M().session({ctx:c,setup:state.setup,note,laps:entry.laps,sequenceConfirmed:ctx.sequence,runNumber,laneLengthM:laneLength()});
       const response=await window.manualLaps.save({values});if(!response?.ok)throw Error(response?.error||'The run could not be saved.');
-      laps=[];extra='';busy=false;ManualLapsUI.apply(response.value);toast(`Run ${runNumber} saved. It is also on the Laps wall.`);
+      laps=[];extra='';busy=false;ManualLapsUI.apply(response.value);toast(`Run ${runNumber} saved. It is also in the Logbook.`);
     }catch(e){busy=false;q('#trackday-error').textContent=(e as Error).message;q('#trackday-error').hidden=false;(q('#trackday-save') as HTMLButtonElement).disabled=false;return;}
     render();focusLap(0);
   }
