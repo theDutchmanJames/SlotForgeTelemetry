@@ -6,9 +6,10 @@
 
 Telemetry is now built around the car you are working on, in the same SlotForge look.
 
-- **The header** shows the car of the setup on the Bench. Click it to switch to another car (its latest saved setup opens, after asking, or a new setup starts) or to open the Garage with every car and setup. Next to it: **Bench**, **Track** and **Logbook**, the status lights, light or dark, and a **Settings** cog. Old links and bookmarks still open the right place.
+- **The header** shows the car of the setup on the Bench. Click it to switch to another car (its latest saved setup opens, after asking, or a new setup starts) or to open the Garage with every car and setup. Next to it: **Bench**, **Track**, **Logbook** and **Driver Feedback**, the status lights, light or dark, and a **Settings** cog. Old links and bookmarks still open the right place.
 - **Bench** (the workbench): top speed and pull out of a corner at the top, each with what changed against the saved setup, the plain verdict of the change, where the gearing sits between faster on the straight and stronger out of corners, and quick − / + for pinion, gear, rear tyre and weight. Every input and result stays below.
 - **Track** (Track day): the day's runs stand on one lane of slot track, and each run has **How did it feel?**, which opens Driver Feedback for that run ("How did run 2 feel?").
+- **Driver Feedback** stays a place of its own in the menu: start from the problem and work through the steps.
 - **Logbook**: **Laps** (the Pace Wall, its heading now says what the car gained, for example "0.358 s a lap quicker since 18 Sep", and it follows the car on the Bench) and **Setups** (a saved setup in depth, and comparing setups), with one row of tabs.
 - **Garage** (the Library): a card per car with its setups, best lap and last run, and **Open on the Bench**; the setup list and Cars & tracks below are unchanged.
 - Texts that sent you to an old page now name the new place.

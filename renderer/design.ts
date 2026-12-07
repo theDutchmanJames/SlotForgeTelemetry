@@ -5,10 +5,11 @@
 import { CarSwitcher } from './car-switcher.ts';
 import { sfIcon, topicStyle } from './paddock-icons.ts';
 import { focusSetupInput } from './pages.ts';
-// The menu is one car's three places: Bench (change the car), Track (today's runs), Logbook (everything it has done).
-// The car switcher before it leads to the other cars and the Garage; Settings is the cog at the end. Driver Feedback is
-// opened from a run or the Bench. The old pages' links are replaced, and their routes still work (pages.ts).
-const PLACES: [route: string,label: string,icon: string][]=[['bench','Bench','setup'],['track','Track','history'],['logbook','Logbook','timer']];
+// The menu is one car's places: Bench (change the car), Track (today's runs), Logbook (everything it has done) and
+// Driver Feedback (start from a problem and work through the steps; a run's "How did it feel?" opens it for that run).
+// The car switcher before it leads to the other cars and the Garage; Settings is the cog at the end. The old pages'
+// links are replaced, and their routes still work (pages.ts).
+const PLACES: [route: string,label: string,icon: string][]=[['bench','Bench','setup'],['track','Track','history'],['logbook','Logbook','timer'],['feedback','Driver Feedback','list']];
 export function pitWall(){
   const nav=(document.querySelector('.main-nav') as HTMLElement),header=(document.querySelector('.app-header') as HTMLElement),bar=document.querySelector('.workspace-bar'); // page markup
   const settings=(nav.querySelector('[data-route="settings"]') as HTMLAnchorElement); // page markup

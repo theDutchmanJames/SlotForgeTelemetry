@@ -1,6 +1,5 @@
 // The top of the Garage: one card per car with what it has, its setups, its best lap and when it last ran, and the
 // way onto the Bench. The setup list and Cars & tracks below stay as they were.
-import * as RaceModel from './race-model.ts';
 import { esc, state } from './app.ts';
 import { CarSwitcher } from './car-switcher.ts';
 import { GarageUI } from './garage-view.ts';
@@ -23,7 +22,9 @@ export const GarageStrip=(()=>{
     box.innerHTML=cars.map(c=>{
       const setups=library.filter(e=>e.setup.carRef===c.ref).length,runs=GarageUI.runsOf(c);
       let best: number|null=null,last='';
-      for(const r of runs){const b=RaceModel.statistics(r).best;if(b!==null&&(best===null||b<best))best=b;if(r.startedAt>last)last=r.startedAt;}
+      // The best lap as RaceModel.statistics() takes it (valid, not a pit lap, record-eligible), in one pass: no full
+      // statistics for each of a car's runs.
+      for(const r of runs){for(const l of r.laps)if(l.valid&&!l.pit&&l.recordEligible&&(best===null||l.durationMs<best))best=l.durationMs;if(r.startedAt>last)last=r.startedAt;}
       const at=last?new Date(last):null,lastDay=at?(at.getFullYear()===new Date().getFullYear()?dayFormat:yearFormat).format(at):'';
       return `<article class="garage-card${c.ref===current?' current':''}"${c.ref===current?' aria-current="true"':''}>
         <div class="garage-card-head"><h2>${esc(c.name)}</h2><small>${esc(c.maker||(c.source==='paddock'?'From Paddock':'Your car'))}</small></div>

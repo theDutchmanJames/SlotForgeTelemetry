@@ -81,19 +81,20 @@ The original motor/gearing engine and vector icons come from Paddock. The colour
 
 ## Features and functionality
 
-### Finding your way: one car, three places
+### Finding your way: one car, its places, and Driver Feedback
 
-Telemetry is built around the car you are working on. Its name is at the top left; click it to switch to another car (its latest saved setup opens, after asking) or to see **all cars and setups** in the **Garage**. Next to it are the car's three places:
+Telemetry is built around the car you are working on. Its name is at the top left; click it to switch to another car (its latest saved setup opens, after asking) or to see **all cars and setups** in the **Garage**. Next to it are the car's places and Driver Feedback:
 
 - **Bench**: change the car and see what it does. Top speed and pull out of a corner sit at the top with what changed against the saved setup, plus quick − / + for pinion, gear, rear tyre and weight; every input and result follows below.
 - **Track**: today's runs on the slot lane, one column per run, and the next run being typed in. **How did it feel?** on a run opens Driver Feedback for that run.
 - **Logbook**: everything the car has done. **Laps** shows every run on one wall with what the car gained and which changes moved the pace; **Setups** reads a saved setup in depth and compares setups.
+- **Driver Feedback**: start from a problem the car has and work through the steps to solve it (see below).
 
 The cog at the top right opens **Settings**. Old links and bookmarks to the former pages still open the right place.
 
 ### Get help with how your car behaves
 
-Open **Driver Feedback** with **How did it feel?** on a run on Track, or choose **Help me with my car** on the Bench. **Your car** is one page that grows as you answer: pick a picture card for what the car does (tipping, rear sliding, sudden catching, guide escape, hopping, lack of power, braking, gets worse during a run, inconsistent, or not sure), answer the follow-up questions with buttons, mark the quick checks as *Looks OK* or *Problem found*, and choose one of the things to try. *Try on Track day* takes a suggestion straight to the next run on Track day. **Every input is optional; no saved setup or measuring equipment is required.**
+Open **Driver Feedback** from the menu, with **How did it feel?** on a run on Track (it then says which run), or with **Help me with my car** on the Bench. **Your car** is one page that grows as you answer: pick a picture card for what the car does (tipping, rear sliding, sudden catching, guide escape, hopping, lack of power, braking, gets worse during a run, inconsistent, or not sure), answer the follow-up questions with buttons, mark the quick checks as *Looks OK* or *Problem found*, and choose one of the things to try. *Try on Track day* takes a suggestion straight to the next run on Track day. **Every input is optional; no saved setup or measuring equipment is required.**
 
 - Get practical checks, possible explanations, changes to explore, trade-offs and a suggested test. Optional questions distinguish corner entry/exit, braking/coasting and one-corner or left/right problems.
 - Include workbench numbers only when you choose. Go further when you like: Your setup, Look deeper (optional measurements), and Try & learn (record the outcome). Shared workbench inputs never need re-entry.

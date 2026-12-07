@@ -43,8 +43,8 @@ export function liveStats(input: Record<string,string>){
 // The places in the menu, and the page section each one shows. The sections keep their names (telemetry, trackday,
 // laps, analyze, feedback, library, settings), and so do the routes they always had: #telemetry still opens the Bench.
 // New routes: #bench, #track, #logbook (#logbook/run, #logbook/compare, #logbook/setups, #logbook/setups/compare),
-// #garage (#garage/cars). Driver Feedback belongs to a run, so the menu shows Track while it is open.
-const PLACE: Record<string,string>={telemetry:'bench',trackday:'track',laps:'logbook',analyze:'logbook',feedback:'track',library:'garage',settings:'settings'};
+// #garage (#garage/cars). Driver Feedback (#feedback) is a place of its own.
+const PLACE: Record<string,string>={telemetry:'bench',trackday:'track',laps:'logbook',analyze:'logbook',feedback:'feedback',library:'garage',settings:'settings'};
 const TITLE: Record<string,string>={telemetry:'Bench',trackday:'Track',laps:'Logbook',analyze:'Setups · Logbook',feedback:'Driver Feedback',library:'Garage',settings:'Settings'};
 /** The page section, sub-page and topic a hash shows: new routes are read as the section's own route. A part the hash
  *  does not have is undefined, as split() gives it (and as the page handlers have always received it). */
