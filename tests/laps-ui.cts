@@ -30,6 +30,8 @@ app.whenReady().then(async()=>{
   assert.deepEqual(await run("[...document.querySelectorAll('[data-lw-line]')].map(b=>b.textContent.trim())"),['Club circuit · lane 1 14','Club circuit · lane 2 1']);
   // Scoreboard and wall: 12 newest runs, a marker where the pinion changed, the record lap marked once.
   assert.match(await text('#lw-score'),/Record\s*\d+\.\d{3}/);assert.match(await text('#lw-score'),/Gained\s*−/);
+  // The Logbook heading says what the car gained on this track and lane.
+  assert.match(await text('#lw-title'),/^\d+\.\d{3} s a lap quicker since \d/);
   assert.equal(await run("document.querySelectorAll('[data-lw-run]').length"),12);assert.equal(await run("document.getElementById('lw-older').hidden"),false);
   assert.match(await text('#lw-older'),/Show 2 older runs/);await click('#lw-older');assert.equal(await run("document.querySelectorAll('[data-lw-run]').length"),14);
   assert.deepEqual(await run("[...document.querySelectorAll('.lw-change')].map(e=>e.textContent)"),['▼ changed: pinion 9 → 10']);

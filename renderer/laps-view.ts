@@ -4,7 +4,8 @@
 import * as PaceWallModel from './pace-wall-model.ts';
 import * as RaceModel from './race-model.ts';
 import * as RunNotesModel from './run-notes-model.ts';
-import { toast } from './app.ts';
+import { state, toast } from './app.ts';
+import { GarageUI } from './garage-view.ts';
 import { DataStore } from './data-store.ts';
 import { ManualLapsUI } from './manual-laps-ui.ts';
 import { sfIcon } from './paddock-icons.ts';
@@ -21,7 +22,7 @@ export const LapsUI=(()=>{
  const day=(s: string)=>{const d=new Date(s);return Number.isFinite(d.getTime())?dayFormat.format(d):'—';},full=(s: string)=>{const d=new Date(s);return Number.isFinite(d.getTime())?fullFormat.format(d):'—';};
  /** RaceModel's statistics of a run, and one line of the wall (PaceWallModel.lines). */ type Stats = ReturnType<typeof RaceModel.statistics>; type Line = Omit<ReturnType<typeof M.lines>[number],'runs'> & {runs:UiRun[]}; type Change = ReturnType<typeof M.changes>[number];
  const STORE='slotforge.telemetry.runnotes.v1',ROWS=12,COLUMNS=40;
- let runs: UiRun[]=[],car='',line='',runId='',mode='record',showAll=false,notes=RunNotesModel.empty(),notesError='';
+ let chosenFor: string|null=null,runs: UiRun[]=[],car='',line='',runId='',mode='record',showAll=false,notes=RunNotesModel.empty(),notesError='';
  const stats=new WeakMap<UiRun,Stats>(),statsOf=(run: UiRun)=>{if(!stats.has(run))stats.set(run,RaceModel.statistics(run));return stats.get(run)!;/* set just above */};
  // Green at the reference, through yellow, to red at the end of the scale.
  const RAMP=[[62,207,142],[201,226,101],[242,183,5],[240,138,75],[229,72,77]];
@@ -37,7 +38,7 @@ export const LapsUI=(()=>{
  function markup(){
   (document.querySelector('[data-route=analyze]') as HTMLElement).insertAdjacentHTML('beforebegin','<a href="#laps" data-route="laps">Laps</a>'); // page markup (this line and the next)
   (document.querySelector('[data-page=analyze]') as HTMLElement).insertAdjacentHTML('beforebegin',`<section data-page="laps" hidden>
-   <div class="page-head lw-head"><div><p class="eyebrow" id="lw-eyebrow">PACE BY CAR</p><h1>Laps</h1><nav class="lw-crumb" id="lw-crumb" hidden><a href="#laps">← Back to the wall</a><span id="lw-crumb-run"></span></nav></div>
+   <div class="page-head lw-head"><div><p class="eyebrow" id="lw-eyebrow">PACE BY CAR</p><h1 id="lw-title">Logbook</h1><nav class="lw-crumb" id="lw-crumb" hidden><a href="#laps">← Back to the wall</a><span id="lw-crumb-run"></span></nav></div>
     <div class="actions"><details class="lw-more"><summary class="btn ghost">More</summary><div class="lw-menu" id="lw-menu"><a class="btn ghost" href="#settings/paddock">${sfIcon('transfer')}Connect to Paddock</a><button class="btn ghost" id="race-export">${sfIcon('upload')}Export imported races</button><div id="lw-manual-tools"></div></div></details><button class="btn" data-race-sync>${sfIcon('history')}Refresh from Paddock</button><button class="btn primary" data-manual-add>${sfIcon('plus')}Add laps</button></div></div>
    <p class="note" id="race-error" role="alert" hidden></p><p class="note" id="race-quarantine" role="status" hidden></p><p class="note" id="lw-notes-error" role="alert" hidden></p>
    <div id="lw-view">
@@ -60,7 +61,10 @@ export const LapsUI=(()=>{
   </section>`);
  }
  function pick(list: UiRun[]){
-  const carList=M.cars(list);if(!carList.some(c=>c.key===car))car=carList[0]?.key||'';
+  const carList=M.cars(list),bench=state.setup?.carRef?GarageUI.byRef(state.setup.carRef):null,benchKey=bench?M.carKey({car:bench.name}):'';
+  // A car picked on this page holds until the Bench gets another car (the header switcher).
+  if(chosenFor!==benchKey&&benchKey&&carList.some(c=>c.key===benchKey)){car=benchKey;chosenFor=null;}
+  if(!carList.some(c=>c.key===car))car=carList[0]?.key||'';
   const lineList=M.lines(list,car);if(!lineList.some(l=>l.key===line))line=lineList[0]?.key||'';
   const current=lineList.find(l=>l.key===line);if(current&&!current.runs.some(r=>r.id===runId))runId=current.runs[0].id;
   return {carList,lineList,current};
@@ -81,6 +85,7 @@ export const LapsUI=(()=>{
  }
  function score(current: Line){
   const s=M.summary(current,statsOf),rec=s.record;
+  if(!$('lw-view').hidden)$('lw-title').textContent=s.gained===null||!s.since?'Logbook':s.gained<0?`${sec(-s.gained)} s a lap quicker since ${day(s.since.startedAt)}`:s.gained>0?`${sec(s.gained)} s a lap slower than on ${day(s.since.startedAt)}`:`The same pace as on ${day(s.since.startedAt)}`;
   const cell=(label: string,value: string,caption: string,cls='')=>`<div><span class="lw-label">${label}</span><strong class="lw-big ${cls}">${value}</strong><small>${caption}</small></div>`;
   $('lw-score').innerHTML=
    cell('Record',sec(rec?.lap.durationMs),rec?`${esc(day(rec.run.startedAt))} · ${esc(rec.run.sessionName)}`:'No record-eligible lap yet','lw-rec')+
@@ -155,12 +160,12 @@ export const LapsUI=(()=>{
  function open(id: string){const run=runs.find(r=>r.id===id);if(run){car=M.carKey(run);line=M.lineKey(run);runId=id;const l=M.lines(runs,car).find(x=>x.key===line);showAll=showAll||(l?.runs.indexOf(run)??0)>=ROWS;}navigate('laps');render();$('lw-drawer')?.scrollIntoView?.({block:'nearest'});}
  function route(page: string,sub: string){
   if(page!=='laps')return;const inSub=['run','compare'].includes(sub);
-  $('lw-view').hidden=inSub;$('lw-crumb').hidden=!inSub;$('lw-eyebrow').textContent=inSub?(sub==='run'?'FULL LAP ANALYSIS':'COMPARE TWO RUNS'):'PACE BY CAR';
+  $('lw-view').hidden=inSub;$('lw-crumb').hidden=!inSub;$('lw-eyebrow').textContent=inSub?'LOGBOOK':'PACE BY CAR';if(inSub)$('lw-title').textContent=sub==='run'?'Full lap analysis':'Compare two runs';
   if(!inSub)render();
  }
  function init(){
   readNotes();markup();
-  $('lw-cars').onclick=e=>{const b=(e.target as HTMLElement).closest('[data-lw-car]');if(!b)return;car=(b.dataset.lwCar as string);line='';runId='';showAll=false;render();}; // b matched [data-lw-car]
+  $('lw-cars').onclick=e=>{const b=(e.target as HTMLElement).closest('[data-lw-car]');if(!b)return;const bench=state.setup?.carRef?GarageUI.byRef(state.setup.carRef):null;chosenFor=bench?M.carKey({car:bench.name}):'';car=(b.dataset.lwCar as string);line='';runId='';showAll=false;render();}; // b matched [data-lw-car]
   $('lw-lines').onclick=e=>{const b=(e.target as HTMLElement).closest('[data-lw-line]');if(!b)return;line=(b.dataset.lwLine as string);runId='';showAll=false;render();}; // b matched [data-lw-line]
   $('lw-wall').onclick=e=>{const b=(e.target as HTMLElement).closest('[data-lw-run]');if(!b)return;runId=(b.dataset.lwRun as string);render();}; // b matched [data-lw-run]
   $('lw-older').onclick=()=>{showAll=!showAll;render();};
