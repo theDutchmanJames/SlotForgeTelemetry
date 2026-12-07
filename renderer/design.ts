@@ -1,24 +1,41 @@
 // Shared presentation only; calculation and saved-setup behaviour live elsewhere.
-// SlotForge Restyle (Pit Wall): the main menu is one slim bar. The six tabs sit in three groups on a dark track, the
-// connection and save status are small lights on the right, and the old grey line under it is gone (a new version opens its own window).
+// SlotForge Restyle (Pit Wall): the main menu is one slim bar: the car, its three places on a dark track, the
+// connection and save status as small lights on the right, the colour mode and the Settings cog. The old grey line
+// under it is gone (a new version opens its own window).
+import { CarSwitcher } from './car-switcher.ts';
 import { sfIcon, topicStyle } from './paddock-icons.ts';
 import { focusSetupInput } from './pages.ts';
+// The menu is one car's three places: Bench (change the car), Track (today's runs), Logbook (everything it has done).
+// The car switcher before it leads to the other cars and the Garage; Settings is the cog at the end. Driver Feedback is
+// opened from a run or the Bench. The old pages' links are replaced, and their routes still work (pages.ts).
+const PLACES: [route: string,label: string,icon: string][]=[['bench','Bench','setup'],['track','Track','history'],['logbook','Logbook','timer']];
 export function pitWall(){
   const nav=(document.querySelector('.main-nav') as HTMLElement),header=(document.querySelector('.app-header') as HTMLElement),bar=document.querySelector('.workspace-bar'); // page markup
-  const link=(route: string)=>nav.querySelector(`[data-route="${route}"]`);
-  const groups=[['Build','telemetry','trackday'],['Understand','laps','analyze','feedback'],['Keep','library','settings']].map(([label,...routes])=>{
-    const group=document.createElement('div');group.className='nav-group';group.setAttribute('role','group');group.setAttribute('aria-label',label);
-    for(const route of routes){const a=link(route);if(!a)continue;group.append(a);
-      for(const node of [...a.childNodes])if(node.nodeType===3&&(node.textContent as string).trim()){const word=document.createElement('span');word.className='nav-word';word.textContent=(node.textContent as string).trim();node.replaceWith(word);a.title=word.textContent;}} // a text node always has text
-    return group;
-  });
-  const rest=[...nav.children].filter(el=>!el.classList.contains('nav-group'));nav.replaceChildren(...groups.filter(g=>g.children.length),...rest);
+  const settings=(nav.querySelector('[data-route="settings"]') as HTMLAnchorElement); // page markup
+  const group=document.createElement('div');group.className='nav-group';group.setAttribute('role','group');group.setAttribute('aria-label','This car');
+  group.innerHTML=PLACES.map(([route,label,icon])=>`<a href="#${route}" data-route="${route}" title="${label}">${sfIcon(icon)}<span class="nav-word">${label}</span></a>`).join('');
+  nav.replaceChildren(group);
+  const brand=(header.querySelector('.brand') as HTMLAnchorElement);brand.href='#bench';CarSwitcher.build(brand); // page markup
   const lights=document.createElement('div');lights.className='status-lights';
   for(const id of ['paddock-global-status','save-state']){const el=document.getElementById(id);if(!el)continue;lights.append(el);
     const tip=()=>{el.title=el.textContent.trim();};tip();new MutationObserver(tip).observe(el,{childList:true,characterData:true,subtree:true});}
-  (header.querySelector('.theme-switch') as HTMLElement).before(lights); // page markup
+  const tone=(header.querySelector('.theme-switch') as HTMLElement);tone.before(lights); // page markup
+  // Settings: the cog after the colour mode; the link (and its route) stays the same.
+  settings.className='settings-cog';settings.setAttribute('aria-label','Settings');settings.title='Settings';
+  settings.querySelector('svg')?.remove();(settings.querySelector('.nav-word') as HTMLElement|null)?.remove();
+  for(const node of [...settings.childNodes])if(node.nodeType===3)node.remove();
+  settings.insertAdjacentHTML('afterbegin',sfIcon('settings'));tone.after(settings);
   // Everything in the old grey line under the menu now lives in the bar (the version is in the footer).
   bar?.remove();
+  logbookTabs();
+}
+// The Logbook is the Laps page and the Setups page; one row of tabs on both says where you are.
+export const LOGBOOK_TABS: [route: string,label: string,page: string][]=[['logbook','Laps','laps'],['logbook/setups','Setups','analyze']];
+function logbookTabs(){
+  for(const page of ['laps','analyze']){
+    const section=document.querySelector(`[data-page="${page}"]`);if(!section)continue;
+    section.insertAdjacentHTML('afterbegin',`<nav class="logbook-tabs" aria-label="Logbook">${LOGBOOK_TABS.map(([route,label,p])=>`<a href="#${route}" data-logbook-tab="${p}"${p===page?' aria-current="page"':''}>${label}</a>`).join('')}</nav>`);
+  }
 }
 export function initializeDesign(){
   const homeHead=(document.querySelector('[data-page=telemetry] .page-head') as HTMLElement),setupPanel=(document.querySelector('.setup-panel') as HTMLElement); // page markup

@@ -17,6 +17,7 @@ import { activeLibraryId, bindLibrary, initializeLibrary, library, openLibraryTa
 import { LibraryUI } from './library-shell.ts';
 import { initializeMagnetic, refreshMagneticInputs } from './magnetic-view.ts';
 import { analysisId, initializePages } from './pages.ts';
+import { CarSwitcher } from './car-switcher.ts';
 import { buildCurvePercent, buildPerformanceReadout, performanceCurve, performanceNumber, setBuildCurvePercent } from './performance-view.ts';
 import { RaceUI } from './race-ui.ts';
 import { ResultFolders } from './result-folders.ts';
@@ -105,6 +106,7 @@ export function refresh() {
   PredictionUI.refresh();
   InputHelp.refresh();
   updateLibraryStatus();
+  CarSwitcher.render();
 }
 export function renderCurves(input: Record<string,string>, model: ReturnType<typeof PerformanceModel.calculate>) {
   $('#curve-results').innerHTML = model.curveReady

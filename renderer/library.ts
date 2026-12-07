@@ -9,7 +9,7 @@ import { DataStore } from './data-store.ts';
 import { GarageUI } from './garage-view.ts';
 import { LibraryUI } from './library-shell.ts';
 import { sfIcon } from './paddock-icons.ts';
-import { focusSetupInput, navigate, renderAnalysis, selectedLibraryId, setAnalysisId, setSelectedLibraryId, showSavedAnalysis } from './pages.ts';
+import { focusSetupInput, navigate, pageOf, renderAnalysis, selectedLibraryId, setAnalysisId, setSelectedLibraryId, showSavedAnalysis } from './pages.ts';
 import { RaceUI } from './race-ui.ts';
 import { SetupsUI } from './setups-view.ts';
 import { Units, unitText, unitValue } from './units-ui.ts';
@@ -189,6 +189,6 @@ export function initializeLibrary() {
     }
     catch(error){libraryNotice(libraryFailure((error as Error)));}finally{(event.target as HTMLInputElement).value='';}
   };
-  window.addEventListener('storage',event=>{if(event.key===LIBRARY_KEY||event.key===null){readLibrary();renderLibrary();updateLibraryStatus();if(location.hash.startsWith('#analyze'))renderAnalysis();}});
+  window.addEventListener('storage',event=>{if(event.key===LIBRARY_KEY||event.key===null){readLibrary();renderLibrary();updateLibraryStatus();if(pageOf(location.hash)[0]==='analyze')renderAnalysis();}});
   renderLibrary();updateLibraryStatus();
 }

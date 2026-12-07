@@ -21,9 +21,16 @@ app.whenReady().then(async()=>{
   await reload();await run('localStorage.clear()');await reload();
   assert.equal(await text('#ratio-inline'),'3.000:1');assert.match(await text('#workbench-pairs'),/27.02/);
   assert.equal(await run(`document.querySelectorAll('[data-page=telemetry] .performance-curve').length`),0);
-  assert.equal(await run(`document.querySelectorAll('.main-nav a').length`),7);
-  // SlotForge Restyle (Pit Wall): three tab groups, status lights in the bar, no grey line under it.
-  assert.deepEqual(await run(`[...document.querySelectorAll('.main-nav .nav-group')].map(g=>[...g.querySelectorAll('a')].map(a=>a.dataset.route).join(' '))`),['telemetry trackday','laps analyze feedback','library settings']);
+  // The menu is one car's three places; the car switcher, the status lights and the Settings cog sit around it.
+  assert.deepEqual(await run(`[...document.querySelectorAll('.main-nav a')].map(a=>a.dataset.route)`),['bench','track','logbook']);
+  assert.equal(await run(`!!document.querySelector('.app-header .car-switch #car-switcher')&&!!document.querySelector('.app-header > .settings-cog[data-route=settings]')`),true);
+  assert.equal(await run(`document.querySelector('#car-menu #library-button #library-count')!==null`),true);
+  // Every route, new and old, opens its page and marks its place in the menu.
+  for(const [hash,page,place] of [['bench','telemetry','bench'],['telemetry','telemetry','bench'],['track','trackday','track'],['trackday','trackday','track'],['logbook','laps','logbook'],['laps','laps','logbook'],['logbook/run','laps','logbook'],['laps/compare','laps','logbook'],['logbook/setups','analyze','logbook'],['analyze','analyze','logbook'],['logbook/setups/compare','analyze','logbook'],['analyze/compare','analyze','logbook'],['feedback','feedback','track'],['garage','library',null],['library','library',null],['garage/cars','library',null],['library/garage','library',null],['settings','settings','settings']] as [hash: string,page: string,place: string|null][]){
+    await route(hash);assert.equal(await run(`document.querySelector('[data-page]:not([hidden])').dataset.page`),page,hash);
+    assert.equal(await run(`document.querySelector('[data-route][aria-current=page]')?.dataset.route??null`),place,hash);
+  }
+  await route('telemetry');
   assert.equal(await run(`!!document.querySelector('.app-header .status-lights #paddock-global-status')&&!!document.querySelector('.app-header .status-lights #save-state')`),true);
   assert.equal(await run(`!!document.querySelector('.workspace-bar')`),false,'the old grey line under the menu is gone');
   assert.equal(await run(`document.querySelectorAll('[data-input-jump]').length`),9);

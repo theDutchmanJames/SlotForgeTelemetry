@@ -14,7 +14,7 @@ app.whenReady().then(async()=>{
  const tick=async(name: string)=>{await run(`document.querySelector('[data-shelf-tick="'+${name==='workbench'?"'workbench'":`library.find(e=>e.setup.name===${JSON.stringify(name)}).id`}+'"]').click()`);await pause(250);};
  try{
   await win.loadFile(path.join(__dirname,'../renderer/index.html'));await pause(500);
-  assert.equal(await text('[data-route=analyze] .nav-word'),'Setups');
+  assert.equal(await text('[data-page=analyze] .logbook-tabs [aria-current=page]'),'Setups');
   await click('#load-example');await set('totalWeight','80');await set('name','Technical');await save('Technical');
   await set('pinion','10');await save('Fast <b>circuit</b>',true);await set('totalWeight','72');await save('Light',true);
   // Read one setup: its name on top, the topics under the shelf.

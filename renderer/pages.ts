@@ -7,6 +7,7 @@ import * as TelemetryModel from './telemetry-model.ts';
 import { AnalyzeNav } from './analyze-nav.ts';
 import { $, esc, renderCurves, state } from './app.ts';
 import { BackupsUI } from './backups-view.ts';
+import { CarSwitcher } from './car-switcher.ts';
 import { ChassisUI } from './chassis-view.ts';
 import { PredictionUI } from './driver-feedback-view.ts';
 import { GarageUI } from './garage-view.ts';
@@ -38,6 +39,22 @@ export function liveStats(input: Record<string,string>){
     ['Estimated peak mechanical power',m.motor.peakPowerW,'W',2,'peakPowerW'],['Estimated peak motor power / mass',m.powerToWeight,'W/kg',2,'powerToWeight']
   ] as [label: string,value: number|null,unit: string,digits: number,key: keyof typeof metricStyle][]/* each key is a metricStyle key */).map(([label,value,unit,digits,key])=>`<div class="performance-stat" data-category="${metricStyle[key][0]}">${metricHeading(key,label)}<strong data-performance-result="${key}">${unitValue(value,unit,digits)} <small>${Units.label(unit)}</small></strong>${key==='peakPowerW'?`<small class="metric-caption">at ${performanceNumber(m.motor.peakMotorRpm,0)} RPM</small>`:key==='powerToWeight'?`<small class="metric-caption">based on ${unitText(m.massG,'g')}</small>`:''}</div>`).join('')}</div><p class="hint">${m.motor.curveReady?'Peak mechanical power uses the ideal brushed DC model, before drivetrain losses; it is not a continuous rating.':'For power estimates, confirm brushed DC, stall torque and matching test voltages.'}${m.massG===null?' Add car weight for power-to-weight.':''}</p>`;
 }
+// The places in the menu, and the page section each one shows. The sections keep their names (telemetry, trackday,
+// laps, analyze, feedback, library, settings), and so do the routes they always had: #telemetry still opens the Bench.
+// New routes: #bench, #track, #logbook (#logbook/run, #logbook/compare, #logbook/setups, #logbook/setups/compare),
+// #garage (#garage/cars). Driver Feedback belongs to a run, so the menu shows Track while it is open.
+const PLACE: Record<string,string>={telemetry:'bench',trackday:'track',laps:'logbook',analyze:'logbook',feedback:'track',library:'garage',settings:'settings'};
+const TITLE: Record<string,string>={telemetry:'Bench',trackday:'Track',laps:'Logbook',analyze:'Setups · Logbook',feedback:'Driver Feedback',library:'Garage',settings:'Settings'};
+/** The page section, sub-page and topic a hash shows: new routes are read as the section's own route. A part the hash
+ *  does not have is undefined, as split() gives it (and as the page handlers have always received it). */
+export function pageOf(hash: string): [page: string,sub: string,topic: string]{
+  const [place,sub,topic]=hash.replace(/^#/,'').split('/'),none=(undefined as unknown as string);
+  if(place==='bench')return ['telemetry',sub,topic];
+  if(place==='track')return ['trackday',sub,topic];
+  if(place==='garage')return ['library',sub==='cars'?'garage':sub,topic];
+  if(place==='logbook')return sub==='setups'?['analyze',topic,none]:['laps',sub==='laps'?none:sub,topic];
+  return [place,sub,topic];
+}
 // navigate() renders straight away; the hashchange that follows the same change must not render the page a second time.
 export let renderedHash: string|null=null;
 export function navigate(route: string){if(location.hash!=='#'+route)location.hash=route;renderRoute();renderedHash=location.hash;}
@@ -46,10 +63,10 @@ export function renderRoute(){
   if(location.hash==='#analyze/predicted'){history.replaceState(null,'','#feedback');}
   // Laps used to live in Analyze and Library: old links land on the Laps page.
   const moved={'#analyze/races':'#laps/run','#analyze/racecompare':'#laps/compare','#analyze/progress':'#laps','#analyze/records':'#laps','#library/races':'#laps'}[location.hash];if(moved)history.replaceState(null,'',moved);
-  const [requested,sub,topic]=location.hash.slice(1).split('/'),page=['telemetry','trackday','laps','analyze','feedback','library','settings'].includes(requested)?requested:'telemetry';
+  const [requested,sub,topic]=pageOf(location.hash),page=Object.hasOwn(PLACE,requested)?requested:'telemetry';
   for(const section of document.querySelectorAll('[data-page]'))section.hidden=section.dataset.page!==page;
-  for(const link of document.querySelectorAll('[data-route]')){if(link.dataset.route===page)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
-  document.title=`${page==='feedback'?'Driver Feedback':page==='trackday'?'Track day':page==='analyze'?'Setups':page[0].toUpperCase()+page.slice(1)} · SlotForge Telemetry`;
+  for(const link of document.querySelectorAll('[data-route]')){if(link.dataset.route===PLACE[page])link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
+  document.title=`${TITLE[page]} · SlotForge Telemetry`;CarSwitcher.render();
   if(page==='trackday')TrackdayUI.render();
   if(page==='library'){readLibrary();renderLibrary();updateLibraryStatus();}
   if(page==='analyze'){

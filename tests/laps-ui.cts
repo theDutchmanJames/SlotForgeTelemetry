@@ -14,7 +14,7 @@ app.whenReady().then(async()=>{
  const pick=(selector: string,match: string)=>run(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(b=>b.textContent.includes(${JSON.stringify(match)})).click()`);
  try{
   await reload();await route('laps');
-  assert.equal(await run("document.querySelector('[data-route=laps]').closest('.nav-group').getAttribute('aria-label')"),'Understand');
+  assert.equal(await run("document.querySelector('[data-page=laps] .logbook-tabs [aria-current=page]').textContent"),'Laps');assert.equal(await run("document.querySelector('[data-route=logbook]').getAttribute('aria-current')"),'page');
   assert.equal(await run("document.getElementById('lw-empty').hidden"),false,'an empty page says how laps get here');await shot('empty');
   // Fourteen club runs of one car (a pinion change halfway), one run on lane 2 and one of another car.
   const base={driver:'Alex',source:'Notebook',notes:'',type:'practice',lengthM:20,sequenceConfirmed:true};
