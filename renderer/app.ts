@@ -19,6 +19,7 @@ import { initializeMagnetic, refreshMagneticInputs } from './magnetic-view.ts';
 import { analysisId, initializePages } from './pages.ts';
 import { CarSwitcher } from './car-switcher.ts';
 import { BenchSummary } from './bench-summary.ts';
+import { GarageStrip } from './garage-strip.ts';
 import { buildCurvePercent, buildPerformanceReadout, performanceCurve, performanceNumber, setBuildCurvePercent } from './performance-view.ts';
 import { RaceUI } from './race-ui.ts';
 import { ResultFolders } from './result-folders.ts';
@@ -210,6 +211,7 @@ export function startApp() {
   TrackdayUI.init();
   GarageUI.init();
   LibraryUI.build();
+  GarageStrip.init();
   BackupsUI.init();
   UpdatesUI.init();
   initializeDesign();

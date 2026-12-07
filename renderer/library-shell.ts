@@ -16,7 +16,7 @@ export const LibraryUI=(()=>{
     if(!page||!head||!nav||page.querySelector('.library-shell'))return;
     // The side list.
     nav.classList.remove('segmented');nav.classList.add('library-rail');nav.setAttribute('aria-label','Library');
-    const group=document.createElement('div');group.className='rail-group';group.innerHTML='<span class="rail-label">Library</span>';
+    const group=document.createElement('div');group.className='rail-group';group.innerHTML='<span class="rail-label">Garage</span>';
     for(const a of [...(nav.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>)]){const [icon,line]=ITEMS[a.hash]||['library',''],key=keyOf(a.hash),name=a.textContent.trim();
       a.className='rail-item';a.innerHTML=`${sfIcon(icon)}<span class="rail-text"><span>${esc(name)}</span><small data-rail-status="${key}">${esc(statuses[key]||line)}</small></span>`;group.append(a);}
     nav.append(group);

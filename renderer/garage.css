@@ -26,3 +26,15 @@
 #garage-tracks th small{display:block;font-weight:400;color:var(--muted)}
 .garage-car-field select{width:100%}
 @media(max-width:900px){.garage-layout{grid-template-columns:1fr}}
+
+/* ---------- The Garage's car cards (garage-strip.ts): every car, its setups, best lap and last run ---------- */
+.garage-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:0 0 20px}
+.garage-strip-empty{grid-column:1/-1;margin:0;padding:16px 18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+.garage-card{display:flex;flex-direction:column;gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.garage-card.current{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.garage-card-head h2{margin:0;font-size:22px}
+.garage-card-head small{color:var(--muted)}
+.garage-card-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.garage-card-facts dt{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.garage-card-facts dd{margin:2px 0 0;font-family:var(--sf-mono);font-size:15px}
+.garage-card .btn{align-self:flex-start;margin-top:auto}

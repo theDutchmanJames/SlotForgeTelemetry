@@ -9,6 +9,7 @@ import { LibraryUI } from './library-shell.ts';
 import { sfIcon } from './paddock-icons.ts';
 import { navigate } from './pages.ts';
 import { CarSwitcher } from './car-switcher.ts';
+import { GarageStrip } from './garage-strip.ts';
 import { RaceUI } from './race-ui.ts';
 import { TrackdayUI } from './trackday-view.ts';
 import { Units, unitText } from './units-ui.ts';
@@ -34,7 +35,7 @@ export const GarageUI=(()=>{
   function runsOf(car: GarageCar){return RaceUI.runs().filter(r=>car.source==='paddock'&&r.entryKind!=='manual'?r.hostId===car.databaseId&&r.carId===car.id:key(r.car)===key(car.name));}
   async function call(name: keyof Window['garage'],input?: unknown){if(!window.garage)throw Error('The garage requires the desktop app.');const r=await window.garage[name](input);if(!r?.ok)throw Error(r?.error||'Garage operation failed.');return r.value;}
   async function load(){try{view=await call('read');}catch{/* Browser preview or unavailable: empty garage. */}refresh();}
-  function refresh(){fillCarSelect();CarSwitcher.render();if(!q('#garage')?.hidden)render();TrackdayUI.suggest?.();}
+  function refresh(){fillCarSelect();CarSwitcher.render();GarageStrip.render();if(!q('#garage')?.hidden)render();TrackdayUI.suggest?.();}
   // Workbench: optional car for the setup. The select is bound like every other setup input (name="carRef").
   function fillCarSelect(){
     const select=(q('[name=carRef]') as HTMLSelectElement);if(!select)return;const current=state.setup.carRef||'',list=cars().filter(c=>!c.archived||c.ref===current);

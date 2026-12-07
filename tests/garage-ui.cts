@@ -52,6 +52,12 @@ app.whenReady().then(async()=>{
   assert.equal(await run("document.querySelector('.library-rail a[aria-current=page]').hash"),'#library/garage');
   assert.equal(await text('[data-rail-status=garage]'),'3 cars · 1 track');assert.match(await text('[data-rail-status=setups]'),/^\d+ saved setups?$/);
   assert.equal(await run("!!document.querySelector('.library-main #setup-library')&&!!document.querySelector('.library-main #garage')"),true);
+  // The Garage's car cards and the header's car menu list the same cars; the menu opens and closes from the keyboard.
+  const cards=await run("[...document.querySelectorAll('#garage-strip .garage-card h2')].map(h=>h.textContent)");assert.equal(cards.length,3);
+  await run("document.querySelector('#car-switcher').click()");assert.equal(await run("document.querySelector('#car-menu').hidden"),false);
+  assert.deepEqual(await run("[...document.querySelectorAll('#car-menu [data-car-ref] .car-menu-name')].map(s=>s.textContent)"),cards);
+  await run("document.querySelector('#car-menu').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+  assert.equal(await run("document.querySelector('#car-menu').hidden"),true);assert.equal(await run("document.activeElement.id"),'car-switcher');
   assert.deepEqual(await run("[...document.querySelectorAll('.control-strip .strip-tools .btn')].map(b=>b.id||b.textContent.trim())"),['Open workbench','library-import','library-backup']);
   assert.equal(await run("!!document.querySelector('.control-strip .strip-controls #library-search')&&!!document.querySelector('.control-strip .strip-controls #library-sort')"),true);
   assert.equal(await run("document.querySelector('#library-search').labels[0].textContent.trim()"),'Search names & notes','search keeps its name for screen readers');

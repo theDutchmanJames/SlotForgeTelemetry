@@ -8,6 +8,7 @@ import { AnalyzeNav } from './analyze-nav.ts';
 import { $, esc, renderCurves, state } from './app.ts';
 import { BackupsUI } from './backups-view.ts';
 import { CarSwitcher } from './car-switcher.ts';
+import { GarageStrip } from './garage-strip.ts';
 import { ChassisUI } from './chassis-view.ts';
 import { PredictionUI } from './driver-feedback-view.ts';
 import { GarageUI } from './garage-view.ts';
@@ -68,7 +69,7 @@ export function renderRoute(){
   for(const link of document.querySelectorAll('[data-route]')){if(link.dataset.route===PLACE[page])link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
   document.title=`${TITLE[page]} · SlotForge Telemetry`;CarSwitcher.render();
   if(page==='trackday')TrackdayUI.render();
-  if(page==='library'){readLibrary();renderLibrary();updateLibraryStatus();}
+  if(page==='library'){readLibrary();renderLibrary();updateLibraryStatus();GarageStrip.render();}
   if(page==='analyze'){
     readLibrary();renderAnalysis();const compare=sub==='compare';
     $('#analysis-overview').hidden=compare;$('#analysis-compare').hidden=!compare;SetupsUI.route(compare);

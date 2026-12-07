@@ -5,6 +5,7 @@ import * as CalculatorModel from './calculator-model.ts';
 import { esc, replaceWorkbench, state } from './app.ts';
 import { GarageUI } from './garage-view.ts';
 import { library, openLibraryTask } from './library.ts';
+import { navigate } from './pages.ts';
 import { sfIcon } from './paddock-icons.ts';
 
 export const CarSwitcher=(()=>{
@@ -43,12 +44,14 @@ export const CarSwitcher=(()=>{
     if(!list)return;const ref=state.setup?.carRef||'',cars=GarageUI.cars().filter(c=>!c.archived||c.ref===ref);
     list.innerHTML=cars.length?cars.map(c=>{const n=setupsOf(c.ref).length;return `<button type="button" role="menuitemradio" aria-checked="${c.ref===ref}" data-car-ref="${esc(c.ref)}"><span class="car-menu-name">${esc(c.name)}</span><small>${n?n+' setup'+(n===1?'':'s'):'No setups yet'}${c.source==='paddock'?' · Paddock':''}</small></button>`;}).join(''):'<p class="car-menu-empty">No cars yet. Add one in the Garage.</p>';
   }
-  function pick(ref: string){
-    close(true);if(ref===(state.setup?.carRef||''))return;
+  // From the header (stays on the page) or the Garage (bench: opens the Bench too). Loading asks first, as always.
+  function pick(ref: string,bench=false){
+    close(!bench);if(ref===(state.setup?.carRef||'')){if(bench)navigate('telemetry');return;}
     const latest=setupsOf(ref).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];
     if(latest){openLibraryTask('load',latest.id);return;}
     const car=GarageUI.byRef(ref);
+    if(bench)navigate('telemetry');
     replaceWorkbench({setup:{...CalculatorModel.blank(),carRef:ref,name:car?car.name:''},reference:null},`Start a new setup for ${car?car.name:'this car'}?`);
   }
-  return {build,render,close};
+  return {build,render,close,pick};
 })();
