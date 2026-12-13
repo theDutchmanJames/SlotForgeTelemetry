@@ -22,7 +22,7 @@ SlotForge Timing and Paddock keep their races in one shared SQLite library on th
 2. In Telemetry, open **Settings → Connect to Paddock** and choose **Read the shared library**. Telemetry reads every race into its own saved collection.
 3. Telemetry remembers this choice: it reads the library again when it starts, and checks for new races when you come back to it. **Refresh races** checks straight away.
 
-Telemetry opens the library with the same engine that Timing ships (`vendor/slotforge-library`, checked against its manifest) and only reads it. It never creates a library: without one, the button says so. The races go into the same saved collection as **Paddock on this computer**, so a race read both ways is listed once. Paddock cars and their photos still come from Paddock on this computer.
+Telemetry opens the library with the same engine that Timing ships (`vendor/slotforge-library`, checked against its manifest) and only reads it. It reads the races SlotForge Timing recorded; races SlotForge Grid recorded (digital, where the lane number is the car's slot) stay out, as they do in Timing. It never creates a library: without one, the button says so. The races go into the same saved collection as **Paddock on this computer**, so a race read both ways is listed once. Paddock cars and their photos still come from Paddock on this computer.
 
 If the library was moved or replaced, Telemetry says so; choose **Read the shared library** again.
 

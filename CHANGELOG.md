@@ -7,6 +7,7 @@
 - **Settings → Connect to Paddock → Read the shared library** reads every race from the library that SlotForge Timing and Paddock share on this computer. Neither app has to be running. Telemetry reads it through the same engine Timing ships, only reads, and never creates or changes the library.
 - The races go into the same saved collection as **Paddock on this computer**, so a race is never listed twice, and they stay available offline. Telemetry remembers the choice, reads the library again at start, and checks for new races when you come back to the app.
 - Paddock cars and their photos still come from **Paddock on this computer**.
+- Telemetry ships shared library **1.2.1**, the version Timing and Paddock (v1.10.4) ship. It reads only the races **SlotForge Timing** recorded, as Timing does: SlotForge Grid's digital races, where the lane number is the car's slot, stay out of the Logbook and the lane records.
 - **Fixed:** a race from Timing's history without a recorded car configuration made the race details fail to show; they now say "No configuration was recorded for this race".
 
 ## 0.16.0 — 7 December 2026 · One car, three places

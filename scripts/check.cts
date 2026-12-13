@@ -8,4 +8,4 @@ console.log('Type checks passed.');
 // The shared library engine must be exactly the artifact Timing and Paddock ship (scripts/vendor-library.cts).
 const problems=(require('./vendor-library.cts') as import('./vendor-library.cts').Exports).verify();
 if(problems.length){console.error('vendor/slotforge-library does not match its manifest:\n '+problems.join('\n '));process.exit(1);}
-console.log('Shared library engine matches its manifest.');
+console.log('Shared library '+(require('./vendor-library.cts') as import('./vendor-library.cts').Exports).libraryVersion()+' matches its manifest.');

@@ -19,7 +19,9 @@ async function library(t: import('node:test').TestContext,races: [string,number[
  t.after(()=>timing.close());
  const reader=new SharedLibraryReader(profile,{root,engineFile:ENGINE});
  const client=new LocalHistoryClient(path.join(profile,'paddock-shared-history-v1.json'),{library:reader,scanner:async()=>[]});t.after(()=>{client.disconnect();return reader.close();});
- return {dir,root,profile,timing,databaseId:s.databaseId as string,reader,client,add};
+ // A digital race SlotForge Grid recorded under its own name (library 1.2.1); lane 27 is a car slot, not a lane.
+ const addGrid=async(id: string,times: number[])=>{const r=raw(id,times);for(const lap of r.laps)lap.lane=27;await timing.historyWrite({version:1,...identity,operationId:'grid-'+id,sourceId:'grid',sessionId:id,editor:{installationId:'grid',application:'SlotForge Grid',name:'Grid'},reason:'Recorded evidence',action:'create',expected:null,bundle:projection.bundle(r,s.databaseId,{'timing-car':car.carId})});};
+ return {dir,root,profile,timing,databaseId:s.databaseId as string,reader,client,add,addGrid};
 }
 
 test('reads every race from the shared library into the same cache, without Paddock running',async t=>{
@@ -75,4 +77,15 @@ test('the routes paddock-local asks for are answered from the engine',async t=>{
  const e=list.entries[0],head=await l.reader.get(`/v1/shared-history/sessions/${e.sourceId}/${e.sessionId}`);assert.equal(head.resultToken,e.resultToken);
  await assert.rejects(l.reader.get('/v1/scalable/cars'),/cannot answer/);
  assert.match(libraryRoot('win32',{LOCALAPPDATA:'C:\\Users\\x\\AppData\\Local'}),/SlotForge[\\/]shared-library[\\/]v1$/);
+});
+
+test('only the races Timing recorded are read: digital races SlotForge Grid recorded stay out',async t=>{
+ const l=await library(t,[['race-1',[10200,10100]]]);await l.addGrid('grid-1',[8000,8100]);
+ assert.equal(engine.version,'1.2.1');assert.equal((await l.timing.status()).capabilities.applications,1);
+ const sources=(await l.timing.sources({})).rows.map((r: {application: string; sessions: number})=>r.application+': '+r.sessions).sort();
+ assert.deepEqual(sources,['SlotForge Grid: 1','SlotForge Timing: 1'],'the library holds both races');
+ await l.client.connect({via:'library'});const r=await l.client.sync();assert.equal(r.lastImport?.sessions,1);
+ assert.deepEqual(l.client.hosts()[0]!.results.map((x: any /* a projected result, read for its session */)=>x.payload.sessionId),['race-1']);
+ // A Grid race added later changes nothing Telemetry shows, and is still not read.
+ await l.addGrid('grid-2',[8200]);const next=await l.client.sync();assert.equal(next.lastImport?.sessions,1);assert.equal(next.downloaded,0);
 });

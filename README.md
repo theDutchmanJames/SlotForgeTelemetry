@@ -230,7 +230,7 @@ Confirm the sequence only when the times form one consecutive stint. Numbered in
 
 ### Read race sessions from Timing and Paddock
 
-**The shared library on this computer:** choose **Settings → Connect to Paddock → Read the shared library**. SlotForge Timing and Paddock keep their races in one shared library on this computer; Telemetry reads it directly, so neither app has to be running. It reads every race, keeps them for offline use, remembers the choice, and checks for new races when you return to the app. Telemetry only reads the library and never changes it. Timing or Paddock must have created the library once. Paddock cars still come from **Paddock on this computer** (below).
+**The shared library on this computer:** choose **Settings → Connect to Paddock → Read the shared library**. SlotForge Timing and Paddock keep their races in one shared library on this computer; Telemetry reads it directly, so neither app has to be running. It reads every race, keeps them for offline use, remembers the choice, and checks for new races when you return to the app. Telemetry only reads the library and never changes it, and it reads the races SlotForge Timing recorded (SlotForge Grid's digital races stay out). Timing or Paddock must have created the library once. Paddock cars still come from **Paddock on this computer** (below).
 
 **Paddock on the same computer:** choose **Settings → Connect to Paddock → Connect to Paddock on this computer**. One click, no password. Telemetry imports every race in the collection, including races Timing saved to a **Shared library**, and keeps them up to date when you return to the app.
 

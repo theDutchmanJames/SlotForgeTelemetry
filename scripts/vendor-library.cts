@@ -18,9 +18,10 @@ function verify(folder=here): string[]{
  for(const f of walk(folder))if(f!=='MANIFEST.json'&&!listed.has(f))problems.push('not in the manifest: '+f);
  return problems;
 }
-function engineVersion(folder=here){return (JSON.parse(fs.readFileSync(path.join(folder,'MANIFEST.json'),'utf8')) as Manifest).engineVersion;}
-module.exports={verify,engineVersion};
-export type Exports={verify: typeof verify; engineVersion: typeof engineVersion};
+// The library version is the package's (1.2.1); the MANIFEST's engineVersion is the engine protocol, which stays 1.0.0.
+function libraryVersion(folder=here){return (JSON.parse(fs.readFileSync(path.join(folder,'package.json'),'utf8')) as {version:string}).version;}
+module.exports={verify,libraryVersion};
+export type Exports={verify: typeof verify; libraryVersion: typeof libraryVersion};
 if(require.main===module){
  const from=process.argv[2];
  if(from){
@@ -30,5 +31,5 @@ if(require.main===module){
  }
  const problems=verify();
  if(problems.length){console.error('vendor/slotforge-library does not match its manifest:\n '+problems.join('\n '));process.exit(1);}
- console.log('Shared library engine '+engineVersion()+': every file matches its manifest.');
+ console.log('Shared library '+libraryVersion()+': every file matches its manifest.');
 }
