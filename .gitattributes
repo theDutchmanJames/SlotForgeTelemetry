@@ -1,3 +1,6 @@
 *.sh text eol=lf
 *.command text eol=lf
 *.cmd text eol=crlf
+
+# The shared library engine keeps its exact bytes: every file is checked against MANIFEST.json.
+vendor/** -text

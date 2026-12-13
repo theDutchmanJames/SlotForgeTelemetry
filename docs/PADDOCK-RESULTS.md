@@ -14,6 +14,18 @@ Use **Import / refresh results** later to fetch new or corrected sessions. Only 
 
 Telemetry remembers the collection and address you used last (in `paddock-connection-v1.json` in its profile), but never the password. Paddock chooses a new port every time it starts, so when you open **Connect to Paddock** Telemetry searches for that collection again and fills in its new address. Choose **Forget** to clear it. Passwords stay in memory only; disconnecting or closing Telemetry forgets them. Imported results stay on your computer and can be read offline. No Timing/Paddock result or car specification is edited by Telemetry.
 
+## The shared library on this computer
+
+SlotForge Timing and Paddock keep their races in one shared SQLite library on this computer. Telemetry can read it directly; neither app has to be running.
+
+1. Open Timing or Paddock once, so the library exists.
+2. In Telemetry, open **Settings → Connect to Paddock** and choose **Read the shared library**. Telemetry reads every race into its own saved collection.
+3. Telemetry remembers this choice: it reads the library again when it starts, and checks for new races when you come back to it. **Refresh races** checks straight away.
+
+Telemetry opens the library with the same engine that Timing ships (`vendor/slotforge-library`, checked against its manifest) and only reads it. It never creates a library: without one, the button says so. The races go into the same saved collection as **Paddock on this computer**, so a race read both ways is listed once. Paddock cars and their photos still come from Paddock on this computer.
+
+If the library was moved or replaced, Telemetry says so; choose **Read the shared library** again.
+
 ## Paddock on this computer
 
 When Paddock runs on the same computer as Telemetry, use this connection. It imports **every** race in the collection, including races Timing saved to a **Shared library**. Those races use Paddock's newer `history-v1` format, which Paddock does not offer over the network.

@@ -7,6 +7,7 @@ import { execFile } from 'node:child_process';
 import { validatePayload } from './paddock-validation.ts';
 import { atomicWrite } from './data-files.ts';
 import * as projection from './shared-history-projection.ts';
+import { SharedLibraryReader } from './shared-library-reader.ts';
 // "Paddock on this computer": a read-only reader for Paddock's trusted-local shared-history API.
 // It sees every accepted race in the collection, both timing-v1 and history-v1 (Timing's Shared library).
 // The descriptor holds a credential: it never leaves the main process, and is never logged or saved.
@@ -32,8 +33,9 @@ type Technical=Record<string,string>;// a car's current technical configuration
 interface CarEntry{id:string;revision:number;name?:string;maker:string;marque:string;model:string;scale:string;raceClass:string;availability:string;archived:boolean;technical:Technical|null;photo:CarPhoto|null;}
 interface CarHost{id:string;name:string;syncedAt:string;cursor:string;cars:CarEntry[];}
 interface CarCache{version:1;hosts:CarHost[];}// paddock-cars-v1.json
-interface Connection{descriptor:Descriptor;databaseId:string;name:string;}
-interface Selected{databaseId:string;name:string;}// paddock-local-v1.json without its version
+// via: 'paddock' reads a running Paddock's local API; 'library' reads the shared SQLite library itself (no descriptor).
+interface Connection{via:'paddock'|'library';descriptor:Descriptor|null;databaseId:string;name:string;}
+interface Selected{databaseId:string;name:string;via:'paddock'|'library';}// paddock-local-v1.json without its version
 interface LastImport{at:string;sessions:number;downloaded:number;skipped:number;unsupported:number;}
 interface ListingEntry{sourceId:string;sessionId:string;format:string;accepted:Accepted;resultToken:string;}// one entry of Paddock's session listing
 type Get=(route:string)=>Promise<any>;// any: Paddock's JSON response, checked field by field by each caller
@@ -150,11 +152,12 @@ class LocalHistoryClient{
  declare file: string;declare settingsFile: string;declare folder: string|undefined;declare scanner: typeof scan;
  declare timeout: number;declare transferTimeout: number;declare connection: Connection|null;declare busy: boolean;declare abort: AbortController;declare generation: number;
  declare data: SharedHistoryCache;declare loadError: string;declare lastImport: LastImport|null;
- declare carsFile: string;declare photoDir: string;declare cars: CarCache;declare carsError: string;declare selected: Selected|null;
+ declare carsFile: string;declare photoDir: string;declare cars: CarCache;declare carsError: string;declare selected: Selected|null;declare library: SharedLibraryReader;
  /**
   * @param file Where the imported races are kept.
   * @param options folder: Paddock's discovery folder (tests only).*/
- constructor(file: string,{folder,scanner=scan,requestTimeout=15000,transferTimeout=600000}: { folder?: string; scanner?: typeof scan; requestTimeout?: number; transferTimeout?: number; }={}){
+ constructor(file: string,{folder,scanner=scan,requestTimeout=15000,transferTimeout=600000,library}: { folder?: string; scanner?: typeof scan; requestTimeout?: number; transferTimeout?: number; library?: SharedLibraryReader }={}){
+  this.library=library||new SharedLibraryReader(path.dirname(file));
   this.file=file;this.settingsFile=path.join(path.dirname(file),'paddock-local-v1.json');this.folder=folder;this.scanner=scanner;
   this.timeout=requestTimeout;this.transferTimeout=transferTimeout;this.connection=null;this.busy=false;this.abort=new AbortController();this.generation=0;
   this.data={version:1,hosts:[]};this.loadError='';this.lastImport=null;
@@ -162,14 +165,15 @@ class LocalHistoryClient{
   catch{this.loadError='The saved races from Paddock on this computer could not be read. They are kept untouched; choose Rebuild to archive them and import again.';}
   this.carsFile=path.join(path.dirname(file),'paddock-cars-v1.json');this.photoDir=path.join(path.dirname(file),'paddock-car-photos');this.cars={version:1,hosts:[]};this.carsError='';
   try{if(fs.existsSync(this.carsFile))this.cars=checkCars(JSON.parse(fs.readFileSync(this.carsFile,'utf8')));}catch{this.carsError='Saved Paddock cars could not be read; they will be downloaded again.';}
-  this.selected=null;try{const s=JSON.parse(fs.readFileSync(this.settingsFile,'utf8'));if(s?.version===1&&ID.test(s.databaseId)&&typeof s.name==='string'&&s.name.length<=200)this.selected={databaseId:s.databaseId,name:s.name};}catch{/* Nothing selected yet. */}
+  this.selected=null;try{const s=JSON.parse(fs.readFileSync(this.settingsFile,'utf8'));if(s?.version===1&&ID.test(s.databaseId)&&typeof s.name==='string'&&s.name.length<=200)this.selected={databaseId:s.databaseId,name:s.name,via:s.via==='library'?'library':'paddock'};}catch{/* Nothing selected yet. */}
  }
  // The renderer only ever sees names and IDs, never addresses or tokens.
- status(){return {connection:this.connection?{id:this.connection.databaseId,name:this.connection.name}:null,selected:this.selected,error:this.loadError,lastImport:this.lastImport};}
+ status(){return {connection:this.connection?{id:this.connection.databaseId,name:this.connection.name,via:this.connection.via}:null,selected:this.selected,error:this.loadError,lastImport:this.lastImport,library:this.library.available()};}
  hosts(){return this.data.hosts.map(h=>({id:h.id,name:h.name,kind:'local',syncedAt:h.syncedAt,revision:0,results:h.sessions.flatMap(e=>{try{return [projection.result(e,h.id)];}catch{return [];}})}));}
  async libraries(){return (await this.scanner({folder:this.folder||directory()})).map(d=>({databaseId:d.databaseId,name:d.name}));}
  async exclusive<T>(task: ()=>Promise<T>): Promise<T>{if(this.busy)throw Error('Wait for the current Paddock import to finish.');this.busy=true;try{return await task();}finally{this.busy=false;}}
- async connect(input: {databaseId?: string}={}){return this.exclusive(async()=>{
+ async connect(input: {databaseId?: string; via?: string}={}){return this.exclusive(async()=>{
+  if(input.via==='library')return this.openLibrary();
   const all=await this.scanner({folder:this.folder||directory()}),wanted=input.databaseId??this.selected?.databaseId;
   const matches=wanted?all.filter(d=>d.databaseId===wanted):all;
   if(!all.length)throw Error('Paddock was not found on this computer. Start Paddock and check that Connections → Paddock on this computer is turned on.');
@@ -181,21 +185,31 @@ class LocalHistoryClient{
  });}
  async open(d: Descriptor){
   this.disconnect();const generation=this.generation;
-  const c: Connection={descriptor:d,databaseId:d.databaseId,name:d.name};
+  const c: Connection={via:'paddock',descriptor:d,databaseId:d.databaseId,name:d.name};
   const status=await this.request(c,'/v1/status',{status:true});
   if(generation!==this.generation)throw Error('Connection cancelled.');
   if(status?.protocol!==2||status.id!==d.databaseId||status.localInstanceId!==d.instanceId||typeof status.name!=='string')throw Error('This is not the Paddock collection Telemetry expected. Try again.');
   if(status.permissions?.timingResults!==true)throw Error('Paddock on this computer does not allow reading race results.');
   const cap=status.capabilities?.sharedHistory;
   if(cap?.version!==1||cap.features?.historyReads!==true||cap.sessions!=='/v1/shared-history/sessions')throw Error('This Paddock version cannot share its race history yet. Update Paddock.');
-  c.name=status.name;this.connection=c;this.selected={databaseId:c.databaseId,name:c.name};
-  try{atomicWrite(this.settingsFile,JSON.stringify({version:1,...this.selected}));}catch{/* Convenience only. */}
+  c.name=status.name;this.connection=c;this.remember(c);
   return this.status();
  }
- disconnect(){this.abort.abort();this.abort=new AbortController();this.generation++;this.connection=null;return this.status();}
+ // The shared library: opened through the engine, read-only; its races go into the same cache as Paddock's.
+ async openLibrary(){
+  this.disconnect();const generation=this.generation;
+  await this.library.open();
+  if(generation!==this.generation){await this.library.close();throw Error('Connection cancelled.');}
+  const id=this.library.databaseId,known=this.data.hosts.find(h=>h.id===id)?.name||(this.selected?.databaseId===id?this.selected.name:'');
+  const c: Connection={via:'library',descriptor:null,databaseId:id,name:known||'Shared library'};
+  this.connection=c;this.remember(c);return this.status();
+ }
+ remember(c: Connection){this.selected={databaseId:c.databaseId,name:c.name,via:c.via};try{atomicWrite(this.settingsFile,JSON.stringify({version:1,...this.selected}));}catch{/* Convenience only. */}}
+ disconnect(){this.abort.abort();this.abort=new AbortController();this.generation++;if(this.connection?.via==='library')this.library.close();this.connection=null;return this.status();}
  forget(){this.disconnect();this.selected=null;try{fs.rmSync(this.settingsFile,{force:true});}catch{}return this.status();}
  async request(c: Connection,route: string,{status=false,signal=this.abort.signal}: {status?: boolean; signal?: AbortSignal}={}): Promise<any>{// any: Paddock's JSON, checked by each caller
-  const d=c.descriptor;let response;
+  if(c.via==='library'){if(signal.aborted)throw Error('Import cancelled.');const r=await this.library.get(route);if(signal.aborted)throw Error('Import cancelled.');return r;}
+  const d=c.descriptor!;let response;// !: a Paddock connection always has its descriptor
   try{response=await fetch(d.address+route,{method:'GET',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(this.timeout)]),
    headers:{Authorization:'Bearer '+d.token,'X-SlotForge-Instance':d.instanceId,...(status?{'X-SlotForge-Extensions':'shared-history-v1'}:{'X-SlotForge-Database':c.databaseId})}});}
   catch(e){throw networkError(e);}
@@ -270,7 +284,8 @@ class LocalHistoryClient{
   this.persist(next);this.data=next;
   this.lastImport={at:next.hosts.at(-1)!.syncedAt,sessions:sessions.length,downloaded,skipped,unsupported};// !: next.hosts ends with the host built just above
   // The car catalogue follows the races; a problem there never undoes a completed race import.
-  try{await this.syncCars(c,get);this.carsError='';}catch(e){if((e as Error).name==='AbortError'||this.connection!==c)throw e;this.carsError='Paddock cars could not be refreshed: '+(e as Error).message;}
+  // Cars come from a running Paddock only; reading the library keeps the cars imported before.
+  if(c.via==='paddock')try{await this.syncCars(c,get);this.carsError='';}catch(e){if((e as Error).name==='AbortError'||this.connection!==c)throw e;this.carsError='Paddock cars could not be refreshed: '+(e as Error).message;}
   return {...this.status(),downloaded,skipped,unsupported};
  }
  // Paddock owns its cars. Telemetry keeps a read-only copy: metadata, current technical configuration and photo.

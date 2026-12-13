@@ -228,7 +228,9 @@ Saved runs are ordinary manual sessions, so they appear on the **Laps** wall wit
 
 Confirm the sequence only when the times form one consecutive stint. Numbered input preserves missing-lap gaps; selected or unordered laps can still be analysed without claiming continuous runs. Generic CSV files with arbitrary columns are not imported automatically. [Manual lap-entry guide](docs/PADDOCK-RESULTS.md#manual-lap-data-without-paddock).
 
-### Read race sessions from Paddock
+### Read race sessions from Timing and Paddock
+
+**The shared library on this computer:** choose **Settings → Connect to Paddock → Read the shared library**. SlotForge Timing and Paddock keep their races in one shared library on this computer; Telemetry reads it directly, so neither app has to be running. It reads every race, keeps them for offline use, remembers the choice, and checks for new races when you return to the app. Telemetry only reads the library and never changes it. Timing or Paddock must have created the library once. Paddock cars still come from **Paddock on this computer** (below).
 
 **Paddock on the same computer:** choose **Settings → Connect to Paddock → Connect to Paddock on this computer**. One click, no password. Telemetry imports every race in the collection, including races Timing saved to a **Shared library**, and keeps them up to date when you return to the app.
 
@@ -236,7 +238,7 @@ Confirm the sequence only when the times form one consecutive stint. Numbered in
 
 Telemetry imports reviewed sessions that **SlotForge Timing has already delivered to Paddock**, including measured laps and captured car configurations. Import once and analyse the saved results offline. Refresh retrieves new or corrected sessions; supported hosts can notify Telemetry of changes while connected. Corrections replace previous versions, and withdrawn or quarantined sessions stop contributing to analysis and records.
 
-The connection is read-only: Telemetry does not change Paddock's cars or Timing's race results. Passwords stay in memory and are forgotten on disconnect or exit. **Telemetry analyses recorded data; it does not time laps or receive live sensor readings.** [Connection and recovery guide](docs/PADDOCK-RESULTS.md).
+Every connection is read-only: Telemetry does not change Paddock's cars or Timing's race results. Passwords stay in memory and are forgotten on disconnect or exit. **Telemetry analyses recorded data; it does not time laps or receive live sensor readings.** [Connection and recovery guide](docs/PADDOCK-RESULTS.md).
 
 ### Every run on one wall
 

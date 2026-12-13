@@ -6,19 +6,21 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { PaddockClient } from './paddock-client.ts';
 import { LocalHistoryClient } from './paddock-local.ts';
+import { SharedLibraryReader } from './shared-library-reader.ts';
 import { GarageStore } from './garage-store.ts';
 import * as discovery from './paddock-discovery.ts';
 import { ManualLapsStore, readBackup } from './manual-laps-store.ts';
-// localFolder and scan exist for tests only: the app always uses Paddock's per-user discovery folder and the network.
-function registerPaddock(profile: string,{localFolder,scan=discovery.scan}: { localFolder?: string; scan?: typeof discovery.scan }={}){
+// localFolder, scan and libraryRoot exist for tests only: the app always uses Paddock's per-user discovery folder,
+// the network, and the shared library's per-user registration folder.
+function registerPaddock(profile: string,{localFolder,scan=discovery.scan,libraryRoot}: { localFolder?: string; scan?: typeof discovery.scan; libraryRoot?: string }={}){
  const client=new PaddockClient(path.join(profile,'paddock-results-v1.json'));let scanning: ReturnType<typeof discovery.scan>|null=null;
- const local=new LocalHistoryClient(path.join(profile,'paddock-shared-history-v1.json'),{folder:localFolder});
+ const local=new LocalHistoryClient(path.join(profile,'paddock-shared-history-v1.json'),{folder:localFolder,library:new SharedLibraryReader(profile,{root:libraryRoot})});
  // One combined race library: a collection read on this computer (both formats) replaces its older network import.
  const combined=(view: ReturnType<PaddockClient['view']>)=>{const localHosts=local.hosts(),ids=new Set(localHosts.map(h=>h.id));return {...view,data:{version:1,hosts:[...localHosts,...view.data.hosts.filter(h=>!ids.has(h.id))]},local:local.status()};};
  const withLocal=(value: object)=>({...combined(client.view()),...value,local:local.status()});
  // p (here and in the garage and manual lap handlers): what the page sent (any: unchecked; each store checks it).
  const handlers={read:()=>combined(client.view()),
-  localLibraries:()=>local.libraries(),localConnect:(p: any)=>local.connect({databaseId:p?.databaseId}).then(()=>withLocal({})),localSync:()=>local.sync().then(r=>withLocal({imported:r})),
+  localLibraries:()=>local.libraries(),localConnect:(p: any)=>local.connect({databaseId:p?.databaseId,via:p?.via}).then(()=>withLocal({})),localSync:()=>local.sync().then(r=>withLocal({imported:r})),
   localDisconnect:()=>{local.disconnect();return withLocal({});},localForget:()=>{local.forget();return withLocal({});},
   localRebuild:async()=>{const answer=await dialog.showMessageBox({type:'warning',title:'Rebuild races from Paddock on this computer?',message:'Archive the unreadable saved races and import them again?',detail:'The original file is kept beside the new one. Setups, manual laps and network imports are unaffected.',buttons:['Cancel','Archive and rebuild'],defaultId:0,cancelId:0});if(answer.response===1)local.rebuild();return withLocal({});},discover:()=>scanning||(scanning=scan({duration:3000}).finally(()=>scanning=null)),connect:(p: any)=>client.connect(p).then(combined),disconnect:()=>combined(client.disconnect()),forget:()=>combined(client.forget()),sync:()=>client.sync().then(combined),watch:()=>client.watch(),
   rebuild:async()=>{const answer=await dialog.showMessageBox({type:'warning',title:'Rebuild unreadable race-result cache?',message:'Archive the unreadable cache and start a fresh race-result library?',detail:'The original file will be kept beside the cache. Saved calculator setups are unaffected. Reconnect and import from Paddock afterwards.',buttons:['Cancel','Archive and rebuild'],defaultId:0,cancelId:0});return combined(answer.response===1?client.rebuild():client.view());},
