@@ -40,6 +40,7 @@ import * as pageTelemetryView from './telemetry-view.ts';
 import * as pageLibrary from './library.ts';
 import * as pagePages from './pages.ts';
 import * as pageHelp from './help.ts';
+import * as pageHelpGuides from './help-guides.ts';
 import * as pageCalcMap from './calc-map.ts';
 import * as pageLapsView from './laps-view.ts';
 import * as pageManualLapsUi from './manual-laps-ui.ts';
@@ -68,7 +69,7 @@ import * as pageApp from './app.ts';
 // The page's globals, as they were when every part was a plain script: the desktop tests and the console use them.
 // Getters read the live value; the values other parts change through setters can be set here too.
 const setters: Record<string, (value: any) => void> = { analysisId: pagePages.setAnalysisId, selectedLibraryId: pagePages.setSelectedLibraryId, buildCurvePercent: pagePerformanceView.setBuildCurvePercent };
-const parts: Record<string, any>[] = [pagePaddockIcons, pageDesign, pageDataStore, pageUnitsUi, pagePerformanceView, pageTelemetryView, pageLibrary, pagePages, pageHelp, pageCalcMap, pageLapsView, pageManualLapsUi, pageRaceUi, pageMagneticView, pageWorkshopView, pageChassisView, pageChassisTestView, pageDriverFeedbackHelp, pageDriverFeedbackView, pageInputHelp, pageWorkbenchView, pageResultFolders, pageWorkbenchLevels, pageWorkbenchPairs, pageAnalyzeNav, pageSetupsView, pageTrackdayView, pageGarageView, pageBackupsView, pageUpdateView, pageSettingsSheet, pageLibraryShell, pageApp];
+const parts: Record<string, any>[] = [pagePaddockIcons, pageDesign, pageDataStore, pageUnitsUi, pagePerformanceView, pageTelemetryView, pageLibrary, pagePages, pageHelp, pageHelpGuides, pageCalcMap, pageLapsView, pageManualLapsUi, pageRaceUi, pageMagneticView, pageWorkshopView, pageChassisView, pageChassisTestView, pageDriverFeedbackHelp, pageDriverFeedbackView, pageInputHelp, pageWorkbenchView, pageResultFolders, pageWorkbenchLevels, pageWorkbenchPairs, pageAnalyzeNav, pageSetupsView, pageTrackdayView, pageGarageView, pageBackupsView, pageUpdateView, pageSettingsSheet, pageLibraryShell, pageApp];
 for (const part of parts) for (const name of Object.keys(part)) {
   // An element id (such as #toast) also shows up as a window property, but only on its prototype; a plain script's
   // function always won over it, and so does this.

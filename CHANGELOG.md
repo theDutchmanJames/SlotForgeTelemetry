@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Help & Guides, and help on every page
+
+The same Help as in SlotForge Anvil and Frame.
+
+- **? Help** beside the name of every page, or **F1**, opens a drawer at the right with the guide for that page: what it is for in plain words, what to do, and related guides. On the Bench, F1 explains the row you are typing in. While it is open it follows you to the next row or page, and the page makes room for it when the window is wide enough. F1 again, or Esc, closes it.
+- **Help & Guides**, the **?** in the top bar: your first setup in five steps that tick themselves off, 30 guides grouped by place, and search.
+- Guides lead to the page they are about, and to the formula in **Settings → Calculations explained**, which stays as it was.
+- **Fixed:** with no laps yet, the Logbook kept the heading "Full lap analysis" or "Compare two runs" after you came back from those pages.
+
 ### Races straight from the shared library
 
 - **Settings → Connect to Paddock → Read the shared library** reads every race from the library that SlotForge Timing and Paddock share on this computer. Neither app has to be running. Telemetry reads it through the same engine Timing ships, only reads, and never creates or changes the library.

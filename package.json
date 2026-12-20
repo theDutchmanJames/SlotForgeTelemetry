@@ -37,6 +37,7 @@
     "test:paddock-ui": "npm run -s build && electron tests/race-ui-smoke.cts",
     "test:paddock-local-ui": "npm run -s build && electron tests/paddock-local-ui.cts",
     "test:shared-library-ui": "npm run -s build && electron tests/shared-library-ui.cts",
+    "test:help-ui": "npm run -s build && electron tests/help-ui.cts",
     "test:units-ui": "npm run -s build && electron tests/units-ui.cts",
     "test:workbench-levels-ui": "npm run -s build && electron tests/workbench-levels-ui.cts",
     "test:analyze-nav-ui": "npm run -s build && electron tests/analyze-nav-ui.cts",

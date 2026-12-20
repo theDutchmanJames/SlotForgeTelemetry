@@ -90,6 +90,8 @@ Telemetry is built around the car you are working on. Its name is at the top lef
 - **Logbook**: everything the car has done. **Laps** shows every run on one wall with what the car gained and which changes moved the pace; **Setups** reads a saved setup in depth and compares setups.
 - **Driver Feedback**: start from a problem the car has and work through the steps to solve it (see below).
 
+**Help is on every page.** **? Help** beside a page's name, or **F1**, opens a drawer at the right with the guide for that page, in plain words. On the Bench it explains the row you are typing in, and it follows you when you go on. The **?** in the top bar opens **Help & Guides**: your first setup in five steps, a guide for every page and every Bench row, and search.
+
 The cog at the top right opens **Settings**. Old links and bookmarks to the former pages still open the right place.
 
 ### Get help with how your car behaves

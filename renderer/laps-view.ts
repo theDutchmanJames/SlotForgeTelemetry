@@ -160,7 +160,7 @@ export const LapsUI=(()=>{
  function open(id: string){const run=runs.find(r=>r.id===id);if(run){car=M.carKey(run);line=M.lineKey(run);runId=id;const l=M.lines(runs,car).find(x=>x.key===line);showAll=showAll||(l?.runs.indexOf(run)??0)>=ROWS;}navigate('laps');render();$('lw-drawer')?.scrollIntoView?.({block:'nearest'});}
  function route(page: string,sub: string){
   if(page!=='laps')return;const inSub=['run','compare'].includes(sub);
-  $('lw-view').hidden=inSub;$('lw-crumb').hidden=!inSub;$('lw-eyebrow').textContent=inSub?'LOGBOOK':'PACE BY CAR';if(inSub)$('lw-title').textContent=sub==='run'?'Full lap analysis':'Compare two runs';
+  $('lw-view').hidden=inSub;$('lw-crumb').hidden=!inSub;$('lw-eyebrow').textContent=inSub?'LOGBOOK':'PACE BY CAR';$('lw-title').textContent=!inSub?'Logbook':sub==='run'?'Full lap analysis':'Compare two runs';
   if(!inSub)render();
  }
  function init(){

@@ -20,6 +20,7 @@ import { analysisId, initializePages } from './pages.ts';
 import { CarSwitcher } from './car-switcher.ts';
 import { BenchSummary } from './bench-summary.ts';
 import { GarageStrip } from './garage-strip.ts';
+import { HelpGuides } from './help-guides.ts';
 import { buildCurvePercent, buildPerformanceReadout, performanceCurve, performanceNumber, setBuildCurvePercent } from './performance-view.ts';
 import { RaceUI } from './race-ui.ts';
 import { ResultFolders } from './result-folders.ts';
@@ -225,6 +226,7 @@ export function startApp() {
   SettingsUI.build();
   CalcMapUI.init();
   logbookTabs();
+  HelpGuides.init();
   readWorkspace();
   setupAppearance();
   fillInputs();
