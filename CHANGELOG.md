@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 — 20 December 2026 · Help on every page, races from the shared library
 
 ### Help & Guides, and help on every page
 
