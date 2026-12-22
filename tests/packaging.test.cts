@@ -26,3 +26,11 @@ test('local Windows builder checks for both outputs and uses CRLF',()=>{
   assert.ok(!/[^\r]\n/.test(text),'build-windows.cmd must use CRLF line endings');
   assert.match(text,/-Portable-x64\.exe/);assert.match(text,/-Setup-x64\.exe/);assert.match(text,/--publish never/);
 });
+test('Linux gets every standard icon size: desktops look up 16–512 px, and a lone 1024 px icon shows blank',()=>{
+  assert.equal(build.linux.icon,'assets/icons');
+  for(const size of [16,24,32,48,64,96,128,256,512]){
+    const png=fs.readFileSync(path.join(root,'assets/icons',size+'x'+size+'.png'));
+    assert.equal(png.toString('latin1',1,4),'PNG',size+' px is a PNG');assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[size,size],size+' px has its size');
+  }
+  assert.equal(build.mac.icon,'assets/icon.png','macOS keeps the 1024 px icon');assert.equal(build.win.icon,'assets/icon.ico');
+});

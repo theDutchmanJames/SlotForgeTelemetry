@@ -129,7 +129,7 @@
         "AppImage",
         "deb"
       ],
-      "icon": "assets/icon.png",
+      "icon": "assets/icons",
       "category": "Utility",
       "synopsis": "Slot car gearing and setup calculator",
       "maintainer": "James <thedutchmanjames@gmail.com>",
