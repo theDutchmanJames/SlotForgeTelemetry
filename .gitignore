@@ -7,3 +7,13 @@ test-results/
 *.log
 
 release-assets/
+
+# Internal notes and mockups: they stay on this computer
+/design/
+/docs/REVIEW.md
+/docs/LAPDATA-REVIEW.md
+/docs/PADDOCK-REVIEW.md
+/docs/REMAKE-INVENTORY.md
+/docs/reviews/
+/docs/ui-reference/
+/docs/research/

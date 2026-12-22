@@ -1,4 +1,4 @@
-// Curated research records, transcribed from docs/research/slotcar-handling-library-2026-11-13.html.
+// Curated research records, transcribed from docs/research/slotcar-handling-library-2026-11-13.html (an internal note, not in the repository).
 // Reports are observations, not calibrated handling coefficients or independent trials.
 const data={
   "date": "2026-11-13",

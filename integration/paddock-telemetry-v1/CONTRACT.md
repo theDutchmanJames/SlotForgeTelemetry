@@ -15,4 +15,4 @@ The client imports the whole permitted history before applying local browsing fi
 
 The original artificial fixtures in `fixtures/` exercise the legacy interface. `host-handoff/fixtures/` contains Paddock's completed contract examples. The old host prototype is historical reference only. Its installer has been disabled and cannot change Paddock's checkout.
 
-See [user instructions](../../docs/PADDOCK-RESULTS.md) and [review results](../../docs/PADDOCK-REVIEW.md).
+See [user instructions](../../docs/PADDOCK-RESULTS.md) and [review results](https://github.com/theDutchmanJames/SlotForgeTelemetry/blob/v0.7.0/docs/PADDOCK-REVIEW.md).

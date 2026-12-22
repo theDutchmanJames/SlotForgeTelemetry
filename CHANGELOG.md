@@ -486,7 +486,7 @@ Measured with 200 setups, 300 imported races, 300 lap sessions and 40 cars:
 - Match Linux download links and local-builder checks to native AppImage `x86_64` and DEB `amd64` filenames, confirmed by native CI builds.
 - Expand model, UI and main-process regression coverage; add the main-process check to the manual build workflow.
 
-See [the review report](docs/REVIEW.md) for validation and outstanding platform/dependency checks.
+See [the review report](https://github.com/theDutchmanJames/SlotForgeTelemetry/blob/v0.6.2/docs/REVIEW.md) for validation and outstanding platform/dependency checks.
 
 ### Features
 
