@@ -1,7 +1,8 @@
 // Desktop flow for "Shared library on this computer": real preload/IPC bridge, a shared library built in a temporary
 // folder with the engine Timing ships, Timing adding a race while Telemetry is open, and an isolated profile.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'shared-library-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'shared-library-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 // The engine and Timing's projection are untyped CommonJS (any: their answers are checked by the code under test).
 const engine: any=require('../vendor/slotforge-library/index.cjs'),projection: any=require('../vendor/slotforge-library/engine/src/timing-legacy/projection/paddock-historical-evidence.js');
 const raw=(id: string,times: number[])=>({session:{id,date:'2026-11-05T12:30:00.000Z',sessionType:'practice',setupName:'Practice '+id,trackId:'home',trackName:'Home track'},

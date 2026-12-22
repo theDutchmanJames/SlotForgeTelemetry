@@ -1,7 +1,8 @@
 // Track day (Pit Board): the session from the garage, runs as columns with verdicts and the quickest marked, the next run
 // with setup steppers, lap boxes and a live verdict, Keep this change, through the real preload/IPC manual-lap storage.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'trackday-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'trackday-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
  const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);

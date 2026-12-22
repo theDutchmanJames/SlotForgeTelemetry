@@ -1,7 +1,9 @@
 // Calculations explained (Calculation Map): the map with your values, a path that lights up, the formula with your
 // numbers, the ? next to a number opening it, the grouped index with search, and the full explanation below.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=fs.mkdtempSync(path.join(output,'calc-map-'));app.setPath('userData',profile);app.disableHardwareAcceleration();
+const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const profile=tidy(fs.mkdtempSync(path.join(output,'calc-map-')));app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
  const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];

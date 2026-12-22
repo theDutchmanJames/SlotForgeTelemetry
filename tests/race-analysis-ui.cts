@@ -1,7 +1,8 @@
 // Synthetic offline evidence only; never opens the user's application profile.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const {hash,checkCache}: typeof import('../src/paddock-client.ts')=require('../src/paddock-client.ts'),{summaries}: typeof import('../src/paddock-statistics.ts')=require('../src/paddock-statistics.ts');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'stint-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'stint-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 function evidence(label: string,count: number,offset: number){
  const d=structuredClone(require('../integration/paddock-telemetry-v1/fixtures/original-detail.json')),p=d.payload,entry=p.participants[0];
  p.sessionId='stint-test-'+label;p.name='Test '+label;p.endedAt=new Date(Date.parse(p.startedAt)+360000).toISOString();p.heats[0].endedAtMs=360000;p.heats[0].name='Heat <b>one</b>';

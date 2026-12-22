@@ -1,6 +1,7 @@
 // Isolated synthetic library: never reads or writes the user's app profile.
 const {app,BrowserWindow,dialog}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'manual-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();fs.writeFileSync(path.join(profile,'manual-laps-v1.json'),'damaged-original');
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'manual-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();fs.writeFileSync(path.join(profile,'manual-laps-v1.json'),'damaged-original');
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
  const client=require('../src/paddock-ipc.ts').registerPaddock(profile),win=new BrowserWindow({show:false,width:1280,height:1000,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[];

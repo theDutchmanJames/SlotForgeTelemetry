@@ -3,7 +3,8 @@
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),os: typeof import('node:os')=require('node:os');
 const {hash,checkCache}: typeof import('../src/paddock-client.ts')=require('../src/paddock-client.ts'),{summaries}: typeof import('../src/paddock-statistics.ts')=require('../src/paddock-statistics.ts');
 const target=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('-')&&!/\.c[jt]s$/.test(a)&&a!=='.')||path.join(__dirname,'../docs/screenshots'));
-const profile=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-screenshots-'));app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('../tests/tidy.cts').Exports=require('../tests/tidy.cts');
+const profile=tidy(fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-screenshots-')));app.setPath('userData',profile);app.disableHardwareAcceleration();
 const WIDTH=1424,HEIGHT=1035;
 
 // Repeatable lap times: steady pace with small variation and the odd slow lap.
@@ -83,5 +84,5 @@ app.whenReady().then(async()=>{
   await click('#lw-detail');await wait("!document.querySelector('#race-laps').hidden",'full lap analysis');await pause(400);await shot('lap-analysis');
   if(errors.length)throw Error('Console errors:\n'+errors.join('\n'));
   console.log('Screenshots done.');
- }finally{storage.dispose();paddock.disconnect();win.destroy();app.quit();try{fs.rmSync(profile,{recursive:true,force:true});}catch{/* Temporary folder; Windows may still hold it. */}}
+ }finally{storage.dispose();paddock.disconnect();win.destroy();app.quit();}
 }).catch(e=>{console.error(e);app.exit(1);});

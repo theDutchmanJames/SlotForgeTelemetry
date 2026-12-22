@@ -1,7 +1,10 @@
 // Exercise the actual main process without accessing the user's application profile.
 const {app,BrowserWindow,shell}: typeof import('electron')=require('electron');
 const path: typeof import('node:path')=require('node:path'),fs: typeof import('node:fs')=require('node:fs'),assert: typeof import('node:assert/strict')=require('node:assert/strict'),{spawn}: typeof import('node:child_process')=require('node:child_process');
-const profile=path.join(__dirname,'../test-results/shell-app-data');fs.mkdirSync(profile,{recursive:true});
+const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
+// The second copy this suite starts uses the first one's profile, and leaves removing it to the first.
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const profile=process.env.SLOTFORGE_SHELL_PROFILE||tidy(fs.mkdtempSync(path.join(output,'shell-app-data-')));
 app.setPath('appData',profile);app.disableHardwareAcceleration();
 app.on('browser-window-created',(_event,win)=>win.hide());
 // Links the page opens would go to the user's real browser: record them instead.
@@ -27,7 +30,7 @@ if(!process.argv.includes('--second')){
       await win.webContents.executeJavaScript("document.querySelector('#save-setup').click()");await downloaded;
       assert.equal(JSON.parse(fs.readFileSync(exportPath,'utf8')).format,'slotforge-calculator');
       const second=new Promise(resolve=>app.once('second-instance',resolve));
-      const child=spawn(process.execPath,[__filename,'--second'],{windowsHide:true,stdio:'ignore'});
+      const child=spawn(process.execPath,[__filename,'--second'],{windowsHide:true,stdio:'ignore',env:{...process.env,SLOTFORGE_SHELL_PROFILE:profile}});
       const exit=new Promise<void>((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>code===0?resolve():reject(Error('Second process exit '+code)));});
       await Promise.all([second,exit]);assert.equal(BrowserWindow.getAllWindows().length,1);
       console.log('Desktop shell passed: isolated profile, sandbox, no Node access, denied permissions/windows, setup download, one app instance.');

@@ -1,7 +1,8 @@
 // Library (Setup Binder): setups in a section per car with their columns, the best lap with this gearing, favourites and
 // filters, ticking for compare, export and delete (with undo), the spec card, and cars and tracks below. Isolated profile.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'binder-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'binder-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);
  const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{preload:path.join(__dirname,'../build/preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}}),errors: string[]=[],downloads: string[]=[];

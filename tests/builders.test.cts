@@ -10,9 +10,10 @@ test('Linux asset suffixes match the installed packager, including ARM64',()=>{
   assert.equal(getArtifactArchName(Arch.arm64,'AppImage'),'arm64');
   assert.equal(getArtifactArchName(Arch.arm64,'deb'),'arm64');
 });
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
 function fixture(){
   const base=path.join(root,'test-results');fs.mkdirSync(base,{recursive:true});
-  const dir=fs.mkdtempSync(path.join(base,'builder-'));
+  const dir=tidy(fs.mkdtempSync(path.join(base,'builder-')));
   fs.mkdirSync(path.join(dir,'scripts'));fs.mkdirSync(path.join(dir,'assets'));
   fs.copyFileSync(path.join(root,'scripts/platform-build.sh'),path.join(dir,'scripts/platform-build.sh'));
   fs.writeFileSync(path.join(dir,'assets/icon.png'),'test icon');

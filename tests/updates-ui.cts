@@ -2,11 +2,12 @@
 // Check now, the check at start switched off, and an up-to-date answer. Same as SlotForge Circuit's interface test.
 // GitHub is replaced by a local answer and the folder/browser by lists, so nothing leaves this computer.
 const electron: typeof import('electron')=require('electron'),{app,BrowserWindow}=electron,fs: typeof import('node:fs')=require('node:fs'),os: typeof import('node:os')=require('node:os'),path: typeof import('node:path')=require('node:path'),crypto: typeof import('node:crypto')=require('node:crypto'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'updates-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'updates-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 const opened: string[]=[],shown: string[]=[];electron.shell.openExternal=async url=>{opened.push(url);};electron.shell.showItemInFolder=file=>{shown.push(file);};
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile);
- const folder=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-downloads-')),bytes=Buffer.from('a pretend installer');
+ const folder=tidy(fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-downloads-'))),bytes=Buffer.from('a pretend installer');
  let tag='v0.15.0',requests=0,attached=true;
  const name=()=>`SlotForgeTelemetry-${tag.slice(1)}-Setup-x64.exe`;
  const fetch=async(url: string,init: {headers: Record<string,string>})=>{
@@ -81,5 +82,5 @@ app.whenReady().then(async()=>{
   await shot('settings-wide');
   win.setSize(390,1000);await pause();assert.equal(await run('document.documentElement.scrollWidth>innerWidth'),false);await shot('settings-narrow');
   assert.deepEqual(errors,[]);console.log('Updates passed: the window at start, What’s new without the technical part, the kind of copy, Download into Downloads with a checked file, Show in folder, Settings → Updates, Check now, Skip until a newer version, waiting for this copy’s file, release page address, check at start off, up to date, light/dark and narrow layouts.');
- }finally{dispose();paddock.disconnect();win.destroy();fs.rmSync(folder,{recursive:true,force:true});app.quit();}
+ }finally{dispose();paddock.disconnect();win.destroy();app.quit();}
 }).catch(e=>{console.error(e);app.exit(1);});

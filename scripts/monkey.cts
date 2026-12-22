@@ -11,7 +11,8 @@ const {app,BrowserWindow,dialog,shell,session}: typeof import('electron')=requir
 const args=process.argv.slice(2),arg=<T,>(k: string,d: T)=>args.includes(k)?args[args.indexOf(k)+1]:d;
 const MINUTES=Number(arg('--minutes',10)),SEED=Number(arg('--seed',Date.now()%1e9)),FROM=args.includes('--real')?path.join(app.getPath('appData'),'SlotForge Calculator'):arg('--from',null);
 const out=path.join(__dirname,'../test-results','monkey-'+new Date().toISOString().replace(/[:.]/g,'-'));fs.mkdirSync(out,{recursive:true});
-const profile=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-monkey-'));app.setPath('userData',profile);
+const tidy: import('../tests/tidy.cts').Exports=require('../tests/tidy.cts');
+const profile=tidy(fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-monkey-')));app.setPath('userData',profile);
 app.disableHardwareAcceleration();
 function rand(seed: number){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
 const r=rand(SEED),pick=<T,>(l: T[])=>l[Math.floor(r()*l.length)];
@@ -58,7 +59,7 @@ const QUIET="window.alert=()=>{};window.confirm=()=>Math.random()<.5;window.prom
 app.whenReady().then(async()=>{
  if(FROM){process.stderr.write('[monkey] copying '+FROM+'\n');copyProfile(FROM);}else require('./heavy-profile.cts').seed(profile);
  const {recover}: typeof import('../src/backups.ts')=require('../src/backups.ts');recover(profile);
- const local=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-monkey-paddock-'));// No Paddock on this computer is ever found.
+ const local=tidy(fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-monkey-paddock-')));// No Paddock on this computer is ever found.
  // Never looks for Paddock on the network either.
  const paddock=require('../src/paddock-ipc.ts').registerPaddock(profile,{localFolder:local,scan:async()=>[]});
  let restarts=0;const relaunch=()=>{restarts++;note('(Telemetry restarts)');win!.loadFile(path.join(__dirname,'../renderer/index.html'));};
@@ -95,5 +96,5 @@ app.whenReady().then(async()=>{
  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
  fs.writeFileSync(path.join(out,'report.md'),`# Random-click run\n\nSeed ${SEED} · ${MINUTES} min · ${steps} actions · ${restarts} restarts · ${report.profile}\n\n`+(list.length?list.map((p,i)=>`## ${i+1}. ${p.kind} (×${p.count})\n\n${p.message}\n\nAt action ${p.step}, page ${p.hash}${p.screenshot?' · '+p.screenshot:''}\n\nLast actions:\n\n\`\`\`\n${p.trail.join('\n')}\n\`\`\`\n`).join('\n'):'No problems found.\n'));
  console.log(`Random-click run: ${steps} actions in ${MINUTES} min, ${list.length} distinct problems. Report: ${path.relative(process.cwd(),path.join(out,'report.md'))}`);
- paddock.disconnect();updates.dispose();win.destroy();for(const d of [profile,local])try{fs.rmSync(d,{recursive:true,force:true});}catch{/* Still in use: the system cleans its temp folder. */}app.quit();
+ paddock.disconnect();updates.dispose();win.destroy();app.quit();
 }).catch(e=>{console.error(e);app.exit(1);});

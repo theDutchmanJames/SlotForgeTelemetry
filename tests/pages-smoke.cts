@@ -1,7 +1,8 @@
 // Exercise real page workflows in an isolated Electron profile.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),path: typeof import('node:path')=require('node:path'),fs: typeof import('node:fs')=require('node:fs'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
 const output=path.join(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});
-app.setPath('userData',path.join(output,'pages-profile'));app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+app.setPath('userData',tidy(fs.mkdtempSync(path.join(output,'pages-profile-'))));app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  const win=new BrowserWindow({show:false,width:1440,height:1100,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
  const errors: string[]=[];win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message);});

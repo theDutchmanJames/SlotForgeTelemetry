@@ -1,6 +1,7 @@
 // Full desktop IPC + network + offline-cache flow, with artificial data only.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),http: typeof import('node:http')=require('node:http'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'race-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'race-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 const fixture=(n: string): any=>JSON.parse(fs.readFileSync(path.join(__dirname,'../integration/paddock-telemetry-v1/fixtures/'+n+'.json')) as unknown as string);
 /* any: Paddock's contract fixtures, JSON read from disk and edited by the test. */
 type Scan=typeof import('../src/paddock-discovery.ts').scan;

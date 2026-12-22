@@ -1,7 +1,8 @@
 // Help & Guides: one "? Help F1" pill on every page, the drawer with that page's guide (and the Bench row you are typing
 // in), following you to the next page, the Help window with its steps, search and links, and guides that hang together.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'help-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'help-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 const PAGES: [route: string,guide: string,title: string][]=[['bench','bench','The Bench'],['track','track','A day at the track'],['logbook','laps','Laps: every run on one wall'],['logbook/run','run-analysis','Full lap analysis'],['logbook/compare','compare-runs','Compare two runs'],
  ['logbook/setups','setups','Setups: a saved setup in depth'],['logbook/setups/compare','compare-setups','Compare setups'],['feedback','feedback','Driver Feedback'],['garage','garage','The Garage'],['garage/cars','cars-tracks','Cars and tracks'],
  ['settings/appearance','appearance','Appearance'],['settings/units','units','Units'],['settings/calculations','calculations','Calculations explained'],['settings/paddock','paddock','Races from Timing and Paddock'],['settings/backups','backups','Backups'],['settings/updates','updates','Updates']];

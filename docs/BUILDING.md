@@ -112,7 +112,7 @@ Telemetry is written in TypeScript (7.0), like Livery and Circuit. **Type checki
 
 ## GitHub package builds
 
-Run `npm run check`, `npm test`, `npm run test:ui` and `npm run test:shell` for local validation. Desktop tests use profiles under `test-results`, separate from the user's app data. Unix builder tests use Bash on Linux/macOS; on Windows, set `SLOTFORGE_TEST_BASH` to a Bash executable and add its companion utility directory to PATH. These shell tests simulate packaging commands, not native installation or runtime behavior.
+Run `npm run check`, `npm test`, `npm run test:ui` and `npm run test:shell` for local validation. Desktop tests use profiles under `test-results`, separate from the user's app data. Each test removes its own profile when it ends, also when it fails (`tests/tidy.cts`); its pictures stay. Unix builder tests use Bash on Linux/macOS; on Windows, set `SLOTFORGE_TEST_BASH` to a Bash executable and add its companion utility directory to PATH. These shell tests simulate packaging commands, not native installation or runtime behavior.
 
 Run **Actions → Build release packages → Run workflow** on the intended main-branch commit. Native Windows, Linux x64 and macOS runners install locked dependencies, run checks and produce workflow artifacts. Windows also runs isolated desktop and main-process checks. After all builds succeed, a separate job prepares a draft release with five app packages and SHA-256 checksums. Verify its commit, assets and checksums before publishing. The Mac app is ad-hoc signed, not Developer ID signed or notarized.
 

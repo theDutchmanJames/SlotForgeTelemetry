@@ -4,7 +4,9 @@
 const {app,BrowserWindow}: typeof import('electron')=require('electron');
 const fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path');
 const root=path.resolve(__dirname,'..'),assets=path.join(root,'assets');
-app.setPath('userData',path.join(root,'test-results','icon-profile'));
+fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
+const tidy: import('../tests/tidy.cts').Exports=require('../tests/tidy.cts');
+app.setPath('userData',tidy(fs.mkdtempSync(path.join(root,'test-results','icon-profile-'))));
 app.disableHardwareAcceleration();
 const svg=fs.readFileSync(path.join(assets,'icon.svg'),'utf8');
 app.whenReady().then(async()=>{

@@ -1,6 +1,7 @@
 // Setup files and backups: migration from window storage, file-backed saving, Back up now, restore, damaged-file recovery.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'storage-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'storage-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
  const paddock=(require('../src/paddock-ipc.ts') as typeof import('../src/paddock-ipc.ts')).registerPaddock(profile);let relaunched=0,answer=1,hold: {promise:Promise<unknown>}|null=null;
  // The restore question can be held open, to type while it is shown, and answered with Restore (1) or Cancel (0).

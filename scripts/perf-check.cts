@@ -4,7 +4,8 @@
 const {app,BrowserWindow,ipcMain}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),os: typeof import('node:os')=require('node:os');
 const {performance}: typeof import('node:perf_hooks')=require('node:perf_hooks');
 const args=process.argv.slice(2),EMPTY=args.includes('--empty'),jsonOut=args.includes('--json')?args[args.indexOf('--json')+1]:null;
-const profile=fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-perf-'));app.setPath('userData',profile);
+const tidy: import('../tests/tidy.cts').Exports=require('../tests/tidy.cts');
+const profile=tidy(fs.mkdtempSync(path.join(os.tmpdir(),'telemetry-perf-')));app.setPath('userData',profile);
 const SIZES={setups:200,races:300,manual:300,laps:40,cars:40,tracks:10};
 
 const {seed:writeHeavy}: import('./heavy-profile.cts').HeavyProfile=require('./heavy-profile.cts');const seed=()=>writeHeavy(profile,SIZES);
@@ -110,6 +111,6 @@ app.whenReady().then(async()=>{
  for(const [k,v] of Object.entries(report.phases||{})){console.log(`\nHottest functions · ${k} (self time)`);for(const [f,t] of v.hot.slice(0,10))line(f.slice(0,80),t+' ms');}
  if(report.errors?.length)console.log('\nConsole errors:\n'+report.errors.join('\n'));
  if(jsonOut)fs.writeFileSync(jsonOut,JSON.stringify(report,null,1));
- app.quit();try{fs.rmSync(profile,{recursive:true,force:true});}catch{/* Windows may still hold it. */}
+ app.quit();
 }).catch(e=>{console.error(e);app.exit(1);});
 setTimeout(()=>{console.error('Performance check took over 5 minutes; stopping.');app.exit(2);},300000).unref();

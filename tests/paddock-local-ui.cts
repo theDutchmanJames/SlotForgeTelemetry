@@ -1,7 +1,8 @@
 // Desktop flow for "Paddock on this computer": real preload/IPC bridge, real private-folder discovery,
 // a stand-in shared-history host serving Paddock's own fixtures, and an isolated profile.
 const {app,BrowserWindow}: typeof import('electron')=require('electron'),fs: typeof import('node:fs')=require('node:fs'),path: typeof import('node:path')=require('node:path'),assert: typeof import('node:assert/strict')=require('node:assert/strict');
-const output=path.join(__dirname,'../test-results'),profile=path.join(output,'paddock-local-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);app.disableHardwareAcceleration();
+const tidy: import('./tidy.cts').Exports=require('./tidy.cts');
+const output=path.join(__dirname,'../test-results'),profile=path.join(output,'paddock-local-ui-'+Date.now());fs.mkdirSync(profile,{recursive:true});tidy(profile);app.setPath('userData',profile);app.disableHardwareAcceleration();
 const {createHost,read}: import('./support/shared-history-host.cts').Exports=require('./support/shared-history-host.cts'),{publishDescriptor}: import('./support/local-descriptor.cts').Exports=require('./support/local-descriptor.cts');
 app.whenReady().then(async()=>{
  require('../src/storage-ipc.ts').registerStorage(profile,{schedule:false});
