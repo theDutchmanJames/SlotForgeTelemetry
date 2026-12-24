@@ -12,7 +12,7 @@ import { sfIcon } from './paddock-icons.ts';
 import { navigate } from './pages.ts';
 import { SettingsUI } from './settings-sheet.ts';
 import { TrackdayUI } from './trackday-view.ts';
-/** A lap and a run as this page reads them: RaceModel's, plus what manual entries add (ManualLapsModel.runs). */ type UiLap = RaceModel.Lap & {reason?:string}; type UiRun = Omit<RaceModel.Run,'laps'> & {laps:UiLap[],entryKind?:string,manualId?:string,notes?:string,sequenceConfirmed?:boolean};
+/** A lap and a run as this page reads them: RaceModel's, plus what manual entries add (ManualLapsModel.runs). */ type UiLap = RaceModel.Lap & {reason?:string}; type UiRun = Omit<RaceModel.Run,'laps'> & {laps:UiLap[],entryKind?:string,manualId?:string,/** The imported run whose laps this run uses. */ fromRun?:string,/** Its Paddock car. */ importedCar?:{hostId:string,carId:string},notes?:string,sequenceConfirmed?:boolean};
 export type { UiLap, UiRun };
 export const RaceUI=(()=>{
  let manualData: {id?:string,sessions:ManualSession[]}={sessions:[]}; // the manual lap library from ManualLapsUI (main-process data); no id until the first read
@@ -20,7 +20,7 @@ export const RaceUI=(()=>{
  /** The names the main process answers on window.paddock. */ type PaddockCall = keyof Window['paddock'];
  /** A ManualLapsModel run as far as it matches UiRun: it has no format, provenance, hostKind or dateUnknown, and its one stint no lane or driverId. */ type ManualAsUi = Omit<UiRun,'format'|'provenance'|'hostKind'|'dateUnknown'|'stints'> & {stints:Omit<UiRun['stints'][number],'lane'|'driverId'>[]};
  /** The main process's network connection, its Paddock-on-this-computer state, and the remembered collection (the parts read here). */ type NetworkConnection = {name:string,notifications?:boolean,readyToWatch?:boolean}; type LocalState = {connection?:{name:string,via?:string}|null,lastImport?:{sessions:number,at:string}|null,error?:string,selected?:{name:string,databaseId:string,via?:string}|null,library?:{available:boolean,reason?:string}}; type Remembered = {id:string,name:string,address:string};
- let data=({version:1,hosts:[]} as {version:number,hosts:PaddockHost[]}),connection: NetworkConnection|null=null,allRuns: UiRun[]=[],selected='',compareA='',compareB='',busy=false,loadError='',query='',hostChoice='',chosenLap: string|undefined='',showExcluded=false,confirmedPair='',stintChoice='',stintOwner='',comparisonDetail=false,comparisonSequence=1;
+ let data=({version:1,hosts:[]} as {version:number,hosts:PaddockHost[]}),connection: NetworkConnection|null=null,allRuns: UiRun[]=[],countedRuns: UiRun[]=[],selected='',compareA='',compareB='',busy=false,loadError='',query='',hostChoice='',chosenLap: string|undefined='',showExcluded=false,confirmedPair='',stintChoice='',stintOwner='',comparisonDetail=false,comparisonSequence=1;
  let watchTimer: ReturnType<typeof setTimeout>|null=null,watching=false,watchEpoch=0,watchFailures=0;
  const byId=((id=>document.getElementById(id)) as (id: string) => HTMLElement),escape=(s: unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]);
  const time=(n: number|null|undefined)=>n===null||n===undefined?'—':(n/1000).toFixed(3)+' s';
@@ -62,7 +62,7 @@ export const RaceUI=(()=>{
  function setBusy(value: boolean){busy=value;for(const e of (document.querySelectorAll('#paddock-connect,#paddock-discover,[data-race-sync],#paddock-rebuild,#race-export') as NodeListOf<HTMLButtonElement>))e.disabled=value||!window.paddock;for(const e of (document.querySelectorAll('[data-race-sync]') as NodeListOf<HTMLButtonElement>))e.disabled=value||!(connection||(localState?.connection&&!e.closest('#settings-paddock')));}
  function message(text: string,error=false){byId('paddock-message').textContent=text;byId('race-error').textContent=error?text:'';byId('race-error').hidden=!error;}
  async function call(name: PaddockCall,input?: unknown){if(!window.paddock)throw Error('Paddock connections require the desktop app.');const r=await window.paddock[name](input);if(!r?.ok){const e=(Error(r?.error||'Paddock operation failed.') as Error & {connection?: unknown, local?: unknown, choices?: unknown});if(r&&Object.hasOwn(r,'connection'))e.connection=r.connection;if(r?.local)e.local=r.local;if(r?.choices)e.choices=r.choices;throw e;}return r.value;}
- function collectRuns(){allRuns=[...RaceModel.runs(data),...(ManualLapsModel.runs(manualData as ManualLibrary/* id is only read per session, and a library without an id has none */) as ManualAsUi[] as UiRun[]/* the fields ManualAsUi leaves out: nothing on the page reads them */)].sort((a,b)=>b.startedAt.localeCompare(a.startedAt));if(typeof TrackdayUI!=='undefined'&&document.querySelector('[data-page=trackday]')?.hidden===false)TrackdayUI.render();}
+ function collectRuns(){allRuns=ManualLapsModel.linkImported([...RaceModel.runs(data),...(ManualLapsModel.runs(manualData as ManualLibrary/* id is only read per session, and a library without an id has none */) as ManualAsUi[] as UiRun[]/* the fields ManualAsUi leaves out: nothing on the page reads them */)]).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));/* A Track run made from an imported run replaces it, so its laps count once. */const used=new Set(allRuns.map(r=>r.fromRun).filter(Boolean));countedRuns=allRuns.filter(r=>r.entryKind==='manual'||!used.has(r.id));if(typeof TrackdayUI!=='undefined'&&document.querySelector('[data-page=trackday]')?.hidden===false)TrackdayUI.render();}
  let remembered: Remembered|null=null,lookedForRemembered=false;
  function accept(result: {data?:{version:number,hosts:PaddockHost[]},connection?:NetworkConnection|null,error?:string,local?:LocalState|null,remembered?:Remembered|null}){if(result.data){data=result.data;collectRuns();}if(Object.hasOwn(result,'connection'))connection=result.connection as NetworkConnection|null;/* present: checked with Object.hasOwn */loadError=result.error||'';if(result.local)localState=result.local;if(Object.hasOwn(result,'remembered'))remembered=result.remembered as Remembered|null;/* present: checked with Object.hasOwn */showRemembered();render();scheduleWatch();}
  // Paddock on this computer: no password, reads both race formats through Paddock's shared history.
@@ -158,7 +158,7 @@ let localState: LocalState|null=null,localBusy=false,lastLocalSync=0,localMessag
   const quarantined=data.hosts.flatMap(h=>h.results.filter(RaceModel.quarantined));byId('race-quarantine').hidden=!quarantined.length;byId('race-quarantine').textContent=quarantined.length?`${quarantined.length} imported session(s) need correction in Timing and are left out: ${quarantined.slice(0,5).map(r=>(r.payload as ActivePayload/* quarantined() is only true for active payloads */).name+' (revision '+r.payload.revision+')').join(', ')}${quarantined.length>5?'…':''}.`:'';
   byId('race-empty').hidden=allRuns.length>0;byId('race-workspace').hidden=!allRuns.length;
   byId('race-run').innerHTML=options(list,selected);byId('race-compare-a').innerHTML=options(list,compareA);byId('race-compare-b').innerHTML=options(list,compareB);
-  renderRun();renderComparison();setBusy(busy);if(typeof LapsUI!=='undefined')LapsUI.render(allRuns);
+  renderRun();renderComparison();setBusy(busy);if(typeof LapsUI!=='undefined')LapsUI.render(countedRuns);
  }
  // The status card: connected or not, what came in, and the one action that is needed now.
  const HISTORY='slotforge.telemetry.paddock-history.v1';let where: string|null|undefined=null;
@@ -268,10 +268,12 @@ let localState: LocalState|null=null,localBusy=false,lastLocalSync=0,localMessag
   // New races appear when you come back from Timing or Paddock; at most every 30 seconds.
   window.addEventListener('focus',()=>{if(localState?.connection&&!localBusy&&Date.now()-lastLocalSync>30000)localAction('localSync',undefined,{quiet:true});});
  }
+ // Track, Look for new runs: read the local collection now and say what came of it.
+ async function refreshLocal(){await localAction('localSync');if(localMessage?.error)toast(localMessage.text);}
  // Copies only: workshop snapshots never mutate imported or manual sessions.
  function testingRuns(){return allRuns.map(r=>({id:r.id,label:[r.car,r.track,'lane '+r.lane,r.driver,r.startedAt,r.hostName,r.sessionName].filter(Boolean).join(' · ')}));}
  function testingRun(id: string){const r=allRuns.find(r=>r.id===id);if(!r)return null;return {id:r.id,label:(testingRuns().find(x=>x.id===id) as {label:string}).label,times:r.laps.filter(l=>l.valid&&!l.pit).map(l=>l.durationMs/1000)};} // testingRuns() maps every run in allRuns, and r was found there
  const detail=(id: string)=>{selected=id;query='';hostChoice='';(byId('race-search') as HTMLInputElement).value='';chosenLap='';stintChoice='';navigate('laps/run');render();};
  const compare=(a: string,b: string)=>{query='';hostChoice='';(byId('race-search') as HTMLInputElement).value='';compareA=a;compareB=b;confirmedPair='';navigate('laps/compare');render();};
- return {init,route,render,testingRuns,testingRun,runs:()=>allRuns,openRun:(id: string)=>LapsUI.open(id),detail,compare};
+ return {init,route,render,testingRuns,testingRun,runs:()=>countedRuns,localConnected:()=>!!localState?.connection,localBusy:()=>localBusy,refreshLocal,openRun:(id: string)=>LapsUI.open(id),detail,compare};
 })();

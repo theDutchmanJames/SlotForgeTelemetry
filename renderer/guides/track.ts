@@ -6,7 +6,7 @@ export const TRACK: HelpArticle[] = [
     title: 'A day at the track',
     route: 'track',
     note: 'One column for each run of the day, and the next run at the end. Change something, drive, type the laps, and see if it helped.',
-    words: 'track day trackday pit board runs baseline verdict quickest stepper laps paste keep this change lane',
+    words: 'timing import laps tyre wear reminder measure track day trackday pit board runs baseline verdict quickest stepper laps paste keep this change lane',
     related: ['laps', 'feedback', 'cars-tracks', 'first-setup'],
     body: `<ol class="help-howto">
       <li>Pick the <b>Car</b>, <b>Track</b> and lane. Cars and tracks from your Garage are suggested, with the length of each lane.</li>
@@ -15,6 +15,10 @@ export const TRACK: HelpArticle[] = [
       <li>Change the car with <b>−</b> and <b>+</b>. The Bench changes with it, and the run notes what you changed, such as "pinion 9 → 10".</li>
       <li>Drive again. While you type, you already see whether it is quicker.</li>
     </ol>
+    <h4>Laps from Timing</h4>
+    <p>Once Telemetry reads the shared library (<b>Settings</b>, <b>Connect to Paddock</b>), today's runs from SlotForge Timing appear in the next run. End the run in Timing, come back, pick it and choose <b>Use these laps</b>. It is saved with the setup on the Bench, and its laps count once.</p>
+    <h4>Rear tyres</h4>
+    <p>The line above the runs counts the laps since your rear tyre size was measured, and says when to measure again. <b>Enter new size</b> takes you to the field; <b>Still</b> with your size starts the count again. With a wear history under <b>Testing &amp; planning</b> and the gear's diameter, it also estimates the laps you have left.</p>
     <h4>On each run</h4>
     <ul class="help-list">
       <li>The large figure is the <b>typical lap</b>: the middle one of your laps. One lucky lap hardly moves it.</li>

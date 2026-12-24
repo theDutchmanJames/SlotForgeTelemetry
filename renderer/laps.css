@@ -101,3 +101,9 @@
 .lw-row.lw-dense .lw-cell{height:24px;border-radius:3px}
 .lw-cols.lw-dense span{font-size:9px}
 .lw-cols.lw-dense span:nth-child(even):not(:last-child){visibility:hidden}
+
+/* What worked here: changes added up over a car and track */
+.lw-lesson{display:grid;grid-template-columns:minmax(0,1fr) 170px 140px 130px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.lw-lesson small{display:block;color:var(--muted);font-size:12px}
+.lw-sure{color:var(--muted)}
+@media(max-width:860px){.lw-lesson{grid-template-columns:minmax(0,1fr) auto}}

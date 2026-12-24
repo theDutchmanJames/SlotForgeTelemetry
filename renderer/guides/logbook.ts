@@ -6,13 +6,14 @@ export const LOGBOOK: HelpArticle[] = [
     title: 'Laps: every run on one wall',
     route: 'logbook',
     note: 'Every run of a car on the same track and lane: one row per run, one square per lap.',
-    words: 'pace wall colours record typical lap consistency gained scoreboard note tag kind practice race',
+    words: 'what worked tries lessons pace wall colours record typical lap consistency gained scoreboard note tag kind practice race',
     related: ['run-analysis', 'compare-runs', 'add-laps', 'track'],
     body: `<p>Pick the car, then the track and lane. The heading says what the car has gained.</p>
     <ul class="help-list">
       <li><b>Green</b> is close to the record, <b>red</b> is far from it, <b>purple</b> is the record lap. Striped laps are pit or excluded laps.</li>
       <li><b>vs own typical lap</b> colours each lap against its own run instead, to see how steady you drove.</li>
       <li>Between two runs you see <b>what changed</b> on the car. <b>What moved the pace</b> lists every change with the typical lap before and after.</li>
+      <li><b>What worked here</b> adds your changes up for this car and track, such as "Pinion 11 instead of 9: quicker in 3 of 4 tries". Change one thing at a time and drive at least five laps, or a run cannot count.</li>
     </ul>
     <h4>The selected run</h4>
     <p>Click a run for its laps. Give it a note and a kind, such as Practice or Race. From there you go to <b>Full lap analysis</b> or <b>Compare with the run before</b>. Laps you typed yourself can be edited or deleted.</p>`,

@@ -17,6 +17,9 @@ import * as HandlingEvidence from './handling-evidence.ts';
 import * as HandlingKnowledge from './handling-knowledge.ts';
 import * as LibraryModel from './library-model.ts';
 import * as MagneticModel from './magnetic-model.ts';
+import * as CarFillModel from './car-fill-model.ts';
+import * as TyreWatchModel from './tyre-watch-model.ts';
+import * as MotorModel from './motor-model.ts';
 import * as ManualLapsModel from './manual-laps-model.ts';
 import * as PaceWallModel from './pace-wall-model.ts';
 import * as PerformanceModel from './performance-model.ts';
@@ -59,7 +62,10 @@ import * as pageWorkbenchPairs from './workbench-pairs.ts';
 import * as pageAnalyzeNav from './analyze-nav.ts';
 import * as pageSetupsView from './setups-view.ts';
 import * as pageTrackdayView from './trackday-view.ts';
+import * as pageTyreWatch from './tyre-watch.ts';
 import * as pageGarageView from './garage-view.ts';
+import * as pageMotorsView from './motors-view.ts';
+import * as pageCarFillView from './car-fill-view.ts';
 import * as pageBackupsView from './backups-view.ts';
 import * as pageUpdateView from './update-view.ts';
 import * as pageSettingsSheet from './settings-sheet.ts';
@@ -69,13 +75,13 @@ import * as pageApp from './app.ts';
 // The page's globals, as they were when every part was a plain script: the desktop tests and the console use them.
 // Getters read the live value; the values other parts change through setters can be set here too.
 const setters: Record<string, (value: any) => void> = { analysisId: pagePages.setAnalysisId, selectedLibraryId: pagePages.setSelectedLibraryId, buildCurvePercent: pagePerformanceView.setBuildCurvePercent };
-const parts: Record<string, any>[] = [pagePaddockIcons, pageDesign, pageDataStore, pageUnitsUi, pagePerformanceView, pageTelemetryView, pageLibrary, pagePages, pageHelp, pageHelpGuides, pageCalcMap, pageLapsView, pageManualLapsUi, pageRaceUi, pageMagneticView, pageWorkshopView, pageChassisView, pageChassisTestView, pageDriverFeedbackHelp, pageDriverFeedbackView, pageInputHelp, pageWorkbenchView, pageResultFolders, pageWorkbenchLevels, pageWorkbenchPairs, pageAnalyzeNav, pageSetupsView, pageTrackdayView, pageGarageView, pageBackupsView, pageUpdateView, pageSettingsSheet, pageLibraryShell, pageApp];
+const parts: Record<string, any>[] = [pagePaddockIcons, pageDesign, pageDataStore, pageUnitsUi, pagePerformanceView, pageTelemetryView, pageLibrary, pagePages, pageHelp, pageHelpGuides, pageCalcMap, pageLapsView, pageManualLapsUi, pageRaceUi, pageMagneticView, pageWorkshopView, pageChassisView, pageChassisTestView, pageDriverFeedbackHelp, pageDriverFeedbackView, pageInputHelp, pageWorkbenchView, pageResultFolders, pageWorkbenchLevels, pageWorkbenchPairs, pageAnalyzeNav, pageSetupsView, pageTrackdayView, pageTyreWatch, pageGarageView, pageMotorsView, pageCarFillView, pageBackupsView, pageUpdateView, pageSettingsSheet, pageLibraryShell, pageApp];
 for (const part of parts) for (const name of Object.keys(part)) {
   // An element id (such as #toast) also shows up as a window property, but only on its prototype; a plain script's
   // function always won over it, and so does this.
   if (Object.hasOwn(globalThis, name)) throw Error('Page global already exists: ' + name);
   Object.defineProperty(globalThis, name, { get: () => part[name], set: setters[name], configurable: true, enumerable: true });
 }
-Object.assign(globalThis, { UpdateUI, BallastMapModel, BinderModel, CalcMapModel, ChangeSheetModel, ChassisModel, ChassisTestModel, CalculatorModel, CompareModel, DriverFeedbackModel, FeedbackChecks, FeedbackEngine, FeedbackRoutes, FitModel, HandlingEvidence, HandlingKnowledge, LibraryModel, MagneticModel, ManualLapsModel, PaceWallModel, PerformanceModel, PredictionModel, RaceInsights, RaceModel, RunNotesModel, SetupSheet, TelemetryModel, TrackdayModel, UnitSystem, WorkshopModel, Theme });
+Object.assign(globalThis, { UpdateUI, BallastMapModel, BinderModel, CalcMapModel, ChangeSheetModel, ChassisModel, ChassisTestModel, CalculatorModel, CompareModel, DriverFeedbackModel, FeedbackChecks, FeedbackEngine, FeedbackRoutes, FitModel, HandlingEvidence, HandlingKnowledge, LibraryModel, MagneticModel, ManualLapsModel, TyreWatchModel, CarFillModel, MotorModel, PaceWallModel, PerformanceModel, PredictionModel, RaceInsights, RaceModel, RunNotesModel, SetupSheet, TelemetryModel, TrackdayModel, UnitSystem, WorkshopModel, Theme });
 
 pageApp.startApp();

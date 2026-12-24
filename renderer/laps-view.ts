@@ -51,6 +51,7 @@ export const LapsUI=(()=>{
       <div class="lw-main">
        <section class="panel lw-wall"><div class="lw-wall-head"><h2>Every lap, every run</h2><span class="hint" id="lw-wall-hint">Newest on top · a square per lap · outlined: the best lap of the run</span></div><div class="lw-wall-scroll"><div id="lw-wall"></div></div><div class="lw-legend" id="lw-legend"></div><button class="btn small" id="lw-older" hidden></button></section>
        <section class="panel lw-ledger" id="lw-ledger"></section>
+       <section class="panel lw-ledger" id="lw-lessons"></section>
       </div>
       <aside class="panel lw-drawer" id="lw-drawer" aria-label="Selected run"></aside>
      </div>
@@ -79,7 +80,7 @@ export const LapsUI=(()=>{
   $('lw-cars').innerHTML=carList.map(c=>`<button class="lw-car" data-lw-car="${esc(c.key)}" aria-pressed="${c.key===car}"><b>${esc(c.name)}</b><small>${c.runs} run${c.runs===1?'':'s'} · ${c.lines} track${c.lines===1?'':'s'} &amp; lane${c.lines===1?'':'s'}</small></button>`).join('');
   $('lw-lines').innerHTML=lineList.map(l=>`<button class="lw-chip" data-lw-line="${esc(l.key)}" aria-pressed="${l.key===line}">${esc(l.track)} · lane ${l.lane} <small>${l.runs.length}</small></button>`).join('');
   for(const b of document.querySelectorAll('[data-lw-mode]'))b.setAttribute('aria-pressed',String(b.dataset.lwMode===mode));
-  score(current);wall(current);ledger(current);paint($('lw-ledger'));drawer(current);
+  score(current);wall(current);ledger(current);paint($('lw-ledger'));lessons(current,lineList as Line[]/* the runs passed in */);drawer(current);
   const hosts=[...new Set(runs.filter(r=>r.entryKind!=='manual').map(r=>r.hostName))],manual=runs.filter(r=>r.entryKind==='manual').length;
   $('lw-sources').textContent=[hosts.length?'From Paddock: '+hosts.join(', ')+'.':'',manual?`${manual} run${manual===1?'':'s'} from Track day or typed in.`:'','Imported races are read-only: correct them in Timing, then refresh.'].filter(Boolean).join(' ');
  }
@@ -119,6 +120,16 @@ export const LapsUI=(()=>{
  function ledger(current: Line){
   const rows=M.ledger(current,statsOf),max=Math.max(1,...rows.map(r=>Math.abs(r.delta||0)));
   $('lw-ledger').innerHTML=`<h2>What moved the pace</h2><p class="hint">Each setup change on this track and lane, with the typical lap before and after. Driver and conditions can still differ, and one run is a small sample.</p>`+(rows.length?`<div class="lw-ledger-rows"><div class="lw-lrow lw-lhead"><span>Date</span><span>Change</span><span>Typical lap</span><span>Effect</span></div>${rows.slice().reverse().map(r=>`<div class="lw-lrow"><span>${esc(day(r.run.startedAt))}</span><span>${r.changes.map(c=>`<span class="lw-diff">${esc(changeLabel(c))}</span>`).join(' ')}</span><span class="lw-num">${sec(r.from)} → ${sec(r.to)}</span><span>${r.delta===null?'—':`<i class="lw-bar ${r.delta<0?'lw-good':'lw-bad'}" data-w="${Math.max(4,Math.round(Math.abs(r.delta)/max*100))}"></i><small class="lw-num ${r.delta<0?'lw-good':r.delta>0?'lw-bad':''}">${signed(r.delta)} s</small>`}</span></div>`).join('')}</div>`:'<p class="lw-quiet">No setup changes recorded on this track and lane yet. Track day runs and Paddock races keep the gearing, motor, tyres and weight they were driven with; a change between two runs shows up here.</p>');
+ }
+ // What worked for this car on this track, over all its lanes.
+ function lessons(current: Line,lineList: Line[]){
+  const same=lineList.filter(l=>l.track.trim().toLowerCase()===current.track.trim().toLowerCase()),r=M.lessons(same,statsOf),box=$('lw-lessons');
+  const shown=(l: typeof r.list[number],v: string)=>{const u=unitOf(l);return u&&Number.isFinite(+v)?unitText(+v,u[0],u[1]):v;};
+  const what=(l: typeof r.list[number])=>l.direction?(l.name==='weight'?(l.direction==='less'?'A lighter car':'A heavier car'):(l.direction==='less'?'A smaller rear tyre':'A bigger rear tyre')):`${l.name[0].toUpperCase()+l.name.slice(1)} ${shown(l,l.better)} instead of ${shown(l,l.other)}`;
+  const score=(l: typeof r.list[number])=>`${l.quicker?`quicker in ${l.quicker} of ${l.tries}`:`no clear gain in ${l.tries}`} ${l.tries===1?'try':'tries'}`;
+  const counts=(l: typeof r.list[number])=>[l.same?`${l.same} about the same`:'',l.slower?`${l.slower} slower`:''].filter(Boolean).join(', ');
+  const left=[r.several?`${r.several} where more than one thing changed`:'',r.drivers?`${r.drivers} between two drivers`:'',r.few?`${r.few} with fewer than ${M.LESSON_LAPS} laps in a run`:''].filter(Boolean);
+  box.innerHTML=`<h2>What worked here</h2><p class="hint">Your changes to ${esc(current.car)} on ${esc(current.track)} added up, all lanes together. Only runs where one thing changed count.</p>`+(r.list.length?`<div class="lw-ledger-rows">${r.list.slice(0,12).map(l=>`<div class="lw-lesson"><span><b>${esc(what(l))}</b><small>${esc(counts(l))}</small></span><span class="lw-num">${esc(score(l))}</span><span class="lw-num">${l.quicker&&l.typical<0?`<b class="lw-good">typically ${sec(-l.typical)} s</b>`:'—'}</span><span class="lw-sure">${l.tries===1?'One try: test it again':l.tries<4?'A first sign':l.quicker/l.tries>=.75?'Holds up so far':'Mixed'}</span></div>`).join('')}</div>`:'<p class="lw-quiet">Nothing to add up yet. Change one thing, drive at least five laps, and it shows here.</p>')+(left.length?`<p class="hint">Left out: ${esc(left.join(', '))}.</p>`:'');
  }
  // The page allows no inline styles: sizes and colours are set here instead.
  function paint(box: HTMLElement){for(const e of box.querySelectorAll('[data-cols]'))e.style.setProperty('--cols',e.dataset.cols as string/* selected by [data-cols] */);for(const e of box.querySelectorAll('[data-bg]'))e.style.background=e.dataset.bg as string/* selected by [data-bg] */;for(const e of box.querySelectorAll('[data-w]'))e.style.width=e.dataset.w+'%';}

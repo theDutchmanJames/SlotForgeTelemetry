@@ -11,6 +11,8 @@ import { DataStore } from './data-store.ts';
 import { initializeDesign, logbookTabs } from './design.ts';
 import { PredictionUI } from './driver-feedback-view.ts';
 import { GarageUI } from './garage-view.ts';
+import { CarFillUI } from './car-fill-view.ts';
+import { MotorsUI } from './motors-view.ts';
 import { InputHelp } from './input-help.ts';
 import { LapsUI } from './laps-view.ts';
 import { activeLibraryId, bindLibrary, initializeLibrary, library, openLibraryTask, updateLibraryStatus } from './library.ts';
@@ -26,6 +28,7 @@ import { RaceUI } from './race-ui.ts';
 import { ResultFolders } from './result-folders.ts';
 import { SettingsUI } from './settings-sheet.ts';
 import { TrackdayUI } from './trackday-view.ts';
+import { TyreWatchUI } from './tyre-watch.ts';
 import { Units, displayInput, initializeUnits, storeInput, unitText } from './units-ui.ts';
 import { UpdatesUI } from './update-view.ts';
 import { WorkbenchLevels } from './workbench-levels.ts';
@@ -111,6 +114,8 @@ export function refresh() {
   updateLibraryStatus();
   CarSwitcher.render();
   BenchSummary.render();
+  MotorsUI.render();
+  CarFillUI.render();
 }
 export function renderCurves(input: Record<string,string>, model: ReturnType<typeof PerformanceModel.calculate>) {
   $('#curve-results').innerHTML = model.curveReady
@@ -210,7 +215,10 @@ export function startApp() {
   PredictionUI.init();
   InputHelp.init();
   TrackdayUI.init();
+  TyreWatchUI.init();
   GarageUI.init();
+  MotorsUI.init();
+  CarFillUI.init();
   LibraryUI.build();
   GarageStrip.init();
   BackupsUI.init();

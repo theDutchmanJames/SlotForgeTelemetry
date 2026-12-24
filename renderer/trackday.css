@@ -71,3 +71,19 @@
 [data-tone="light"] .td-slot{--td-copper:#a0602c}
 .td-run-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 @media(max-width:760px){.td-slot::before{display:none}}
+
+/* Laps from Timing, and the tyre line */
+.td-timing{display:grid;gap:8px;min-width:0}
+.td-timing select{width:100%;min-width:0}
+.td-timing-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.td-timing.chosen{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);justify-items:start}
+.td-timing.chosen small,.td-timing-none{color:var(--muted);font-size:12.5px;margin:0;overflow-wrap:anywhere}
+.tyre-watch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:13px}
+.tyre-watch[hidden]{display:none}
+.tyre-watch>div{flex:1 1 260px;min-width:0}
+.tyre-watch b{display:block}
+.tyre-watch small,.tyre-watch label{color:var(--muted);font-size:12.5px}
+.tyre-watch label{display:flex;align-items:center;gap:8px;margin:0}
+.tyre-watch select{width:auto}
+.tyre-watch[data-level=measure]{border-color:color-mix(in srgb,var(--amber) 55%,var(--line));background:color-mix(in srgb,var(--amber) 9%,var(--panel))}
+.tyre-watch[data-level=limit]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}

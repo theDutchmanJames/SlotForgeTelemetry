@@ -65,4 +65,16 @@ import * as C from './calculator-model.ts';
   return FIELDS.filter(([k])=>t[k]&&Number(t[k])!==Number(now[k])).map(([k,label,unit])=>({field:k,label,from:now[k]||'—',to:t[k],unit}));
  }
  function validContext(ctx: TrackContext|null|undefined){return !!(ctx&&key(ctx.car)&&key(ctx.track)&&Number.isInteger(ctx.lane)&&ctx.lane>=1&&ctx.lane<=64);}
- export { SOURCE, sameContext, previous, today, preview, compare, verdict, session, changeOf, validContext, autoChange, autoChanges, quickest, keepable, technicalOf };
+ /** An imported run that can become today's run. */ type TimingRun=TrackRun&{entryKind?:string;dateUnknown?:boolean};
+ // Today's imported runs whose laps are not a Track run yet: the chosen car, track and lane first, then the newest.
+ function timingRuns<T extends TimingRun>(runs: T[],ctx: TrackContext,now=new Date()): T[]{
+  const d=localDay(now.toISOString());
+  return runs.filter(r=>r.entryKind!=='manual'&&!r.dateUnknown&&r.laps.length>0&&localDay(r.startedAt)===d).sort((a,b)=>Number(sameContext(b,ctx))-Number(sameContext(a,ctx))||newest(a,b));
+ }
+ // Its laps as a Track run keeps them. Pit and invalid laps stay marked. Several stints can repeat lap numbers: then the
+ // laps are numbered again and the order is not claimed to be one unbroken stint.
+ function timingLaps(run: {laps:RM.Lap[]}): {laps:EnteredLap[];sequenceConfirmed:boolean}{
+  const usable=run.laps.filter(l=>Number.isSafeInteger(l.durationMs)&&l.durationMs>0),unbroken=usable.length===run.laps.length&&usable.every((l,i)=>l.sequenceKnown!==false&&Number.isSafeInteger(l.number)&&l.number>0&&(!i||l.number===usable[i-1].number+1&&l.stintId===usable[i-1].stintId));
+  return {laps:usable.map((l,i)=>({number:unbroken?l.number:i+1,durationMs:l.durationMs,valid:l.valid,pit:l.pit})),sequenceConfirmed:unbroken};
+ }
+ export { timingRuns, timingLaps, SOURCE, sameContext, previous, today, preview, compare, verdict, session, changeOf, validContext, autoChange, autoChanges, quickest, keepable, technicalOf };

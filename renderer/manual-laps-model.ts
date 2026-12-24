@@ -35,13 +35,32 @@ const MAX_LAPS=10000,MAX_TEXT=1024*1024;
   return {name:text(input.name,'Session name'),car:text(input.car,'Car name'),track:text(input.track,'Track name'),driver:text(input.driver||'Unknown driver','Driver'),source:text(input.source||'Manual entry','Data source'),notes:text(input.notes||'','Notes',2000,false),startedAt,type:input.type,lane:input.lane,lengthM:input.lengthM,sequenceConfirmed:input.sequenceConfirmed,technical,laps};
  }
  /** One saved manual session (src/manual-laps-store.ts, ManualSession). */
- type ManualRecord={id:string;carId:string;trackId:string;revision:number;createdAt:string;updatedAt:string;contentHash:string;values:ReturnType<typeof normalize>};
+ type ManualRecord={id:string;carId:string;trackId:string;revision:number;createdAt:string;updatedAt:string;contentHash:string;fromRun?:string;values:ReturnType<typeof normalize>};
  // library! below: sessions is empty unless there is a library.
  function runs(library: {id:string;sessions:ManualRecord[]}|null|undefined){
   return (library?.sessions||[]).map(record=>{
    const v=record.values,id=JSON.stringify(['manual',library!.id,record.id]);let elapsed=0;
    const laps=v.laps.map((l,i)=>({...l,id:'lap-'+i,stintId:'entered',heatId:'entered',endedAtMs:elapsed+=l.durationMs,recordEligible:l.valid&&!l.pit,reason:l.pit?'Marked as pit by user':l.valid?'':'Excluded by user',sequenceKnown:v.sequenceConfirmed}));
-   return {id,entryKind:'manual',manualId:record.id,hostId:'manual-'+library!.id,hostName:'Manual lap library',sourceId:'manual',sourceName:v.source,sessionId:record.id,sessionName:v.name,participantId:'entered',carId:record.carId,car:v.car,trackId:record.trackId,track:v.track,lane:v.lane,laneLengthM:v.lengthM,driverId:'entered',driver:v.driver,type:v.type,startedAt:v.startedAt,syncedAt:record.updatedAt,revision:record.revision,contentHash:record.contentHash,sequenceConfirmed:v.sequenceConfirmed,notes:v.notes,configuration:{capturedAt:record.updatedAt,technical:v.technical,components:[]},adjustments:[],standing:null,stints:[{id:'entered',heatId:'entered',heatName:'Entered sequence',startedAtMs:0,endedAtMs:elapsed}],laps};
+   return {id,entryKind:'manual',manualId:record.id,fromRun:record.fromRun||'',hostId:'manual-'+library!.id,hostName:'Manual lap library',sourceId:'manual',sourceName:v.source,sessionId:record.id,sessionName:v.name,participantId:'entered',carId:record.carId,car:v.car,trackId:record.trackId,track:v.track,lane:v.lane,laneLengthM:v.lengthM,driverId:'entered',driver:v.driver,type:v.type,startedAt:v.startedAt,syncedAt:record.updatedAt,revision:record.revision,contentHash:record.contentHash,sequenceConfirmed:v.sequenceConfirmed,notes:v.notes,configuration:{capturedAt:record.updatedAt,technical:v.technical,components:[]},adjustments:[],standing:null,stints:[{id:'entered',heatId:'entered',heatName:'Entered sequence',startedAtMs:0,endedAtMs:elapsed}],laps};
   }).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));
  }
- export { parse, duration, normalize, runs, MAX_LAPS };
+ /** The parts of a run linkImported() reads. */
+ type LinkLap={durationMs:number;valid:boolean;pit:boolean;recordEligible?:boolean;trackRecordEligible?:boolean};
+ type LinkRun={id:string;entryKind?:string;fromRun?:string;revision:number;startedAt:string;lane:number;car:string;hostId:string;carId:string;notes?:string;laps:LinkLap[];stints:unknown[];/** The Paddock car the laps were driven with. */ importedCar?:{hostId:string;carId:string}};
+ const NOTE='Laps from Timing: ';
+ // Track runs made from an imported run read its laps as long as it is here: they keep the marks a manual lap has no place
+ // for (not for records, pauses between laps), and follow a correction made in Timing. Once edited, a run keeps your laps.
+ function linkImported<T extends LinkRun>(runs: T[]): T[]{
+  const imported=new Map(runs.filter(r=>r.entryKind!=='manual').map(r=>[r.id,r])),sameName=(a: string,b: string)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+  const usable=(r: T)=>r.laps.filter(l=>Number.isSafeInteger(l.durationMs)&&l.durationMs>0).map(l=>l.durationMs).join();
+  // Telemetry 0.17 and older drop the link when they save the library: then the start, lane and laps still tell.
+  const find=(r: T)=>imported.get(r.fromRun||'')||(!r.fromRun&&r.notes?.includes(NOTE)?[...imported.values()].find(i=>i.startedAt===r.startedAt&&i.lane===r.lane&&usable(i)===usable(r)):undefined);
+  return runs.map(r=>{
+   if(r.entryKind!=='manual')return r;const from=find(r);if(!from)return r;
+   const linked={...r,fromRun:from.id,...(sameName(r.car,from.car)?{importedCar:{hostId:from.hostId,carId:from.carId}}:{})};
+   if(r.revision===1)return {...linked,laps:from.laps,stints:from.stints};
+   const out=new Set(from.laps.filter(l=>l.valid&&!l.pit&&!(l.trackRecordEligible??l.recordEligible)).map(l=>l.durationMs));
+   return {...linked,laps:r.laps.map(l=>out.has(l.durationMs)?{...l,recordEligible:false}:l)};
+  });
+ }
+ export { parse, duration, normalize, runs, linkImported, NOTE, MAX_LAPS };

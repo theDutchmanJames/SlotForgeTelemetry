@@ -42,6 +42,7 @@
     "test:workbench-levels-ui": "npm run -s build && electron tests/workbench-levels-ui.cts",
     "test:analyze-nav-ui": "npm run -s build && electron tests/analyze-nav-ui.cts",
     "test:trackday-ui": "npm run -s build && electron tests/trackday-ui.cts",
+    "test:upgrades-ui": "npm run -s build && electron tests/upgrades-ui.cts",
     "test:garage-ui": "npm run -s build && electron tests/garage-ui.cts",
     "test:storage-ui": "npm run -s build && electron tests/storage-ui.cts",
     "test:updates-ui": "npm run -s build && electron tests/updates-ui.cts",

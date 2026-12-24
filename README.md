@@ -165,6 +165,10 @@ Tyre calculations are scoped to **1:32 road/track setups**, with fitted diameter
 
 Motor torque is entered in **gf·cm**—gram-force centimetres. Power curves require a brushed DC motor, confirmed **stall torque**, and matching positive RPM/torque test voltages. Leave uncertain inputs blank or marked **Unknown**; unavailable results show a dash.
 
+### Fit another motor and keep the car balanced
+
+Keep the motors you own in one list (**Garage → Cars & tracks → Motors**, or **Add this motor to my motors** on the Bench) and pick one on the Bench. **What if I fit another motor?** compares it with the car as it is now: for each pinion the change in top speed and pull, with the pinion that keeps your top speed, the one that keeps your pull and the one in between marked. For example, going from a 21,500 RPM, 160 gf·cm motor geared 9/27 to one with 25,000 RPM and 285 gf·cm, about 8 teeth keeps the speed, 16 keeps the pull, and 11 shares the gain. Nothing changes until you choose **Put it on the Bench**. Motors measured at different voltages, or with different kinds of torque figures, are not compared.
+
 ### Explore motor performance and compare setups
 
 **Logbook › Setups** holds your saved setups, grouped by car in a list beside the page. Click one to read its results by topic; tick one or two more, or *the workbench now*, to see what a change does. Laps you drove have their own page, **Laps**. Setup topics are grouped as Essentials, Measurements and Planning. Topics with nothing saved yet are dimmed.
@@ -193,6 +197,10 @@ Open **Testing & planning** from Telemetry's setup-input navigation for eleven o
 
 Save the inputs with a setup, then open **Logbook › Setups → Testing & planning** for tables and available graphs. Every tool has a formula guide and worked example under Settings. Unknown values stay blank; estimates are labelled and do not claim to predict grip or lap times. See the [measurement guide](docs/TESTING-AND-PLANNING.md) for input formats and assumptions.
 
+### See what worked
+
+On **Laps**, **What worked here** adds up your changes to one car on one track, over all its lanes: "Pinion 11 instead of 9: quicker in 3 of 4 tries". Only runs where a single thing changed count, with at least five laps each and the same driver; it says how many were left out and why. One try is marked as one try.
+
 ### Plan ballast, tyre wear and gear choices
 
 **Weight & ballast** explores total mass, static front/rear axle loads and longitudinal centre of gravity. Enter wheelbase, axle scale readings and the position of added ballast to see how weight is distributed. Take readings on a level surface, with the guide clear and no magnetic pull on the scales.
@@ -205,7 +213,7 @@ Save the inputs with a setup, then open **Logbook › Setups → Testing & plann
 
 **Garage → Cars & tracks** (below your setups) brings your cars and tracks together:
 
-- **Paddock cars** arrive with each import from Paddock on this computer, with their photo and current configuration. They are read-only: edit them in Paddock.
+- **Paddock cars** arrive with each import from Paddock on this computer, with their photo and current configuration. They are read-only: edit them in Paddock. On the Bench, **Fill in from Paddock** shows the car's motor, gearing, rear tyre and weight next to what you have; tick what you want. A new setup for a Paddock car starts with them.
 - **Telemetry cars** can be added for cars that are not in Paddock.
 - **Tracks** store their lanes and lane lengths.
 
@@ -219,6 +227,10 @@ Open **Track** at the track:
 2. Every run of the day is a **column** on the Pit Board: what changed, the typical lap in big figures, best lap, spread, its laps, and the verdict against the run before. The quickest run is marked.
 3. The last column is **the next run**. Change the setup with the − / + steppers (pinion, gear, weight, rear tyre): they change the workbench, and the change ("pinion 9 → 10") is read from it, so you no longer type it. Type the laps one box at a time (Enter for the next box) or paste them; the verdict appears as you type.
 4. When the quickest run had a different setup than the workbench now, **Keep this change** puts it back on the workbench.
+
+**Laps from Timing:** when Telemetry reads the shared library, today's runs from SlotForge Timing are offered in the next run. Timing passes a run on once you have ended it. **Use these laps** saves them with the setup on the Bench, pit and invalid laps included as Timing marked them. Car, track, lane and driver come from Timing. The Track run then replaces the imported one on the Laps wall, so no lap counts twice, and it follows corrections made in Timing until you edit it yourself. If Timing withdraws the run, your Track run stays until you delete it.
+
+**Rear tyres:** a line above the runs counts the laps since the rear tyres were measured at their current size, and reminds you after 100, 250, 500 or 1,000 laps. With a wear history and the gear's outside diameter it also estimates how many laps are left before the gear touches the track.
 
 Saved runs are ordinary manual sessions, so they appear on the **Laps** wall with your other runs of that car, track and lane.
 

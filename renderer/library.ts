@@ -164,7 +164,7 @@ export function initializeLibrary() {
   };
   // The binder: filters, a new setup for a car, and the action bar.
   for(const b of document.querySelectorAll('[data-binder-filter]'))b.onclick=()=>{binderFilter=(b.dataset.binderFilter as string);renderLibrary();}; // the selector guarantees data-binder-filter
-  $('#library-list').addEventListener('click',event=>{const b=(event.target as HTMLElement).closest('[data-binder-new]');if(!b)return;const car=binderCars().find(c=>c.ref===b.dataset.binderNew);if(car){replaceWorkbench({setup:{...CalculatorModel.blank(),name:car.name,carRef:car.ref},reference:null},'Start a new setup for '+car.name+'?');navigate('telemetry');}});
+  $('#library-list').addEventListener('click',event=>{const b=(event.target as HTMLElement).closest('[data-binder-new]');if(!b)return;const car=binderCars().find(c=>c.ref===b.dataset.binderNew);if(car){replaceWorkbench({setup:GarageUI.startSetup(GarageUI.byRef(car.ref)||car),reference:null},'Start a new setup for '+car.name+'?');navigate('telemetry');}});
   $('#binder-actions').onclick=event=>{const b=(event.target as HTMLElement).closest('button');if(!b)return;const ids=[...binderTicks].filter(id=>library.some(e=>e.id===id)); // In the order ticked: the first is the base.
     if(b.id==='binder-clear'){binderTicks.clear();renderLibrary();}
     else if(b.id==='binder-compare'&&ids.length>=2&&ids.length<=3)SetupsUI.compareSet(ids);

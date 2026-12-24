@@ -98,6 +98,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:garage-ui
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:upgrades-ui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:storage-ui
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:updates-ui

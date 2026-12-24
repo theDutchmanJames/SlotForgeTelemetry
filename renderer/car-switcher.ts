@@ -51,7 +51,7 @@ export const CarSwitcher=(()=>{
     if(latest){openLibraryTask('load',latest.id);return;}
     const car=GarageUI.byRef(ref);
     if(bench)navigate('telemetry');
-    replaceWorkbench({setup:{...CalculatorModel.blank(),carRef:ref,name:car?car.name:''},reference:null},`Start a new setup for ${car?car.name:'this car'}?`);
+    replaceWorkbench({setup:car?GarageUI.startSetup(car):{...CalculatorModel.blank(),carRef:ref},reference:null},`Start a new setup for ${car?car.name:'this car'}?`);
   }
   return {build,render,close,pick};
 })();

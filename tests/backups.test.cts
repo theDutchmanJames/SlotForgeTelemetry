@@ -29,10 +29,10 @@ test('automatic backups happen only when data changed, keep the newest ten and c
 });
 test('a backup is checked completely before anything is restored',t=>{
  const dir=profile(t);seed(dir);const b=new Backups(dir,{now:clock()}),text=b.bundle('test').text;
- const ok=b.read(text);assert.deepEqual(ok.contents.map(c=>c.label).sort(),['Active setup','Garage cars and tracks','Saved setups','Workbench draft']);
+ const ok=b.read(text);assert.deepEqual(ok.contents.map(c=>c.label).sort(),['Active setup','Garage cars, tracks and motors','Saved setups','Workbench draft']);
  const tamper=(f: (x: any)=>void)=>{const x=JSON.parse(text);f(x);return JSON.stringify(x);};
  assert.throws(()=>b.read('{"format":"other"}'),/not a SlotForge Telemetry backup/);
- assert.throws(()=>b.read(tamper(x=>{x.files['garage-v1.json'].text='{"version":1,"cars":[],"tracks":[{}]}';})),/Garage cars and tracks in this backup is damaged/);
+ assert.throws(()=>b.read(tamper(x=>{x.files['garage-v1.json'].text='{"version":1,"cars":[],"tracks":[{}]}';})),/Garage cars, tracks and motors in this backup is damaged/);
  // A file that was already unreadable is restored as it was; it does not block restoring the rest.
  const odd=b.read(tamper(x=>{const t='{"version":2}';x.files['garage-v1.json']={text:t,size:t.length,sha256:require('node:crypto').createHash('sha256').update(t).digest('hex')};}));
  assert.equal(odd.contents.find(c=>c.name==='garage-v1.json')!.unreadable,true);assert.match(odd.contents.find(c=>c.name==='garage-v1.json')!.label,/unreadable, restored as it was/);

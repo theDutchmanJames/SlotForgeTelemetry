@@ -12,6 +12,6 @@ contextBridge.exposeInMainWorld('slotforgeDesktop',{
   updateCheck:(action: string,payload?: unknown)=>ipcRenderer.invoke('update:action',String(action),payload),
   onUpdateChange:(callback: ()=>void)=>ipcRenderer.on('update:changed',()=>callback())});
 
-contextBridge.exposeInMainWorld('garage',Object.fromEntries(['read','saveCar','saveTrack','remove','photo','reset'].map(name=>[name,(input: unknown)=>ipcRenderer.invoke('garage:'+name,input)])));
+contextBridge.exposeInMainWorld('garage',Object.fromEntries(['read','saveCar','saveTrack','saveMotor','remove','photo','reset'].map(name=>[name,(input: unknown)=>ipcRenderer.invoke('garage:'+name,input)])));
 
 contextBridge.exposeInMainWorld('manualLaps',Object.fromEntries(['read','save','delete','import','recover','export'].map(name=>[name,(input: unknown)=>ipcRenderer.invoke('manual-laps:'+name,input)])));

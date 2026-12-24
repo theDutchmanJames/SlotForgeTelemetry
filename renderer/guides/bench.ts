@@ -48,14 +48,21 @@ export const BENCH: HelpArticle[] = [
     row: 'ratedRpm',
     calc: 'power',
     note: 'The speed and torque printed on the motor or its packet, and the voltage they were measured at.',
-    words: 'rpm volts voltage torque stall gcm gf cm power watts brushed dc rated running',
+    words: 'swap other motor list my motors pinion rpm volts voltage torque stall gcm gf cm power watts brushed dc rated running',
     related: ['gearing', 'bench'],
     body: `<ul class="help-list">
       <li><b>No-load speed</b>: the motor's RPM with nothing on the shaft, and the voltage it was measured at.</li>
       <li><b>Motor torque</b>, under <b>Torque &amp; power inputs</b>, in gf·cm. Shops often write just "g" for it.</li>
       <li><b>Motor type</b> and <b>Torque rating</b>: leave them on <b>Unknown</b> when the maker does not say which it is.</li>
     </ul>
-    <p>Power needs a brushed DC motor, its <b>stall</b> torque, and both figures at the same voltage. Otherwise the power results stay empty.</p>`,
+    <p>Power needs a brushed DC motor, its <b>stall</b> torque, and both figures at the same voltage. Otherwise the power results stay empty.</p>
+    <h4>Your motors, and fitting another one</h4>
+    <ul class="help-list">
+      <li><b>Add this motor to my motors</b> keeps its figures. Pick any of your motors here later; the gearing stays as it is.</li>
+      <li><b>What if I fit another motor?</b> shows each pinion with the other motor: which one keeps your top speed, which one keeps your pull, and which one sits in between.</li>
+      <li>Choose a pinion and <b>Put it on the Bench</b>. Nothing changes before that. With both motor weights filled in, the car's weight follows.</li>
+    </ul>
+    <p class="help-tip"><b>Tip:</b> save your setup first, then <b>Save as copy</b> after the swap. You can then compare the two.</p>`,
   },
   {
     id: 'tyres',

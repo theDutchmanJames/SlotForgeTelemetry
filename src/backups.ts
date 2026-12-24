@@ -34,7 +34,7 @@ function knownFiles(){
   'paddock-local-v1.json':version1
  };
 }
-const LABELS: Record<string,string>={'setups-library-v1.json':'Saved setups','workbench-draft-v1.json':'Workbench draft','setups-active-v1.txt':'Active setup','manual-laps-v1.json':'Manual and Track day laps','run-notes-v1.json':'Notes and tags on runs','garage-v1.json':'Garage cars and tracks','paddock-results-v1.json':'Races imported over the network','paddock-shared-history-v1.json':'Races from Paddock on this computer','paddock-cars-v1.json':'Paddock car catalogue','paddock-connection-v1.json':'Last network Paddock','paddock-local-v1.json':'Selected local Paddock'};
+const LABELS: Record<string,string>={'setups-library-v1.json':'Saved setups','workbench-draft-v1.json':'Workbench draft','setups-active-v1.txt':'Active setup','manual-laps-v1.json':'Manual and Track day laps','run-notes-v1.json':'Notes and tags on runs','garage-v1.json':'Garage cars, tracks and motors','paddock-results-v1.json':'Races imported over the network','paddock-shared-history-v1.json':'Races from Paddock on this computer','paddock-cars-v1.json':'Paddock car catalogue','paddock-connection-v1.json':'Last network Paddock','paddock-local-v1.json':'Selected local Paddock'};
 // backups-settings.json.
 interface BackupSettings {version:1;extraFolder:string|null;lastHash:string|null;lastAt:string|null;lastError:string}
 // One data file inside a backup.

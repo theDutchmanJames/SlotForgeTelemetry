@@ -34,7 +34,7 @@ function registerPaddock(profile: string,{localFolder,scan=discovery.scan,librar
  // Garage: Telemetry's own cars and tracks, plus the read-only Paddock car catalogue.
  const garage=new GarageStore(path.join(profile,'garage-v1.json'));
  const garageView=()=>({local:garage.view(),paddock:local.carsView()});
- const garageHandlers={read:garageView,saveCar:(p: any)=>{garage.saveCar(p);return garageView();},saveTrack:(p: any)=>{garage.saveTrack(p);return garageView();},
+ const garageHandlers={read:garageView,saveCar:(p: any)=>{garage.saveCar(p);return garageView();},saveTrack:(p: any)=>{garage.saveTrack(p);return garageView();},saveMotor:(p: any)=>{garage.saveMotor(p);return garageView();},
   remove:(p: any)=>{garage.remove(p?.kind,p?.id);return garageView();},photo:(hash: any)=>local.photo(hash),
   reset:async()=>{const answer=await dialog.showMessageBox({type:'warning',title:'Reset the garage?',message:'Archive the unreadable garage file and start an empty garage?',detail:'The original file is kept beside the new one. Setups, laps and Paddock cars are unaffected.',buttons:['Cancel','Archive and reset'],defaultId:0,cancelId:0});if(answer.response===1)garage.reset();return garageView();}};
  for(const [name,fn]of Object.entries(garageHandlers))ipcMain.handle('garage:'+name,async(event,input)=>{

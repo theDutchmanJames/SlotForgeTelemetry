@@ -22,12 +22,13 @@ export const GARAGE: HelpArticle[] = [
     title: 'Cars and tracks',
     route: 'garage/cars',
     note: 'Add a car or a track once, and pick it everywhere.',
-    words: 'add car track lanes length paddock photo maker lane',
+    words: 'add car motor motors track lanes length paddock fill in photo maker lane',
     related: ['garage', 'track', 'paddock'],
     body: `<ul class="help-list">
       <li><b>Add car</b> for a car of your own. Cars from <b>Paddock on this computer</b> come in with their photo; change those in Paddock.</li>
       <li><b>Add track</b> with its lanes and the length of each one. Track then fills in the length for you.</li>
+      <li><b>Add motor</b> for the motors you own, with their speed, torque and weight. Pick one on the Bench, or see there what fitting another one does.</li>
     </ul>
-    <p>Pick the <b>Car</b> on the Bench for each setup: the Garage and the Logbook put your setups together by car.</p>`,
+    <p>Pick the <b>Car</b> on the Bench for each setup: the Garage and the Logbook put your setups together by car. For a Paddock car, <b>Fill in from Paddock</b> shows its motor, gears, tyre and weight next to the Bench; you choose what to take over.</p>`,
   },
 ];

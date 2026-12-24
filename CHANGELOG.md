@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Your motors.** Keep the motors you own in the Garage and pick one on the Bench. **What if I fit another motor?** shows for each pinion what happens to top speed and pull, and marks the pinion that keeps your speed, the one that keeps your pull, and the one in between. Nothing changes until you put it on the Bench.
+- **Fill in from Paddock.** For a Paddock car, the Bench shows its motor, gears, rear tyre and weight next to what you have, and you choose what to take over. A new setup for a Paddock car starts with those values. Values Telemetry cannot read as a plain number are named, not guessed.
+- **Laps from Timing on Track.** Today's runs from SlotForge Timing can be used for the next run instead of typing the laps. The run keeps the setup on the Bench, and its laps count once.
+- **What worked here** on the Laps page adds up your changes per car and track, such as "Pinion 11 instead of 9: quicker in 3 of 4 tries". Only runs where one thing changed count.
+- **Rear tyre reminder** on Track: the laps since the tyres were measured, and when to measure them again.
+- **Linux:** the app icon now comes in every standard size. With only the large one, many desktops showed no icon.
+
 ## 0.17.0 — 20 December 2026 · Help on every page, races from the shared library
 
 ### Help & Guides, and help on every page

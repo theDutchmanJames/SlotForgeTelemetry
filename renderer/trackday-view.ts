@@ -12,13 +12,14 @@ import { calculationInput, esc, fillInputs, persist, schedulePersist, state, toa
 import { GarageUI } from './garage-view.ts';
 import { updateLibraryStatus } from './library.ts';
 import { ManualLapsUI } from './manual-laps-ui.ts';
+import { TyreWatchUI } from './tyre-watch.ts';
 import { PredictionUI } from './driver-feedback-view.ts';
 import { RaceUI } from './race-ui.ts';
 import type { UiRun } from './race-ui.ts';
 import { Units, displayInput, unitText } from './units-ui.ts';
 export const TrackdayUI=(()=>{
   const KEY='slotforge.telemetry.trackday.v1',q=((s=>document.querySelector(s)) as (selector: string) => HTMLElement),M=()=>TrackdayModel;
-  let ctx={car:'',track:'',lane:1,driver:'',sequence:false},busy=false,laps: string[]=[],dismissed='',extra='',pasteOpen=false;
+  let ctx={car:'',track:'',lane:1,driver:'',sequence:false},busy=false,laps: string[]=[],dismissed='',extra='',pasteOpen=false,/* The imported run whose laps are used, and the one picked in the list. */timing='',picked='';
   /** A setup change Track day reads from the last run (TrackdayModel.autoChanges). */ type AutoChange = ReturnType<typeof TrackdayModel.autoChanges>[number];
   const time=(ms: number|null)=>Number.isFinite(ms)?((ms as number/* finite */)/1000).toFixed(3):'—';
   const clock=(iso: string)=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
@@ -40,8 +41,8 @@ export const TrackdayUI=(()=>{
     <div class="td-board td-slot" id="trackday-board" aria-live="polite"></div>
     <div class="td-keep" id="trackday-keep" hidden></div></section>`);
     (q('#trackday-car') as HTMLInputElement).value=ctx.car;(q('#trackday-track') as HTMLInputElement).value=ctx.track;(q('#trackday-lane') as HTMLInputElement).value=String(ctx.lane);(q('#trackday-driver') as HTMLInputElement).value=ctx.driver;
-    for(const id of ['car','track','lane','driver'])q('#trackday-'+id).addEventListener('input',()=>{ctx={...ctx,car:(q('#trackday-car') as HTMLInputElement).value,track:(q('#trackday-track') as HTMLInputElement).value,lane:Number((q('#trackday-lane') as HTMLInputElement).value),driver:(q('#trackday-driver') as HTMLInputElement).value};save();render();});
-    q('#trackday-lanes').onclick=e=>{const b=(e.target as HTMLElement).closest('[data-lane]');if(!b)return;ctx.lane=Number(b.dataset.lane);(q('#trackday-lane') as HTMLInputElement).value=String(ctx.lane);save();render();};
+    for(const id of ['car','track','lane','driver'])q('#trackday-'+id).addEventListener('input',()=>{if(id==='lane')timing='';/* another heat */ctx={...ctx,car:(q('#trackday-car') as HTMLInputElement).value,track:(q('#trackday-track') as HTMLInputElement).value,lane:Number((q('#trackday-lane') as HTMLInputElement).value),driver:(q('#trackday-driver') as HTMLInputElement).value};save();render();});
+    q('#trackday-lanes').onclick=e=>{const b=(e.target as HTMLElement).closest('[data-lane]');if(!b)return;timing='';ctx.lane=Number(b.dataset.lane);(q('#trackday-lane') as HTMLInputElement).value=String(ctx.lane);save();render();};
     q('#trackday-sheet').onclick=()=>{try{SetupSheet.download(state.setup,{units:Units.prefs});toast('Setup sheet downloaded.');}catch(e){toast('Could not create setup sheet: '+(e as Error).message);}};
     q('#trackday-wall').onclick=e=>{const last=valid()?M().previous(RaceUI.runs(),context()):null;if(last){e.preventDefault();RaceUI.openRun(last.id);}};
     // The board is rebuilt often; its controls are handled here once.
@@ -51,6 +52,9 @@ export const TrackdayUI=(()=>{
       const feel=(e.target as HTMLElement).closest('[data-trackday-feel]') as HTMLElement|null;
       if(feel){const run=RaceUI.runs().find(r=>r.id===feel.dataset.trackdayFeel);if(run)PredictionUI.fromRun({name:run.sessionName.split(' · ')[0],change:M().changeOf(run)||'',typical:time(RaceModel.statistics(run).median)});return;}
       const open=(e.target as HTMLElement).closest('[data-trackday-open]');if(open){RaceUI.openRun(open.dataset.trackdayOpen as string/* selected by [data-trackday-open] */);return;}
+      if((e.target as HTMLElement).closest('#trackday-timing-use')){useTiming(picked);return;}
+      if((e.target as HTMLElement).closest('#trackday-timing-off')){timing='';render();focusLap(0);return;}
+      if((e.target as HTMLElement).closest('#trackday-timing-refresh')){RaceUI.refreshLocal().then(render);return;}
       if((e.target as HTMLElement).closest('#trackday-save'))saveRun();
       if((e.target as HTMLElement).closest('#trackday-paste-toggle')){pasteOpen=!pasteOpen;const box=q('#trackday-paste');box.hidden=!pasteOpen;if(pasteOpen)q('#trackday-laps').focus();}
     });
@@ -62,7 +66,7 @@ export const TrackdayUI=(()=>{
       if((e.target as HTMLElement).id==='trackday-laps'){const area=(e.target as HTMLTextAreaElement),caret=area.selectionEnd,text=area.value;laps=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);render();const again=(q('#trackday-laps') as HTMLTextAreaElement);if(again){again.value=text;again.focus();again.setSelectionRange(caret,caret);}return;}
       if((e.target as HTMLElement).id==='trackday-change'){extra=(e.target as HTMLInputElement).value;live();}
     });
-    board.addEventListener('change',e=>{if((e.target as HTMLElement).id==='trackday-sequence'){ctx.sequence=(e.target as HTMLInputElement).checked;save();live();}});
+    board.addEventListener('change',e=>{if((e.target as HTMLElement).id==='trackday-timing')picked=(e.target as HTMLSelectElement).value;if((e.target as HTMLElement).id==='trackday-sequence'){ctx.sequence=(e.target as HTMLInputElement).checked;save();live();}});
     board.addEventListener('keydown',e=>{const box=((e.target as HTMLElement).closest('[data-lap]') as HTMLInputElement|null);if(!box)return;const i=Number(box.dataset.lap);
       if(e.key==='Enter'){e.preventDefault();if(!q(`[data-lap="${i+1}"]`))render();focusLap(i+1);}
       else if(e.key==='Backspace'&&!box.value&&i>0){e.preventDefault();focusLap(i-1);}});
@@ -79,10 +83,31 @@ export const TrackdayUI=(()=>{
     const car=GarageUI.byRef(state.setup.carRef||'');if(!ctx.car.trim()&&car){ctx.car=car.name;(q('#trackday-car') as HTMLInputElement).value=car.name;save();}
     render();
   }
-  function useCar(name: string){ctx.car=name;(q('#trackday-car') as HTMLInputElement).value=name;save();render();}
+  function useCar(name: string){timing='';ctx.car=name;(q('#trackday-car') as HTMLInputElement).value=name;save();render();}
   function focusLap(i: number){const box=(q(`[data-lap="${i}"]`) as HTMLInputElement);if(box){box.focus();box.select?.();}}
   // Typed laps, or null with a message when they cannot be read yet.
   function typed(){const text=laps.map(s=>String(s).trim()).filter(Boolean).join('\n');if(!text)return {laps:null,error:''};try{return {laps:ManualLapsModel.parse(text),error:''};}catch(e){return {laps:null,error:(e as Error).message};}}
+  // Laps from Timing: the chosen imported run, or null while the laps are typed.
+  const timingRun=()=>timing?RaceUI.runs().find(r=>r.id===timing&&r.entryKind!=='manual')||null:null;
+  // What the next run will hold: the laps of the chosen Timing run, or the typed ones.
+  function entered(){const run=timingRun();if(!run)return {...typed(),sequence:ctx.sequence,run:null};const t=M().timingLaps(run);return {laps:t.laps.length?t.laps:null,error:'',sequence:t.sequenceConfirmed,run};}
+  // The run to compare with: the one before now, or before the chosen Timing run was driven.
+  function priorOf(run: UiRun|null){const runs=RaceUI.runs();return valid()?M().previous(run?runs.filter(r=>r.startedAt<run.startedAt):runs,context()) as UiRun|null/* one of the runs passed in */:null;}
+  const same=(a: string,b: string)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+  function useTiming(id: string){
+    const run=RaceUI.runs().find(r=>r.id===id);if(!run)return;timing=id;
+    // Whose laps these are is Timing's to say: car, track and lane come from the run. The names can still be changed.
+    const now=context();if(run.lane>=1&&run.lane<=64)ctx.lane=run.lane;ctx.car=run.car;ctx.track=run.track;
+    const moved=(!!now.car&&!same(now.car,run.car))||(!!now.track&&!same(now.track,run.track))||now.lane!==ctx.lane;
+    (q('#trackday-car') as HTMLInputElement).value=ctx.car;(q('#trackday-track') as HTMLInputElement).value=ctx.track;(q('#trackday-lane') as HTMLInputElement).value=String(ctx.lane);save();render();if(moved)toast(`${run.car}, ${run.track}, lane ${ctx.lane}, as Timing recorded it. Check that the Bench has this car's setup.`);
+  }
+  const timingLabel=(r: UiRun)=>`${clock(r.startedAt)} · ${r.car} · lane ${r.lane} · ${r.driver} · ${r.laps.length} lap${r.laps.length===1?'':'s'}`;
+  function timingPicker(){
+    const list=M().timingRuns(RaceUI.runs(),context()) as UiRun[],refresh=RaceUI.localConnected()?`<button type="button" class="text-button" id="trackday-timing-refresh"${RaceUI.localBusy()?' disabled':''}>Look for new runs</button>`:'';
+    if(!list.length)return refresh?`<p class="td-timing-none">No new runs from Timing today. Timing passes a run on once you end it. ${refresh}</p>`:'<p class="td-timing-none">Timing on this computer? <a href="#settings/paddock">Read the shared library</a> and use its laps here.</p>';
+    if(!list.some(r=>r.id===picked))picked=list[0].id;
+    return `<div class="td-timing"><label class="td-label" for="trackday-timing">From Timing, today</label><select id="trackday-timing">${list.slice(0,20).map(r=>`<option value="${esc(r.id)}"${r.id===picked?' selected':''}>${esc(timingLabel(r))}</option>`).join('')}</select><div class="td-timing-actions"><button type="button" class="btn small" id="trackday-timing-use">Use these laps</button>${refresh}</div></div>`;
+  }
   // A stepper writes to the workbench setup, exactly as typing in its field would.
   // A recorded setup value in the chosen units: tyre and weight convert, teeth and RPM do not.
   const shown=(field: string,v: string)=>field==='rearDiameter'?unitText(+v,'mm',2):field==='weight'?unitText(+v,'g',1):String(v)+(field==='ratedRpm'?' rpm':'');
@@ -124,28 +149,29 @@ export const TrackdayUI=(()=>{
     const s=state.setup,autoParts=M().autoChanges(prior,s),auto=autoParts.map(changeText),rim=s.tyreMode==='rim';
     const steppers=STEPS.filter(([f])=>!(f==='rearDiameter'&&rim)).map(([field,label])=>{const token=UnitSystem.INPUTS[field],unit=token?Units.label(token):'',v=s[field];const changed=auto.some(a=>a.startsWith({pinion:'pinion',gear:'gear',totalWeight:'weight',rearDiameter:'rear tyre'}[field]+' '));
       return `<div class="td-step${changed?' changed':''}"><span>${label}</span><span class="td-ctl"><button type="button" data-step="${field}" data-dir="-1" aria-label="${label} down">−</button><output>${v===''||v==null?'—':esc(displayInput(field,v))+(unit&&field!=='pinion'&&field!=='gear'?' '+esc(unit):'')}</output><button type="button" data-step="${field}" data-dir="1" aria-label="${label} up">+</button></span></div>`;}).join('');
-    const count=Math.max(10,laps.length+1);
+    const count=Math.max(10,laps.length+1),chosen=timingRun();
     return `<section class="panel td-run td-next" aria-label="Next run"><div class="td-run-head"><b>Run ${number}</b><small>next${laps.length?` · ${laps.filter(x=>String(x).trim()).length} laps`:''}</small></div>
      <span class="td-label">What you change · on the workbench</span><div class="td-steps">${steppers}</div>
      <p class="td-auto" id="trackday-auto">${prior?auto.length?'Change: '+auto.map(a=>`<span class="td-chg">${esc(a)}</span>`).join(' '):'No change from the last run yet.':'This run becomes your baseline.'}</p>
      <label class="td-note">Anything else? <input id="trackday-change" maxlength="120" autocomplete="off" value="${esc(extra)}"></label>
+     ${chosen?`<div class="td-timing chosen"><span class="td-label">Laps from Timing</span><b>${esc(chosen.sessionName)}</b><small>${esc(timingLabel(chosen))}</small>${same(chosen.car,ctx.car)&&same(chosen.track,ctx.track)?'':`<small>Timing recorded ${esc(chosen.car)} on ${esc(chosen.track)}. The run is saved with the names above.</small>`}<button type="button" class="text-button" id="trackday-timing-off">Type the laps instead</button></div>`:`${timingPicker()}
      <span class="td-label">Laps · Enter for the next box, or paste</span>
      <div class="td-laps">${Array.from({length:count},(_,i)=>`<input data-lap="${i}" inputmode="decimal" autocomplete="off" aria-label="Lap ${i+1}" value="${esc(laps[i]||'')}">`).join('')}</div>
      <button type="button" class="text-button" id="trackday-paste-toggle">Paste a list instead</button>
      <div id="trackday-paste"${pasteOpen?'':' hidden'}><textarea id="trackday-laps" rows="5" spellcheck="false" aria-label="Lap times, one per line">${esc(laps.join('\n'))}</textarea></div>
-     <label class="trackday-check"><input type="checkbox" id="trackday-sequence"${ctx.sequence?' checked':''}> In the order driven, no laps missing</label>
+     <label class="trackday-check"><input type="checkbox" id="trackday-sequence"${ctx.sequence?' checked':''}> In the order driven, no laps missing</label>`}
      <p id="trackday-preview" class="td-live" aria-live="polite"></p><p id="trackday-error" class="note" role="alert" hidden></p>
      <button type="button" class="btn primary" id="trackday-save">Save run ${number}</button></section>`;
   }
   // The live line under the lap boxes: laps so far and the verdict against the last run.
   function live(){
     if(!q('#trackday-preview'))return;
-    const entry=typed(),c=context(),prior=valid()?M().previous(RaceUI.runs(),c) as UiRun|null/* one of the runs passed in */:null;
+    const entry=entered(),prior=priorOf(entry.run);
     q('#trackday-error').textContent=entry.error;q('#trackday-error').hidden=!entry.error;
     (q('#trackday-save') as HTMLButtonElement).disabled=busy||!valid()||!entry.laps;
     const live=q('#trackday-preview');live.className='td-live';
     if(!entry.laps){live.textContent=valid()?'Type or paste this run’s lap times.':'Choose the car, track and lane above.';return;}
-    const cur=M().preview(entry.laps,ctx.sequence),st=RaceModel.statistics(cur);
+    const cur=M().preview(entry.laps,entry.sequence),st=RaceModel.statistics(cur);
     let text=`So far: ${entry.laps.length} lap${entry.laps.length===1?'':'s'} · typical ${time(st.median)} · best ${time(st.best)}`;
     if(prior){const m=(M().compare(cur,prior).find(r=>r.key==='median') as ReturnType<typeof TrackdayModel.compare>[number]);if(m.verdict==='better'||m.verdict==='worse'){text+=` · ${m.verdict==='better'?'▲':'▼'} ${time(Math.abs((m.delta as number)))} s vs ${prior.sessionName.split(' · ')[0].toLowerCase()}`;live.classList.add(m.verdict==='better'?'good':'bad');}else if(m.verdict==='same')text+=' · about the same as the last run';}
     live.textContent=text;
@@ -160,13 +186,14 @@ export const TrackdayUI=(()=>{
     q('#trackday-lanes').innerHTML=track?track.lanes.map(l=>`<button type="button" data-lane="${l.lane}" aria-pressed="${l.lane===ctx.lane}">${l.lane}${l.lengthM!==null?` · ${unitText(l.lengthM,'m',1)}`:''}</button>`).join(''):'';
     q('#trackday-lane').hidden=!!track&&track.lanes.some(l=>l.lane===ctx.lane);
     q('#trackday-lane-info').textContent=track?(track.lanes.some(l=>l.lane===ctx.lane)?`${track.name}, lane ${ctx.lane}: ${length===null?'length not set in the garage':unitText(length,'m',2)+' per lap'}.`:`${track.name} has lanes ${track.lanes.map(l=>l.lane).join(', ')} in the garage.`):'Runs with the same car, track and lane are compared. Pick them from your garage, or type a name.';
+    TyreWatchUI.render(ctx.car.trim());
     const board=q('#trackday-board'),active=(document.activeElement as HTMLElement|null)?.dataset?.lap;
     if(!valid()){board.innerHTML=`<p class="hint td-empty">Choose the car, track and lane above to start the session.</p>`+nextColumn(1,null);live();return;}
     const c=context(),runs=RaceUI.runs(),list=(M().today(runs,c) as UiRun[]/* the runs passed in, filtered */).slice().reverse(),prior=M().previous(runs,c) as UiRun|null;/* one of the runs passed in */
     const before=list.length?null:prior,best=M().quickest(list) as UiRun|null;/* one of the runs passed in */
     const cols: string[]=[];if(before)cols.push(runColumn(before,null,null,'Last time'));
     list.forEach((r,i)=>cols.push(runColumn(r,i?list[i-1]:before,best)));
-    board.innerHTML=cols.join('')+nextColumn(list.length+1,prior);
+    board.innerHTML=cols.join('')+nextColumn(list.filter(r=>r.id!==timing).length+1,priorOf(timingRun()));
     for(const i of board.querySelectorAll('[data-h]'))i.style.height=i.dataset.h+'%';
     if(active!==undefined)focusLap(Number(active));
     live();
@@ -177,15 +204,16 @@ export const TrackdayUI=(()=>{
       keep.innerHTML=`<span class="td-keep-tick">✓</span><div><b>${esc(best!.sessionName.split(' · ')[0])} is your quickest today</b><small>Typical ${time(st.median)} s${gain!==null&&gain>0?`, ${time(gain)} s quicker than ${esc(first.sessionName.split(' · ')[0].toLowerCase())}`:''}. The workbench has ${changes.map(c=>`${c.label} ${esc(c.from==='—'?'—':shown(c.field,c.from))}`).join(', ')}; that run had ${changes.map(c=>`${c.label} ${esc(shown(c.field,c.to))}`).join(', ')}.</small></div><span class="td-grow"></span><button type="button" class="btn" data-keep="no" data-run="${esc(best!.id)}">Not now</button><button type="button" class="btn primary" data-keep="yes" data-run="${esc(best!.id)}">Keep this change</button>`;}
   }
   async function saveRun(){
-    const c=context(),entry=typed();if(busy||!M().validContext(c)||!entry.laps)return;
+    const c=context(),entry=entered(),from=entry.run;if(busy||!M().validContext(c)||!entry.laps)return;
     if(!window.manualLaps){q('#trackday-error').textContent='Saving runs requires the desktop app.';q('#trackday-error').hidden=false;return;}
     busy=true;(q('#trackday-save') as HTMLButtonElement).disabled=true;
     try{
-      const runs=RaceUI.runs(),runNumber=M().today(runs,c).length+1,prior=M().previous(runs,c);
+      const runs=RaceUI.runs(),runNumber=M().today(runs,c).filter(r=>r.id!==from?.id).length+1,prior=priorOf(from);
       const note=[...M().autoChange(prior,state.setup),extra.trim()].filter(Boolean).join(', ');
-      const values=M().session({ctx:c,setup:state.setup,note,laps:entry.laps,sequenceConfirmed:ctx.sequence,runNumber,laneLengthM:laneLength()});
-      const response=await window.manualLaps.save({values});if(!response?.ok)throw Error(response?.error||'The run could not be saved.');
-      laps=[];extra='';busy=false;ManualLapsUI.apply(response.value);toast(`Run ${runNumber} saved. It is also in the Logbook.`);
+      const values=M().session({ctx:from?.driver&&from.driver!=='Unknown driver'?{...c,driver:from.driver}:c,setup:state.setup,note,laps:entry.laps,sequenceConfirmed:entry.sequence,runNumber,laneLengthM:laneLength()??from?.laneLengthM??null,...(from?{now:new Date(from.startedAt)}:{})});
+      if(from)values.notes=`${values.notes}\n${ManualLapsModel.NOTE}${from.sessionName}`.slice(0,2000);
+      const response=await window.manualLaps.save({values,...(from?{fromRun:from.id}:{})});if(!response?.ok)throw Error(response?.error||'The run could not be saved.');
+      if(from)timing='';else laps=[];extra='';busy=false;ManualLapsUI.apply(response.value);toast(`Run ${runNumber} saved. It is also in the Logbook.`);
     }catch(e){busy=false;q('#trackday-error').textContent=(e as Error).message;q('#trackday-error').hidden=false;(q('#trackday-save') as HTMLButtonElement).disabled=false;return;}
     render();focusLap(0);
   }

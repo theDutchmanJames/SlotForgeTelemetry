@@ -8,7 +8,7 @@ interface Window {
   /** The setup library and draft files, read and written synchronously. */
   dataFiles: { get(key: string): any; set(key: string, text: string): any; remove(key: string): any };
   backups: Bridge<'status'|'now'|'export'|'restoreSaved'|'restoreFile'|'chooseFolder'|'clearFolder'|'openFolder'>;
-  garage: Bridge<'read'|'saveCar'|'saveTrack'|'remove'|'photo'|'reset'>;
+  garage: Bridge<'read'|'saveCar'|'saveTrack'|'saveMotor'|'remove'|'photo'|'reset'>;
   manualLaps: Bridge<'read'|'save'|'delete'|'import'|'recover'|'export'>;
   /** The update check, named alike in every SlotForge app. */
   slotforgeDesktop?: { updateCheck(action: string, payload?: any): Promise<any>; onUpdateChange(callback: () => void): void };
