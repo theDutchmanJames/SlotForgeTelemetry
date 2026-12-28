@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.1 — 28 December 2026 · Saving where you saved last
 
 - **Save and export windows start in the folder you used last**, also after a restart: setup files, setup sheets, comparison reports, laps, race results and backups. If that folder is gone, they start in Downloads.
 
