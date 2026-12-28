@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Save and export windows start in the folder you used last**, also after a restart: setup files, setup sheets, comparison reports, laps, race results and backups. If that folder is gone, they start in Downloads.
+
 ## 0.18.0 — 24 December 2026 · Your motors, and laps straight from Timing
 
 - **Your motors.** Keep the motors you own in the Garage and pick one on the Bench. **What if I fit another motor?** shows for each pinion what happens to top speed and pull, and marks the pinion that keeps your speed, the one that keeps your pull, and the one in between. Nothing changes until you put it on the Bench.

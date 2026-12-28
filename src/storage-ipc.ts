@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { DataFiles } from './data-files.ts';
 import { Backups, recover } from './backups.ts';
+import { saveFiles } from './save-dialog.ts';
 import type { CheckedBackup } from './backups.ts';
 // Setup files and backups for the renderer. Only the app's own page may call these.
 
@@ -28,7 +29,7 @@ function registerStorage(profile: string,{version='0.0.0',relaunch=()=>{const po
  const handlers={
   status:()=>backups.status(),
   now:()=>{const r=backups.write(backups.dir,'manual','manual');return {...backups.status(),created:path.basename(r.file)};},
-  export:async()=>{const r=await dialog.showSaveDialog({title:'Back up all Telemetry data',defaultPath:`SlotForge-Telemetry-backup-${new Date().toISOString().slice(0,10)}.json`,filters:[{name:'Telemetry backup',extensions:['json']}]});if(r.canceled)return {cancelled:true};fs.writeFileSync(r.filePath,backups.bundle('export').text);return {saved:path.basename(r.filePath)};},
+  export:async()=>{const saved=await saveFiles(profile).save(`SlotForge-Telemetry-backup-${new Date().toISOString().slice(0,10)}.json`,file=>fs.writeFileSync(file,backups.bundle('export').text),{title:'Back up all Telemetry data',filters:[{name:'Telemetry backup',extensions:['json']}]});return saved?{saved:path.basename(saved)}:{cancelled:true};},
   restoreSaved:(name: string)=>{if(!backups.list().some(b=>b.name===name))throw Error('That backup no longer exists.');return restore(backups.readFile(path.join(backups.dir,name)));},
   restoreFile:async()=>{const r=await dialog.showOpenDialog({title:'Restore a Telemetry backup',properties:['openFile'],filters:[{name:'Telemetry backup',extensions:['json']}]});if(r.canceled||!r.filePaths[0])return {cancelled:true};return restore(backups.readFile(r.filePaths[0]));},
   chooseFolder:async()=>{const r=await dialog.showOpenDialog({title:'Also copy automatic backups to…',properties:['openDirectory','createDirectory']});if(r.canceled||!r.filePaths[0])return backups.status();backups.settings.extraFolder=r.filePaths[0];backups.settings.lastHash=null;backups.saveSettings();backups.auto();return backups.status();},

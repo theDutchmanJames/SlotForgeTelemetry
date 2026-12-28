@@ -6,6 +6,7 @@ import path from 'node:path';
 import * as linksModule from './links.ts';
 import * as backupsModule from './backups.ts';
 import * as paddockIpcModule from './paddock-ipc.ts';
+import * as saveDialogModule from './save-dialog.ts';
 import * as storageIpcModule from './storage-ipc.ts';
 import * as updateIpcModule from './update-ipc.ts';
 import packageJson from '../package.json' with { type: 'json' };
@@ -43,6 +44,7 @@ app.whenReady().then(() => {
     edition:{platform:process.platform,arch:process.arch,portable:!!process.env.PORTABLE_EXECUTABLE_FILE,appImage:!!process.env.APPIMAGE},
     automatic:app.isPackaged&&!process.env.SLOTFORGE_NO_UPDATE_CHECK});
   app.on('before-quit',()=>{paddock.disconnect();updates.dispose();});
+  saveDialogModule.saveDownloads(session.defaultSession,app.getPath('userData'));
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   const menu: Electron.MenuItemConstructorOptions[]=[
